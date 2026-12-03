@@ -54,17 +54,22 @@ git commit -m "feat(channels): add channel creation route and controller"
 
 ### שלב ג': סנכרון מול `dev` ופתרון קונפליקטים (לפני PR!)
 בזמן שעבדת על המשימה, מפתחות אחרות מיזגו שינויים ל-`dev`. חובה למשוך את העדכונים אלייך מקומית לפני פתיחת Pull Request, כדי שאם יש קונפליקט — תפתרי אותו במחשב שלך:
+#### 1. שמירת כל השינויים בענף שלך
 
 ```bash
-# 1. שמירת כל השינויים בענף שלך
 git add .
 git commit -m "feat(channels): complete input validation"
+```
 
-# 2. עדכון ענף dev המקומי
+#### 2. עדכון ענף dev המקומי
+```bash
+
 git checkout dev
 git pull origin dev
+```
+#### 3. חזרה לענף המשימה ומיזוג dev לתוכו
+```bash
 
-# 3. חזרה לענף המשימה ומיזוג dev לתוכו
 git checkout feature/channels-api
 git merge dev
 ```
