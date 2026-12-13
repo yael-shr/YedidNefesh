@@ -14,7 +14,7 @@ const attachUserWithFlags = async (decodedUserId) => {
   }
 
   const [channel, businessProfile] = await Promise.all([
-    Channel.findOne({ ownerId: user._id, deletedAt: null }).select('_id').lean(),
+    Channel.findOne({ ownerId: user._id, deletedAt: null, isBlocked: false }).select('_id').lean(),
     BusinessProfile.findOne({ ownerId: user._id }).select('_id isApproved').lean(),
   ]);
 
@@ -70,6 +70,20 @@ export const optionalAuth = async (req, res, next) => {
 export const requireAdmin = (req, res, next) => {
   if (!req.user?.roles?.includes('admin')) {
     return next(new AppError('אין הרשאת מנהל מערכת', 403, 'FORBIDDEN'));
+  }
+  next();
+};
+
+export const requireCreatorOrAdmin = (req, res, next) => {
+  if (!req.user?.hasChannel && !req.user?.roles?.includes('admin')) {
+    return next(new AppError('רק בעל ערוץ פעיל או מנהל מערכת רשאים לבצע פעולה זו', 403, 'FORBIDDEN'));
+  }
+  next();
+};
+
+export const requireAdvertiser = (req, res, next) => {
+  if (!req.user?.hasBusinessProfile) {
+    return next(new AppError('נדרש פרופיל עסקי פעיל כדי לנהל קמפיינים', 403, 'FORBIDDEN'));
   }
   next();
 };
