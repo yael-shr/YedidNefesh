@@ -1,0 +1,80 @@
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../.env') });
+
+import mongoose from 'mongoose';
+
+import User from '../models/Core/User.js';
+import Channel from '../models/Core/Channel.js';
+import Category from '../models/Core/Category.js';
+
+import Video from '../models/Content/Video.js';
+import VideoView from '../models/Content/VideoView.js';
+
+import Notification from '../models/Social/Notification.js';
+import Comment from '../models/Social/Comment.js';
+import Like from '../models/Social/Like.js';
+import Subscription from '../models/Social/Subscription.js';
+import Favorite from '../models/Social/Favorite.js';
+import WatchHistory from '../models/Social/WatchHistory.js';
+import ForumTopic from '../models/Social/ForumTopic.js';
+import ForumPost from '../models/Social/ForumPost.js';
+
+import BusinessProfile from '../models/Advertising/BusinessProfile.js';
+import Campaign from '../models/Advertising/Campaign.js';
+import AdEvent from '../models/Advertising/AdEvent.js';
+import Report from '../models/Advertising/Report.js';
+import AuditLog from '../models/Advertising/AuditLog.js';
+
+const models = [
+  User,
+  Channel,
+  Category,
+  Video,
+  VideoView,
+  Notification,
+  Comment,
+  Like,
+  Subscription,
+  Favorite,
+  WatchHistory,
+  ForumTopic,
+  ForumPost,
+  BusinessProfile,
+  Campaign,
+  AdEvent,
+  Report,
+  AuditLog
+];
+
+async function run() {
+  if (!process.env.MONGO_URI) {
+    throw new Error('Missing MONGO_URI in server/.env');
+  }
+
+  await mongoose.connect(process.env.MONGO_URI);
+  console.log('Connected to Atlas DB:', mongoose.connection.name);
+
+  for (const Model of models) {
+    await Model.createCollection();
+    await Model.syncIndexes();
+    const indexes = await Model.listIndexes();
+    console.log(
+      `✓ ${Model.collection.name}:`,
+      indexes.map((i) => i.name)
+    );
+  }
+
+  await mongoose.disconnect();
+  console.log('Done syncing all schemas and indexes.');
+}
+
+run().catch(async (err) => {
+  console.error('Error:', err);
+  await mongoose.disconnect();
+  process.exit(1);
+});
