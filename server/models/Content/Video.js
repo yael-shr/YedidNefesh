@@ -9,22 +9,22 @@ const videoSchema = new Schema({
   categoryId: { type: Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
   tags: [{ type: String, maxlength: 30, trim: true }],
   youtubeUrl: { type: String, required: true, trim: true },
-  youtubeVideoId: {
-    type: String,
-    required: true,
-    unique: true, // מונע כפילות סרטוני YouTube
-    match: /^[a-zA-Z0-9_-]{11}$/,
-    index: true
+  youtubeVideoId: { 
+    type: String, 
+    required: true, 
+    unique: true, 
+    match: /^[a-zA-Z0-9_-]{11}$/, 
+    index: true 
   },
   thumbnailUrl: { type: String, required: true },
   durationSec: { type: Number, default: 0, min: 0 },
-  isEmbeddable: { type: Boolean, default: true }, // תוצאת בדיקת YouTube oEmbed API
+  isEmbeddable: { type: Boolean, default: true },
   lastEmbedCheckAt: { type: Date, default: Date.now },
   status: { type: String, enum: ['draft', 'published', 'hidden', 'blocked_embed'], default: 'published', index: true },
   viewsCount: { type: Number, default: 0, min: 0 },
   likesCount: { type: Number, default: 0, min: 0 },
   commentsCount: { type: Number, default: 0, min: 0 },
-  popularityScore: { type: Number, default: 0, index: -1 }, // מחושב ב-Backend: (views*1 + likes*3 + comments*5)
+  popularityScore: { type: Number, default: 0, index: -1 },
   deletedAt: { type: Date, default: null, index: true }
 }, { timestamps: true });
 

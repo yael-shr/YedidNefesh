@@ -13,12 +13,12 @@ const userSchema = new Schema({
     type: [{ type: String, enum: ['user', 'admin'] }],
     default: ['user']
   },
-  hasBusinessProfile: { type: Boolean, default: false }, // מציין אם המשתמש מוגדר גם כמפרסם
+  hasBusinessProfile: { type: Boolean, default: false },
   preferredCategories: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
-  lastVideoDeletedAt: { type: Date, default: null }, // תאריך מחיקת סרטון אחרונה ע"י המשתמש
-  violationsCount: { type: Number, default: 0, min: 0 }, // מונה הפרות כללי הקהילה
+  lastVideoDeletedAt: { type: Date, default: null },
+  violationsCount: { type: Number, default: 0, min: 0 },
   isAccountBlocked: { type: Boolean, default: false, index: true },
-  blockedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null }, // הרשאת Admin בלבד
+  blockedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   blockReasonDetails: { type: String, default: null },
   blockedTimestamp: { type: Date, default: null },
   deletedAt: { type: Date, default: null, index: true }

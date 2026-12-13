@@ -7,13 +7,13 @@ const channelSchema = new Schema({
   name: { type: String, required: true, unique: true, trim: true, minlength: 3, maxlength: 50 },
   description: { type: String, maxlength: 2000, default: '' },
   avatarUrl: { type: String, default: '' },
-  bannerUrl: { type: String, default: '' }, // תמונת באנר של הערוץ
+  bannerUrl: { type: String, default: '' },
   followersCount: { type: Number, default: 0, min: 0 },
   totalViews: { type: Number, default: 0, min: 0 },
-  popularityScore: { type: Number, default: 0, index: -1 }, // מחושב ע"י השרת: (views*1 + likes*3 + comments*5)
-  isBlocked: { type: Boolean, default: false, index: true }, // חסימת ערוץ ע"י Admin בלבד
+  popularityScore: { type: Number, default: 0, index: -1 },
+  isBlocked: { type: Boolean, default: false, index: true },
   blockedReason: { type: String, default: null },
-  deletedAt: { type: Date, default: null, index: true } // מחיקת ערוץ ע"י Admin בלבד
+  deletedAt: { type: Date, default: null, index: true }
 }, { timestamps: true });
 
 channelSchema.index({ name: 'text', description: 'text' });
