@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
-import User from '../models/User.js';
-import Channel from '../models/Channel.js';
-import BusinessProfile from '../models/BusinessProfile.js';
+import User from '../models/Core/User.js';
+import Channel from '../models/Core/Channel.js';
+import BusinessProfile from '../models/Advertising/BusinessProfile.js';
 import { AppError } from '../utils/responseEnvelope.js';
 
 const attachUserWithFlags = async (decodedUserId) => {

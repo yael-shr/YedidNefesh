@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import ChannelPage from './pages/ChannelPage';
 import HomePage from './pages/HomePage';
 
 function App() {
@@ -6,7 +7,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        {/* נתיבים עתידיים יתווספו כאן לפי docs/UI_FLOW-v2.md */}
+        <Route path="/channel/:id" element={<ChannelPage />} />
       </Routes>
     </BrowserRouter>
   );

@@ -1,7 +1,7 @@
-import Channel from '../models/Channel.js';
-import Video from '../models/Video.js';
-import Comment from '../models/Comment.js';
-import Campaign from '../models/Campaign.js';
+import Channel from '../models/Core/Channel.js';
+import Video from '../models/Content/Video.js';
+import Comment from '../models/Social/Comment.js';
+import Campaign from '../models/Advertising/Campaign.js ';
 import { AppError } from '../utils/responseEnvelope.js';
 
 const MODELS = {
