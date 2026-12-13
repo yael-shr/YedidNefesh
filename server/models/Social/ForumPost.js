@@ -1,3 +1,5 @@
+import mongoose from 'mongoose';
+
 const postSchema = new mongoose.Schema({
   topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumTopic', required: true, index: true },
   authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
