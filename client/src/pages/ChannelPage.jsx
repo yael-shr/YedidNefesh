@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
+import LikeButton from '../components/LikeButton';
 import EditChannelModal from '../components/channels/EditChannelModal';
 
 export default function ChannelPage() {
@@ -37,6 +38,14 @@ export default function ChannelPage() {
       isMounted = false;
     };
   }, [id]);
+
+  const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
+    setVideos((prev) =>
+      prev.map((video) =>
+        video._id === videoId ? { ...video, isLiked: liked, likesCount } : video
+      )
+    );
+  };
 
   if (loading) {
     return (
@@ -88,7 +97,7 @@ export default function ChannelPage() {
             </div>
           </div>
 
-          {/* <-- הוספנו כאן: כפתור עריכת ערוץ (לאחר מיזוג AuthContext נעטוף בתנאי בעלות) */}
+          {/* כפתור עריכת ערוץ */}
           <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center">
             <button
               onClick={() => setIsEditOpen(true)}
@@ -110,28 +119,39 @@ export default function ChannelPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {videos.map((video) => (
-                <Link
+                <article
                   key={video._id}
-                  to={`/watch/${video._id}`}
-                  className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition"
+                  className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition flex flex-col justify-between"
                 >
-                  <img
-                    src={video.thumbnailUrl}
-                    alt={video.title}
-                    className="w-full aspect-video object-cover bg-slate-100"
-                  />
-                  <div className="p-4">
-                    <h3 className="font-semibold text-slate-900 line-clamp-2">{video.title}</h3>
-                    <p className="text-xs text-slate-500 mt-2">{video.viewsCount} צפיות</p>
+                  <Link to={`/watch/${video._id}`} className="block">
+                    <img
+                      src={video.thumbnailUrl}
+                      alt={video.title}
+                      className="w-full aspect-video object-cover bg-slate-100"
+                    />
+                    <div className="p-4 pb-2">
+                      <h3 className="font-semibold text-slate-900 line-clamp-2">{video.title}</h3>
+                    </div>
+                  </Link>
+
+                  <div className="px-4 pb-4 pt-2 flex items-center justify-between gap-2">
+                    <span className="text-xs text-slate-500">{video.viewsCount} צפיות</span>
+                    <LikeButton
+                      targetType="video"
+                      targetId={video._id}
+                      initialLiked={Boolean(video.isLiked ?? video.liked)}
+                      initialCount={video.likesCount ?? 0}
+                      onToggle={(nextState) => handleVideoLikeToggle(video._id, nextState)}
+                    />
                   </div>
-                </Link>
+                </article>
               ))}
             </div>
           )}
         </section>
       </div>
 
-      {/* <-- הוספנו כאן: חלונית עריכת פרטי הערוץ */}
+      {/* חלונית עריכת פרטי הערוץ */}
       <EditChannelModal
         channel={channel}
         isOpen={isEditOpen}
