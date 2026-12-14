@@ -63,10 +63,9 @@ export async function toggleLike({ userId, targetType, targetId }) {
   }
 
   const query = { userId, targetType, targetId };
-  const existingLike = await Like.findOne(query);
+  const deletedLike = await Like.findOneAndDelete(query);
 
-  if (existingLike) {
-    await Like.deleteOne({ _id: existingLike._id });
+  if (deletedLike) {
     const likesCount = await adjustLikesCount(targetType, targetId, -1);
     return {
       liked: false,
