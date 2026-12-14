@@ -1,0 +1,54 @@
+import * as authService from '../services/authService.js';
+import { sendSuccess } from '../utils/responseEnvelope.js';
+
+const setRefreshTokenCookie = (res, refreshToken) => {
+  res.cookie('refreshToken', refreshToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    maxAge: 7 * 24 * 60 * 60 * 1000 // 7 ימים
+  });
+};
+
+export const register = async (req, res, next) => {
+  try {
+    const { user, accessToken, refreshToken } = await authService.registerUser(req.body);
+    setRefreshTokenCookie(res, refreshToken);
+    return sendSuccess(res, { accessToken, user }, 201);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const login = async (req, res, next) => {
+  try {
+    const { user, accessToken, refreshToken } = await authService.loginUser(req.body);
+    setRefreshTokenCookie(res, refreshToken);
+    return sendSuccess(res, { accessToken, user }, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const refreshToken = async (req, res, next) => {
+  try {
+    const token = req.cookies.refreshToken;
+    const { accessToken } = await authService.refreshUserToken(token);
+    return sendSuccess(res, { accessToken }, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const logout = async (req, res, next) => {
+  try {
+    res.clearCookie('refreshToken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict'
+    });
+    return sendSuccess(res, { message: 'התנתקת בהצלחה מהמערכת' }, 200);
+  } catch (error) {
+    next(error);
+  }
+};
