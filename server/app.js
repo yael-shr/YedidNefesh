@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
+import channelRoutes from './routes/channelRoutes.js';
 
 const app = express();
 
@@ -24,7 +25,7 @@ app.get('/api/v1/health', (req, res) => {
 // רישום נתיבים עתידיים לפי docs/API_SPEC.md:
 // app.use('/api/v1/auth', authRoutes);
 // app.use('/api/v1/users', userRoutes);
-// app.use('/api/v1/channels', channelRoutes);
+ app.use('/api/v1/channels', channelRoutes);
 // app.use('/api/v1/videos', videoRoutes);
 // app.use('/api/v1/feed', feedRoutes);
 // app.use('/api/v1/forums', forumRoutes);

@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { getChannelById } from '../services/channelService';
+
+export default function ChannelPage() {
+  const { id } = useParams();
+  const [channel, setChannel] = useState(null);
+  const [videos, setVideos] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchChannelData = async () => {
+      try {
+        setLoading(true);
+        setError('');
+        const data = await getChannelById(id);
+        if (isMounted) {
+          setChannel(data.channel);
+          setVideos(data.videos || []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err.response?.data?.error?.message || 'שגיאה בטעינת פרטי הערוץ');
+        }
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchChannelData();
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div dir="rtl" className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <p className="text-slate-600 text-lg font-medium">טוען פרטי ערוץ...</p>
+      </div>
+    );
+  }
+
+  if (error || !channel) {
+    return (
+      <div dir="rtl" className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 px-4">
+        <p className="text-red-600 text-lg font-semibold">{error || 'הערוץ לא נמצא'}</p>
+        <Link to="/" className="px-4 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-700 transition">
+          חזרה לדף הבית
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
+      {/* באנר הערוץ */}
+      <div className="w-full h-44 md:h-60 bg-slate-800 overflow-hidden">
+        {channel.bannerUrl ? (
+          <img src={channel.bannerUrl} alt={channel.name} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-l from-slate-800 via-slate-700 to-sky-900" />
+        )}
+      </div>
+
+      {/* כותרת ופרטי הערוץ */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 -mt-12 relative z-10">
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <img
+              src={channel.avatarUrl || 'https://placehold.co/96x96/1e293b/ffffff?text=YN'}
+              alt={channel.name}
+              className="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover border-4 border-white shadow bg-slate-200"
+            />
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">{channel.name}</h1>
+              <p className="text-sm text-slate-500 mt-1">
+                {channel.followersCount} עוקבים • {videos.length} שיעורים והרצאות
+              </p>
+              {channel.description && (
+                <p className="text-slate-600 text-sm mt-2 max-w-2xl leading-relaxed">{channel.description}</p>
+              )}
+            </div>
+          </div>
+
+          {/* מקום שמור לכפתור עקוב (מפתחת 4) וכפתור עריכה (שלב 2 שלך) */}
+          <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center" />
+        </div>
+
+        {/* גריד סרטוני הערוץ */}
+        <section className="mt-8 pb-12">
+          <h2 className="text-xl font-bold text-slate-800 mb-4">תכני הערוץ</h2>
+
+          {videos.length === 0 ? (
+            <div className="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">
+              טרם פורסמו סרטונים בערוץ זה.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {videos.map((video) => (
+                <Link
+                  key={video._id}
+                  to={`/watch/${video._id}`}
+                  className="bg-white rounded-xl overflow-hidden shadow-sm border border-slate-200 hover:shadow-md transition"
+                >
+                  <img
+                    src={video.thumbnailUrl}
+                    alt={video.title}
+                    className="w-full aspect-video object-cover bg-slate-100"
+                  />
+                  <div className="p-4">
+                    <h3 className="font-semibold text-slate-900 line-clamp-2">{video.title}</h3>
+                    <p className="text-xs text-slate-500 mt-2">{video.viewsCount} צפיות</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
