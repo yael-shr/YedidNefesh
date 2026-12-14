@@ -3,7 +3,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import channelRoutes from './routes/channelRoutes.js';
-import authRoutes from './routes/authRoutes.js';
+import authRo;utes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 
 const app = express();
