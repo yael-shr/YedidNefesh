@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
+import EditChannelModal from '../components/channels/EditChannelModal';
 
 export default function ChannelPage() {
   const { id } = useParams();
@@ -8,6 +9,7 @@ export default function ChannelPage() {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -86,8 +88,15 @@ export default function ChannelPage() {
             </div>
           </div>
 
-          {/* מקום שמור לכפתור עקוב (מפתחת 4) וכפתור עריכה (שלב 2 שלך) */}
-          <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center" />
+          {/* <-- הוספנו כאן: כפתור עריכת ערוץ (לאחר מיזוג AuthContext נעטוף בתנאי בעלות) */}
+          <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center">
+            <button
+              onClick={() => setIsEditOpen(true)}
+              className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 transition"
+            >
+              ערוך ערוץ
+            </button>
+          </div>
         </div>
 
         {/* גריד סרטוני הערוץ */}
@@ -121,6 +130,14 @@ export default function ChannelPage() {
           )}
         </section>
       </div>
+
+      {/* <-- הוספנו כאן: חלונית עריכת פרטי הערוץ */}
+      <EditChannelModal
+        channel={channel}
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        onChannelUpdated={(updatedChannel) => setChannel(updatedChannel)}
+      />
     </div>
   );
 }

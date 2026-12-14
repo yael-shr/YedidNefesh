@@ -52,3 +52,35 @@ export const getChannelById = async (channelId) => {
 
   return { channel, videos };
 };
+
+export const updateChannel = async (channelId, updateData) => {
+  if (!mongoose.Types.ObjectId.isValid(channelId)) {
+    throw new AppError('מזהה ערוץ לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  // סינון שדות מותרים בלבד (מניעת שינוי ownerId או followersCount)
+  const allowedFields = {};
+  if (updateData.name !== undefined) allowedFields.name = updateData.name.trim();
+  if (updateData.description !== undefined) allowedFields.description = updateData.description.trim();
+  if (updateData.avatarUrl !== undefined) allowedFields.avatarUrl = updateData.avatarUrl.trim();
+  if (updateData.bannerUrl !== undefined) allowedFields.bannerUrl = updateData.bannerUrl.trim();
+
+  try {
+    const updatedChannel = await Channel.findOneAndUpdate(
+      { _id: channelId, deletedAt: null },
+      { $set: allowedFields },
+      { new: true, runValidators: true }
+    ).populate('ownerId', 'displayName username avatarUrl');
+
+    if (!updatedChannel) {
+      throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
+    }
+
+    return updatedChannel;
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new AppError('שם ערוץ זה כבר תפוס, בחרי שם אחר', 409, 'CONFLICT');
+    }
+    throw err;
+  }
+};
