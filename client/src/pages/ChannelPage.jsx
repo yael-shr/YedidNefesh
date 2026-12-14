@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
 import LikeButton from '../components/LikeButton';
-
+import EditChannelModal from '../components/channels/EditChannelModal';
 
 export default function ChannelPage() {
   const { id } = useParams();
@@ -10,6 +10,7 @@ export default function ChannelPage() {
   const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [isEditOpen, setIsEditOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -38,15 +39,13 @@ export default function ChannelPage() {
     };
   }, [id]);
 
-const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
+  const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
     setVideos((prev) =>
       prev.map((video) =>
         video._id === videoId ? { ...video, isLiked: liked, likesCount } : video
       )
     );
   };
-
-
 
   if (loading) {
     return (
@@ -67,7 +66,7 @@ const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
     );
   }
 
- return (
+  return (
     <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
       {/* באנר הערוץ */}
       <div className="w-full h-44 md:h-60 bg-slate-800 overflow-hidden">
@@ -98,8 +97,15 @@ const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
             </div>
           </div>
 
-          {/* מקום שמור לכפתור עקוב (מפתחת 4) וכפתור עריכה (שלב 2 שלך) */}
-          <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center" />
+          {/* כפתור עריכת ערוץ */}
+          <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center">
+            <button
+              onClick={() => setIsEditOpen(true)}
+              className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 transition"
+            >
+              ערוך ערוץ
+            </button>
+          </div>
         </div>
 
         {/* גריד סרטוני הערוץ */}
@@ -144,6 +150,14 @@ const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
           )}
         </section>
       </div>
+
+      {/* חלונית עריכת פרטי הערוץ */}
+      <EditChannelModal
+        channel={channel}
+        isOpen={isEditOpen}
+        onClose={() => setIsEditOpen(false)}
+        onChannelUpdated={(updatedChannel) => setChannel(updatedChannel)}
+      />
     </div>
   );
 }
