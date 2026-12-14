@@ -18,3 +18,12 @@ export const getChannel = async (req, res, next) => {
     next(error);
   }
 };
+
+export const updateChannel = async (req, res, next) => {
+  try {
+    const channel = await channelService.updateChannel(req.params.id, req.body);
+    return sendSuccess(res, { channel }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
