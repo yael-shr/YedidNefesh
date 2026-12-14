@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Channel from '../models/Core/Channel.js';
 import Video from '../models/Content/Video.js';
 import { AppError } from '../utils/responseEnvelope.js';
+import '../models/Core/Category.js';
 
 export const createChannel = async (ownerId, { name, description, avatarUrl, bannerUrl }) => {
   if (!name || name.trim().length < 3) {

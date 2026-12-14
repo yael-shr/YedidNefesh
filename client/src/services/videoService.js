@@ -1,0 +1,21 @@
+import api from './api';
+
+export const publishVideo = async (videoData) => {
+  const response = await api.post('/videos', videoData);
+  return response.data.data;
+};
+
+export const updateVideo = async (videoId, videoData) => {
+  const response = await api.put(`/videos/${videoId}`, videoData);
+  return response.data.data;
+};
+
+export const deleteVideo = async (videoId) => {
+  const response = await api.delete(`/videos/${videoId}`);
+  return response.data.data;
+};
+
+export const getActiveCategories = async () => {
+  const response = await api.get('/categories');
+  return response.data.data;
+};

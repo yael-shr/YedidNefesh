@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import ChannelPage from './pages/ChannelPage';
 import HomePage from './pages/HomePage';
+import PublishVideoPage from './pages/PublishVideoPage';
 
 function App() {
   return (
@@ -8,6 +9,7 @@ function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/channel/:id" element={<ChannelPage />} />
+        <Route path="/publish" element={<PublishVideoPage />} />
       </Routes>
     </BrowserRouter>
   );
