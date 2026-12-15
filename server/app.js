@@ -7,6 +7,8 @@ import likeRoutes from './routes/likeRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import reactionRoutes from './routes/reactionRoutes.js';
+import subscriptionRoutes from './routes/subscriptionRoutes.js';
 
 const app = express();
 
@@ -26,7 +28,6 @@ app.get('/api/v1/health', (req, res) => {
   });
 });
 
-// 🟢 נתיבי ה-API הפעילים
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/channels', channelRoutes);
@@ -41,6 +42,8 @@ app.use('/api/v1/videos', videoRoutes);
 app.use('/api/v1/likes', likeRoutes);
 
 // 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
+app.use('/api/v1/reactions', reactionRoutes);
+app.use('/api/v1/subscriptions', subscriptionRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

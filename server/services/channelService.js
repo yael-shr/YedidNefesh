@@ -1,8 +1,12 @@
 import mongoose from 'mongoose';
 import Channel from '../models/Core/Channel.js';
 import Video from '../models/Content/Video.js';
+import Reaction from '../models/Social/Reaction.js';
+import Subscription from '../models/Social/Subscription.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
+
+const DEV_TEST_USER_ID = '6b1e8a48731b4c104bda5df4';
 
 export const createChannel = async (ownerId, { name, description, avatarUrl, bannerUrl }) => {
   if (!name || name.trim().length < 3) {
@@ -25,7 +29,7 @@ export const createChannel = async (ownerId, { name, description, avatarUrl, ban
   return channel;
 };
 
-export const getChannelById = async (channelId) => {
+export const getChannelById = async (channelId, currentUserId = null) => {
   if (!mongoose.Types.ObjectId.isValid(channelId)) {
     throw new AppError('מזהה ערוץ אינו תקין', 400, 'VALIDATION_ERROR');
   }
@@ -42,21 +46,69 @@ export const getChannelById = async (channelId) => {
     throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
   }
 
-  const videos = await Video.find({
-    channelId: channel._id,
-    status: 'published',
-    deletedAt: null,
-  })
-    .populate('categoryId', 'name slug')
-    .sort({ createdAt: -1 })
-    .lean();
+  const effectiveUserId = currentUserId || DEV_TEST_USER_ID;
 
-  return { channel, videos };
+  const [subscribersCount, existingSubscription, videos] = await Promise.all([
+    Subscription.countDocuments({ channelId: channel._id }),
+    effectiveUserId
+      ? Subscription.exists({
+          followerId: effectiveUserId,
+          channelId: channel._id,
+        })
+      : Promise.resolve(null),
+    Video.find({
+      channelId: channel._id,
+      status: 'published',
+      deletedAt: null,
+    })
+      .populate('categoryId', 'name slug')
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
+
+  console.log('DEBUG SUBS:', {
+    channelId: String(channel._id),
+    effectiveUserId: String(effectiveUserId),
+    subscribersCount,
+    existingSubscription,
+  });
+
+  const enrichedChannel = {
+    ...channel,
+    followersCount: subscribersCount,
+    isSubscribed: Boolean(existingSubscription),
+  };
+
+  const videoIds = videos.map((v) => v._id);
+  let reactionMap = new Map();
+
+  if (effectiveUserId && videoIds.length > 0) {
+    const reactions = await Reaction.find({
+      userId: effectiveUserId,
+      targetType: 'video',
+      targetId: { $in: videoIds },
+    })
+      .select('targetId type')
+      .lean();
+
+    reactionMap = new Map(reactions.map((r) => [String(r.targetId), r.type]));
+  }
+
+  const enrichedVideos = videos.map((video) => {
+    const reactionType = reactionMap.get(String(video._id)) || null;
+    return {
+      ...video,
+      isLiked: reactionType === 'like',
+      isDisliked: reactionType === 'dislike',
+    };
+  });
+
+  return { channel: enrichedChannel, videos: enrichedVideos };
 };
 
 export const updateChannel = async (channelId, updateData) => {
   if (!mongoose.Types.ObjectId.isValid(channelId)) {
-    throw new AppError('מזהה ערוץ לא תקין', 400, 'VALIDATION_ERROR');
+    throw new AppError('מזהה ערוץ אינו תקין', 400, 'VALIDATION_ERROR');
   }
 
   // סינון שדות מותרים בלבד (מניעת שינוי ownerId או followersCount)

@@ -12,7 +12,8 @@ export const createChannel = async (req, res, next) => {
 
 export const getChannel = async (req, res, next) => {
   try {
-    const data = await channelService.getChannelById(req.params.id);
+    const currentUserId = req.user?._id || req.user?.id || null;
+    const data = await channelService.getChannelById(req.params.id, currentUserId);
     return sendSuccess(res, data, 200);
   } catch (error) {
     next(error);

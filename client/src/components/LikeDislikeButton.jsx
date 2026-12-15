@@ -1,0 +1,183 @@
+import { useEffect, useState } from 'react';
+import { toggleReaction } from '../services/reactionService';
+
+function ThumbIcon({ direction = 'up', filled = false }) {
+  const isDown = direction === 'down';
+  const fillColor = filled ? '#0f0f0f' : 'none';
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className={`h-[18px] w-[18px] shrink-0 transition-transform duration-150 ${
+        isDown ? 'rotate-180 translate-y-[0.5px]' : '-translate-y-[0.5px]'
+      }`}
+      style={{
+        color: '#0f0f0f',
+        fill: fillColor,
+      }}
+      stroke="#0f0f0f"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path
+        d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2.2a1.5 1.5 0 0 0 1.37-.9l1.74-3.83A2.25 2.25 0 0 1 10.87 3h.13A2 2 0 0 1 13 5v3.5h6.1a2.25 2.25 0 0 1 2.19 2.75l-1.35 6A2.25 2.25 0 0 1 17.75 19H2v-8.5Z"
+        style={{
+          fill: fillColor,
+        }}
+      />
+    </svg>
+  );
+}
+
+function formatCompactCount(count) {
+  const num = Number(count) || 0;
+  if (num >= 1_000_000) {
+    return `${(num / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (num >= 1_000) {
+    return `${(num / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  }
+  return String(num);
+}
+
+function parseReactionResponse(raw, clickedType, fallbackLiked, fallbackDisliked, fallbackCount) {
+  const payload = raw?.data ?? raw ?? {};
+
+  let nextLiked = fallbackLiked;
+  let nextDisliked = fallbackDisliked;
+
+  if (typeof payload.liked === 'boolean' || typeof payload.disliked === 'boolean') {
+    nextLiked = Boolean(payload.liked);
+    nextDisliked = Boolean(payload.disliked);
+  } else if (typeof payload.isLiked === 'boolean' || typeof payload.isDisliked === 'boolean') {
+    nextLiked = Boolean(payload.isLiked);
+    nextDisliked = Boolean(payload.isDisliked);
+  } else if ('reactionType' in payload || 'reaction' in payload || 'type' in payload) {
+    const activeType = payload.reactionType ?? payload.reaction ?? payload.type ?? null;
+    nextLiked = activeType === 'like';
+    nextDisliked = activeType === 'dislike';
+  } else if (clickedType === 'like') {
+    nextLiked = !fallbackLiked;
+    if (nextLiked) nextDisliked = false;
+  } else if (clickedType === 'dislike') {
+    nextDisliked = !fallbackDisliked;
+    if (nextDisliked) nextLiked = false;
+  }
+
+  const rawCount = payload.likesCount ?? raw?.likesCount;
+  const nextCount = typeof rawCount === 'number' ? rawCount : fallbackCount;
+
+  return { nextLiked, nextDisliked, nextCount };
+}
+
+export default function LikeDislikeButton({
+  targetType = 'video',
+  targetId,
+  initialLiked = false,
+  initialDisliked = false,
+  initialCount = 0,
+  onToggle,
+}) {
+  const [liked, setLiked] = useState(Boolean(initialLiked));
+  const [disliked, setDisliked] = useState(Boolean(initialDisliked));
+  const [likesCount, setLikesCount] = useState(Number(initialCount) || 0);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    setLiked(Boolean(initialLiked));
+    setDisliked(Boolean(initialDisliked));
+  }, [initialLiked, initialDisliked, targetId]);
+
+  useEffect(() => {
+    setLikesCount(Number(initialCount) || 0);
+  }, [initialCount, targetId]);
+
+  const handleReaction = async (type) => {
+    if (!targetId || loading) return;
+
+    setLoading(true);
+    setErrorMsg('');
+
+    try {
+      const data = await toggleReaction({ targetType, targetId, type });
+      const { nextLiked, nextDisliked, nextCount } = parseReactionResponse(
+        data,
+        type,
+        liked,
+        disliked,
+        likesCount
+      );
+
+      setLiked(nextLiked);
+      setDisliked(nextDisliked);
+      setLikesCount(nextCount);
+      onToggle?.({
+        liked: nextLiked,
+        disliked: nextDisliked,
+        likesCount: nextCount,
+        raw: data,
+      });
+    } catch (err) {
+      if (err.response?.status === 401) {
+        setErrorMsg('יש להתחבר כדי לסמן תגובה');
+      } else {
+        setErrorMsg(err.response?.data?.error?.message || 'שגיאה בעדכון התגובה');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="inline-flex flex-col items-start gap-1">
+      <div
+        dir="ltr"
+        className="inline-flex h-9 items-center overflow-hidden rounded-full bg-[#f2f2f2] text-[#0f0f0f] select-none"
+      >
+        <button
+          type="button"
+          onClick={() => handleReaction('like')}
+          disabled={loading}
+          aria-pressed={liked}
+          aria-label="לייק"
+          className={`inline-flex h-full items-center gap-2 px-3.5 text-[13px] font-medium transition-colors disabled:opacity-60 ${
+            liked
+              ? 'bg-[#e5e5e5] text-[#0f0f0f]'
+              : 'hover:bg-[#e5e5e5]/80 text-[#0f0f0f]'
+          }`}
+        >
+          <ThumbIcon direction="up" filled={liked} />
+          <span className="tabular-nums font-medium">
+            {formatCompactCount(likesCount)}
+          </span>
+        </button>
+
+        <span className="h-5 w-[1px] bg-[#d9d9d9]" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={() => handleReaction('dislike')}
+          disabled={loading}
+          aria-pressed={disliked}
+          aria-label="דיסלייק"
+          className={`inline-flex h-full items-center justify-center px-3 text-[13px] font-medium transition-colors disabled:opacity-60 ${
+            disliked
+              ? 'bg-[#e5e5e5] text-[#0f0f0f]'
+              : 'hover:bg-[#e5e5e5]/80 text-[#0f0f0f]'
+          }`}
+        >
+          <ThumbIcon direction="down" filled={disliked} />
+        </button>
+      </div>
+
+      {errorMsg && (
+        <span dir="rtl" className="text-xs text-rose-600">
+          {errorMsg}
+        </span>
+      )}
+    </div>
+  );
+}
