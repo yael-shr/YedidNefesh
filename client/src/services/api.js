@@ -1,9 +1,14 @@
+
 import axios from 'axios';
 
 let accessToken = null;
 
 export const setAccessToken = (token) => {
   accessToken = token;
+};
+
+export const getAccessToken = () => {
+  return accessToken;
 };
 
 export const clearAccessToken = () => {
@@ -19,6 +24,7 @@ api.interceptors.request.use((config) => {
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+
   return config;
 });
 
@@ -34,11 +40,16 @@ api.interceptors.response.use(
       !originalRequest.url.includes('/auth/login')
     ) {
       originalRequest._retry = true;
+
       try {
         const res = await api.post('/auth/refresh');
+
         const newAccessToken = res.data?.data?.accessToken;
+
         setAccessToken(newAccessToken);
+
         originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
         return api(originalRequest);
       } catch (refreshError) {
         clearAccessToken();
