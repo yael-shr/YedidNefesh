@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import Channel from '../models/Core/Channel.js';
 import Video from '../models/Content/Video.js';
 import Reaction from '../models/Social/Reaction.js';
+import Subscription from '../models/Social/Subscription.js';
 import { AppError } from '../utils/responseEnvelope.js';
 
 const DEV_TEST_USER_ID = '6b1e8a48731b4c104bda5df4';
@@ -44,16 +45,39 @@ export const getChannelById = async (channelId, currentUserId = null) => {
     throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
   }
 
-  const videos = await Video.find({
-    channelId: channel._id,
-    status: 'published',
-    deletedAt: null,
-  })
-    .populate('categoryId', 'name slug')
-    .sort({ createdAt: -1 })
-    .lean();
-
   const effectiveUserId = currentUserId || DEV_TEST_USER_ID;
+
+  const [subscribersCount, existingSubscription, videos] = await Promise.all([
+    Subscription.countDocuments({ channelId: channel._id }),
+    effectiveUserId
+      ? Subscription.exists({
+          followerId: effectiveUserId,
+          channelId: channel._id,
+        })
+      : Promise.resolve(null),
+    Video.find({
+      channelId: channel._id,
+      status: 'published',
+      deletedAt: null,
+    })
+      .populate('categoryId', 'name slug')
+      .sort({ createdAt: -1 })
+      .lean(),
+  ]);
+
+  console.log('DEBUG SUBS:', {
+    channelId: String(channel._id),
+    effectiveUserId: String(effectiveUserId),
+    subscribersCount,
+    existingSubscription,
+  });
+
+  const enrichedChannel = {
+    ...channel,
+    followersCount: subscribersCount,
+    isSubscribed: Boolean(existingSubscription),
+  };
+
   const videoIds = videos.map((v) => v._id);
   let reactionMap = new Map();
 
@@ -78,12 +102,12 @@ export const getChannelById = async (channelId, currentUserId = null) => {
     };
   });
 
-  return { channel, videos: enrichedVideos };
+  return { channel: enrichedChannel, videos: enrichedVideos };
 };
 
 export const updateChannel = async (channelId, updateData) => {
   if (!mongoose.Types.ObjectId.isValid(channelId)) {
-    throw new AppError('מזהה ערוץ לא תקין', 400, 'VALIDATION_ERROR');
+    throw new AppError('מזהה ערוץ אינו תקין', 400, 'VALIDATION_ERROR');
   }
 
   // סינון שדות מותרים בלבד (מניעת שינוי ownerId או followersCount)
