@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
-import LikeButton from '../components/LikeButton';
+import LikeDislikeButton from '../components/LikeDislikeButton';
 import EditChannelModal from '../components/channels/EditChannelModal';
 
 export default function ChannelPage() {
@@ -39,10 +39,19 @@ export default function ChannelPage() {
     };
   }, [id]);
 
-  const handleVideoLikeToggle = (videoId, { liked, likesCount }) => {
+  const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount }) => {
     setVideos((prev) =>
       prev.map((video) =>
-        video._id === videoId ? { ...video, isLiked: liked, likesCount } : video
+        video._id === videoId
+          ? {
+              ...video,
+              isLiked: liked,
+              liked,
+              isDisliked: disliked,
+              disliked,
+              likesCount,
+            }
+          : video
       )
     );
   };
@@ -136,12 +145,13 @@ export default function ChannelPage() {
 
                   <div className="px-4 pb-4 pt-2 flex items-center justify-between gap-2">
                     <span className="text-xs text-slate-500">{video.viewsCount} צפיות</span>
-                    <LikeButton
+                    <LikeDislikeButton
                       targetType="video"
                       targetId={video._id}
                       initialLiked={Boolean(video.isLiked ?? video.liked)}
+                      initialDisliked={Boolean(video.isDisliked ?? video.disliked)}
                       initialCount={video.likesCount ?? 0}
-                      onToggle={(nextState) => handleVideoLikeToggle(video._id, nextState)}
+                      onToggle={(nextState) => handleVideoReactionToggle(video._id, nextState)}
                     />
                   </div>
                 </article>

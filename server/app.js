@@ -3,8 +3,9 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import channelRoutes from './routes/channelRoutes.js';
-import authRo;utes from './routes/authRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import reactionRoutes from './routes/reactionRoutes.js';
 
 const app = express();
 
@@ -24,12 +25,11 @@ app.get('/api/v1/health', (req, res) => {
   });
 });
 
-// 🟢 נתיבי ה-API הפעילים
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/channels', channelRoutes);
+app.use('/api/v1/reactions', reactionRoutes);
 
-// 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
 app.use(notFound);
 app.use(errorHandler);
 
