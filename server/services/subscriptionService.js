@@ -1,0 +1,97 @@
+import mongoose from 'mongoose';
+import Subscription from '../models/Social/Subscription.js';
+
+function assertValidObjectId(id, fieldName) {
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) {
+    const err = new Error(`Invalid ${fieldName}`);
+    err.statusCode = 400;
+    throw err;
+  }
+}
+
+export async function toggleSubscription(followerId, channelId) {
+  assertValidObjectId(followerId, 'followerId');
+  assertValidObjectId(channelId, 'channelId');
+
+  const followerObjectId = new mongoose.Types.ObjectId(followerId);
+  const channelObjectId = new mongoose.Types.ObjectId(channelId);
+
+  const existing = await Subscription.findOne({
+    followerId: followerObjectId,
+    channelId: channelObjectId,
+  });
+
+  let isSubscribed;
+
+  if (existing) {
+    await Subscription.deleteOne({ _id: existing._id });
+    isSubscribed = false;
+  } else {
+    try {
+      await Subscription.create({
+        followerId: followerObjectId,
+        channelId: channelObjectId,
+      });
+      isSubscribed = true;
+    } catch (err) {
+      if (err?.code === 11000) {
+        isSubscribed = true;
+      } else {
+        throw err;
+      }
+    }
+  }
+
+  const subscribersCount = await Subscription.countDocuments({
+    channelId: channelObjectId,
+  });
+
+  return {
+    channelId: channelObjectId.toString(),
+    isSubscribed,
+    subscribersCount,
+  };
+}
+
+export async function getSubscriptionStatus(followerId, channelId) {
+  assertValidObjectId(channelId, 'channelId');
+
+  const channelObjectId = new mongoose.Types.ObjectId(channelId);
+  const subscribersCount = await Subscription.countDocuments({
+    channelId: channelObjectId,
+  });
+
+  if (!followerId) {
+    return {
+      channelId: channelObjectId.toString(),
+      isSubscribed: false,
+      subscribersCount,
+    };
+  }
+
+  assertValidObjectId(followerId, 'followerId');
+  const existing = await Subscription.exists({
+    followerId: new mongoose.Types.ObjectId(followerId),
+    channelId: channelObjectId,
+  });
+
+  return {
+    channelId: channelObjectId.toString(),
+    isSubscribed: Boolean(existing),
+    subscribersCount,
+  };
+}
+
+export async function getUserSubscribedChannelIds(followerId) {
+  if (!followerId || !mongoose.Types.ObjectId.isValid(followerId)) {
+    return [];
+  }
+
+  const subs = await Subscription.find({
+    followerId: new mongoose.Types.ObjectId(followerId),
+  })
+    .select('channelId')
+    .lean();
+
+  return subs.map((s) => s.channelId.toString());
+}

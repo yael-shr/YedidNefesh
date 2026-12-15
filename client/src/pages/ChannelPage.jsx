@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
 import LikeDislikeButton from '../components/LikeDislikeButton';
+import FollowButton from '../components/FollowButton';
 import EditChannelModal from '../components/channels/EditChannelModal';
 
 export default function ChannelPage() {
@@ -56,6 +57,18 @@ export default function ChannelPage() {
     );
   };
 
+  const handleSubscriptionToggle = ({ isSubscribed, followersCount }) => {
+    setChannel((prev) =>
+      prev
+        ? {
+            ...prev,
+            isSubscribed,
+            followersCount,
+          }
+        : prev
+    );
+  };
+
   if (loading) {
     return (
       <div dir="rtl" className="min-h-screen bg-slate-50 flex items-center justify-center">
@@ -106,8 +119,14 @@ export default function ChannelPage() {
             </div>
           </div>
 
-          {/* כפתור עריכת ערוץ */}
+          {/* כפתורי פעולה של הערוץ */}
           <div id="channel-actions" className="flex items-center gap-3 self-end md:self-center">
+            <FollowButton
+              channelId={channel._id}
+              initialIsSubscribed={Boolean(channel.isSubscribed)}
+              initialFollowersCount={channel.followersCount ?? 0}
+              onToggle={handleSubscriptionToggle}
+            />
             <button
               onClick={() => setIsEditOpen(true)}
               className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 transition"
