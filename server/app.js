@@ -3,7 +3,6 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import channelRoutes from './routes/channelRoutes.js';
-import likeRoutes from './routes/likeRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -39,11 +38,10 @@ app.use('/api/v1/videos', videoRoutes);
 // app.use('/api/v1/forums', forumRoutes);
 // app.use('/api/v1/campaigns', campaignRoutes);
 // app.use('/api/v1/admin', adminRoutes);
-app.use('/api/v1/likes', likeRoutes);
-
-// 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+// 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
+
 app.use(notFound);
 app.use(errorHandler);
 
