@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import Subscription from '../models/Social/Subscription.js';
+import Channel from '../models/Core/Channel.js';
 
 function assertValidObjectId(id, fieldName) {
   if (!id || !mongoose.Types.ObjectId.isValid(id)) {
@@ -15,6 +16,19 @@ export async function toggleSubscription(followerId, channelId) {
 
   const followerObjectId = new mongoose.Types.ObjectId(followerId);
   const channelObjectId = new mongoose.Types.ObjectId(channelId);
+
+  const channel = await Channel.findById(channelObjectId).select('ownerId').lean();
+  if (!channel) {
+    const err = new Error('Channel not found');
+    err.statusCode = 404;
+    throw err;
+  }
+
+  if (channel.ownerId && channel.ownerId.toString() === followerObjectId.toString()) {
+    const err = new Error('Cannot subscribe to your own channel');
+    err.statusCode = 400;
+    throw err;
+  }
 
   const existing = await Subscription.findOne({
     followerId: followerObjectId,

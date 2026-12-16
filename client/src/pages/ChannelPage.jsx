@@ -27,7 +27,8 @@ export default function ChannelPage() {
   const { user } = useAuth();
   const isAdmin = user?.roles?.includes('admin') || user?.role === 'admin';
   const ownerId = channel?.ownerId?._id || channel?.ownerId;
-  const isOwner = Boolean(user && ownerId && (user._id === ownerId || isAdmin));
+  const isChannelOwner = Boolean(user && ownerId && String(user._id) === String(ownerId));
+  const isOwner = Boolean(isChannelOwner || (user && isAdmin));
 
   useEffect(() => {
     let isMounted = true;
@@ -196,6 +197,7 @@ export default function ChannelPage() {
               channelId={channel._id}
               initialIsSubscribed={Boolean(channel.isSubscribed)}
               initialFollowersCount={channel.followersCount ?? 0}
+              isOwner={isChannelOwner}
               onToggle={handleSubscriptionToggle}
             />
             {isOwner && (
