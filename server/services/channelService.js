@@ -4,6 +4,7 @@ import Video from '../models/Content/Video.js';
 import Reaction from '../models/Social/Reaction.js';
 import Subscription from '../models/Social/Subscription.js';
 import { AppError } from '../utils/responseEnvelope.js';
+import '../models/Core/Category.js';
 
 const DEV_TEST_USER_ID = '6b1e8a48731b4c104bda5df4';
 

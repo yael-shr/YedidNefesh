@@ -5,6 +5,7 @@ import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 // עמודים קיימים
 import HomePage from './pages/HomePage';
 import ChannelPage from './pages/ChannelPage';
+import PublishVideoPage from './pages/PublishVideoPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -30,6 +31,14 @@ const Navigation = () => {
         {isAuthenticated ? (
           <>
             <span className="text-gray-300 text-sm">שלום, {user?.displayName}</span>
+            {user?.hasChannel && (
+              <Link
+                to="/publish"
+                className="bg-amber-600 px-3 py-1 rounded text-sm font-medium hover:bg-amber-700 transition"
+              >
+                פרסום סרטון +
+              </Link>
+            )}
             <Link to="/profile" className="hover:text-red-400">
               פרופיל
             </Link>
@@ -78,6 +87,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/publish"
+                element={
+                  <ProtectedRoute>
+                    <PublishVideoPage />
                   </ProtectedRoute>
                 }
               />

@@ -3,6 +3,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import channelRoutes from './routes/channelRoutes.js';
+import videoRoutes from './routes/videoRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import reactionRoutes from './routes/reactionRoutes.js';
@@ -29,8 +30,18 @@ app.get('/api/v1/health', (req, res) => {
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/channels', channelRoutes);
+// רישום נתיבים עתידיים לפי docs/API_SPEC.md:
+// app.use('/api/v1/auth', authRoutes);
+// app.use('/api/v1/users', userRoutes);
+app.use('/api/v1/videos', videoRoutes);
+// app.use('/api/v1/feed', feedRoutes);
+// app.use('/api/v1/forums', forumRoutes);
+// app.use('/api/v1/campaigns', campaignRoutes);
+// app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+// 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
+
 app.use(notFound);
 app.use(errorHandler);
 
