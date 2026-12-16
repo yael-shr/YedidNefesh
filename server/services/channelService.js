@@ -6,7 +6,6 @@ import Subscription from '../models/Social/Subscription.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
 
-const DEV_TEST_USER_ID = '6b1e8a48731b4c104bda5df4';
 
 export const createChannel = async (ownerId, { name, description, avatarUrl, bannerUrl }) => {
   if (!name || name.trim().length < 3) {
@@ -46,7 +45,7 @@ export const getChannelById = async (channelId, currentUserId = null) => {
     throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
   }
 
-  const effectiveUserId = currentUserId || DEV_TEST_USER_ID;
+const effectiveUserId = currentUserId;
 
   const [subscribersCount, existingSubscription, videos] = await Promise.all([
     Subscription.countDocuments({ channelId: channel._id }),
@@ -66,12 +65,6 @@ export const getChannelById = async (channelId, currentUserId = null) => {
       .lean(),
   ]);
 
-  console.log('DEBUG SUBS:', {
-    channelId: String(channel._id),
-    effectiveUserId: String(effectiveUserId),
-    subscribersCount,
-    existingSubscription,
-  });
 
   const enrichedChannel = {
     ...channel,

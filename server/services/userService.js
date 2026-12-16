@@ -21,6 +21,7 @@ export const getUserProfile = async (userId) => {
     bio: user.bio,
     roles: user.roles,
     hasChannel: Boolean(hasChannel),
+    channelId: hasChannel ? (await Channel.findOne({ ownerId: user._id, deletedAt: null }).select('_id').lean())._id : null,
     hasBusinessProfile: user.hasBusinessProfile,
     preferredCategories: user.preferredCategories,
     createdAt: user.createdAt

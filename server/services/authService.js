@@ -43,7 +43,7 @@ export const registerUser = async ({ username, email, password, displayName, pre
   const accessToken = generateAccessToken(newUser._id);
   const refreshToken = generateRefreshToken(newUser._id);
 
-  const userData = {
+const userData = {
     _id: newUser._id,
     username: newUser.username,
     email: newUser.email,
@@ -51,6 +51,7 @@ export const registerUser = async ({ username, email, password, displayName, pre
     avatarUrl: newUser.avatarUrl,
     roles: newUser.roles,
     hasChannel: false,
+    channelId: null, 
     hasBusinessProfile: newUser.hasBusinessProfile,
     preferredCategories: newUser.preferredCategories
   };
@@ -81,16 +82,17 @@ export const loginUser = async ({ email, password }) => {
   const refreshToken = generateRefreshToken(user._id);
 
   // חישוב דינמי האם קיים ערוץ פעיל
-  const hasChannel = await Channel.exists({ ownerId: user._id, deletedAt: null });
+  const userChannel = await Channel.exists({ ownerId: user._id, deletedAt: null });
 
-  const userData = {
+const userData = {
     _id: user._id,
     username: user.username,
     email: user.email,
     displayName: user.displayName,
     avatarUrl: user.avatarUrl,
     roles: user.roles,
-    hasChannel: Boolean(hasChannel),
+    hasChannel: Boolean(userChannel),
+    channelId: userChannel ? String(userChannel._id) : null, 
     hasBusinessProfile: user.hasBusinessProfile,
     preferredCategories: user.preferredCategories
   };
