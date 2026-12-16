@@ -17,7 +17,7 @@ import VideoView from '../models/Content/VideoView.js';
 
 import Notification from '../models/Social/Notification.js';
 import Comment from '../models/Social/Comment.js';
-import Like from '../models/Social/Like.js';
+import Reaction from '../models/Social/Reaction.js';
 import Subscription from '../models/Social/Subscription.js';
 import Favorite from '../models/Social/Favorite.js';
 import WatchHistory from '../models/Social/WatchHistory.js';
@@ -38,7 +38,7 @@ const models = [
   VideoView,
   Notification,
   Comment,
-  Like,
+  Reaction,
   Subscription,
   Favorite,
   WatchHistory,
