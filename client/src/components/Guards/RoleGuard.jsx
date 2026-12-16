@@ -2,7 +2,13 @@ import React from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 
-export const RoleGuard = ({ children, requiredRole, requireChannel, requireBusiness }) => {
+export const RoleGuard = ({
+  children,
+  requiredRole,
+  requireChannel,
+  requireBusiness,
+  allowCreatorOrAdmin,
+}) => {
   const { user, isAuthenticated, loading } = useAuth();
 
   if (loading) {
@@ -11,6 +17,13 @@ export const RoleGuard = ({ children, requiredRole, requireChannel, requireBusin
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  const isAdmin = user?.roles?.includes('admin');
+
+  // בדיקת הרשאת פרסום: בעל ערוץ פעיל או מנהל מערכת
+  if (allowCreatorOrAdmin && !user?.hasChannel && !isAdmin) {
+    return <Navigate to="/profile" replace />;
   }
 
   // בדיקת תפקיד מפורש (כמו 'admin')

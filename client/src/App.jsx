@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
+import { RoleGuard } from './components/Guards/RoleGuard';
 
 // עמודים קיימים
 import HomePage from './pages/HomePage';
@@ -31,13 +32,21 @@ const Navigation = () => {
         {isAuthenticated ? (
           <>
             <span className="text-gray-300 text-sm">שלום, {user?.displayName}</span>
-            {user?.hasChannel && (
+            {user?.hasChannel && user?.channelId && (
+              <>
+              <Link
+                to={`/channel/${user.channelId}`}
+                className="hover:text-amber-400 text-sm font-medium"
+              >
+                הערוץ שלי
+              </Link>
               <Link
                 to="/publish"
                 className="bg-amber-600 px-3 py-1 rounded text-sm font-medium hover:bg-amber-700 transition"
               >
                 פרסום סרטון +
               </Link>
+              </>
             )}
             <Link to="/profile" className="hover:text-red-400">
               פרופיל
@@ -93,9 +102,9 @@ function App() {
               <Route
                 path="/publish"
                 element={
-                  <ProtectedRoute>
+                  <RoleGuard allowCreatorOrAdmin>
                     <PublishVideoPage />
-                  </ProtectedRoute>
+                  </RoleGuard>
                 }
               />
             </Routes>

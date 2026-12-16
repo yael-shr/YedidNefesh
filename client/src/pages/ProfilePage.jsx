@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { updateMeApi, getMeApi } from '../services/userService';
-import { createChannel } from '../services/channelService';
 import { createBusinessProfile } from '../services/businessService';
+import CreateChannelModal from '../components/channels/CreateChannelModal';
 
 export const ProfilePage = () => {
   const { user, updateUserState } = useAuth();
+  const navigate = useNavigate();
 
   // 1. State לעריכת פרטים אישיים
   const [displayName, setDisplayName] = useState(user?.displayName || '');
@@ -13,11 +15,8 @@ export const ProfilePage = () => {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
 
-  // 2. State לפתיחת ערוץ יוצר
-  const [showChannelForm, setShowChannelForm] = useState(false);
-  const [channelName, setChannelName] = useState('');
-  const [channelDesc, setChannelDesc] = useState('');
-  const [channelLoading, setChannelLoading] = useState(false);
+  // 2. State לפתיחת מודאל ערוץ יוצר
+  const [isCreateChannelOpen, setIsCreateChannelOpen] = useState(false);
 
   // 3. State להפעלת פרופיל עסקי
   const [showBusinessForm, setShowBusinessForm] = useState(false);
@@ -43,26 +42,6 @@ export const ProfilePage = () => {
     }
   };
 
-  // טיפול בפתיחת ערוץ יוצר
-  const handleCreateChannel = async (e) => {
-    e.preventDefault();
-    setChannelLoading(true);
-    setMessage('');
-
-    try {
-      await createChannel({ name: channelName, description: channelDesc });
-      // שליפה מחדש של פרטי המשתמש כדי לעדכן את הדגל hasChannel ב-Context
-      const freshUser = await getMeApi();
-      updateUserState(freshUser);
-      setShowChannelForm(false);
-      setMessage('🎉 הערוץ שלך נוצר בהצלחה! עכשיו יש לך הרשאת יוצר תוכן.');
-    } catch (err) {
-      setMessage(err.response?.data?.error?.message || 'שגיאה בפתיחת הערוץ');
-    } finally {
-      setChannelLoading(false);
-    }
-  };
-
   // טיפול בהפעלת פרופיל עסקי
   const handleCreateBusiness = async (e) => {
     e.preventDefault();
@@ -71,7 +50,6 @@ export const ProfilePage = () => {
 
     try {
       await createBusinessProfile({ companyName, businessIdNumber, contactEmail });
-      // שליפה מחדש של פרטי המשתמש כדי לעדכן את הדגל hasBusinessProfile ב-Context
       const freshUser = await getMeApi();
       updateUserState(freshUser);
       setShowBusinessForm(false);
@@ -118,63 +96,44 @@ export const ProfilePage = () => {
         </div>
       </div>
 
-      {/* כפתורי פתיחת ערוץ / פרופיל עסקי */}
-      <div className="mb-6 flex flex-wrap gap-4">
-        {!user?.hasChannel && (
-          <button
-            type="button"
-            onClick={() => setShowChannelForm(!showChannelForm)}
-            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-md transition"
-          >
-            {showChannelForm ? 'ביטול' : '➕ פתיחת ערוץ יוצר תוכן'}
-          </button>
-        )}
+      {/* כפתורי פעולה: מעבר לערוץ / פתיחת ערוץ / פרופיל עסקי */}
+      {(!user?.hasChannel || !user?.hasBusinessProfile) && (
+        <div className="mb-6 flex flex-wrap gap-4">
+          {!user?.hasChannel && (
+            <button
+              type="button"
+              onClick={() => setIsCreateChannelOpen(true)}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-md transition"
+            >
+              ➕ פתיחת ערוץ יוצר תוכן
+            </button>
+          )}
 
-        {!user?.hasBusinessProfile && (
-          <button
-            type="button"
-            onClick={() => setShowBusinessForm(!showBusinessForm)}
-            className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-md transition"
-          >
-            {showBusinessForm ? 'ביטול' : '💼 הפעלת פרופיל עסקי למפרסם'}
-          </button>
-        )}
-      </div>
-
-      {/* טופס פתיחת ערוץ */}
-      {showChannelForm && (
-        <form onSubmit={handleCreateChannel} className="mb-8 p-4 bg-red-50 border border-red-200 rounded-lg space-y-4">
-          <h3 className="text-lg font-bold text-red-700">פתיחת ערוץ חדש ב-YedidNefesh</h3>
-          <div>
-            <label className="block text-sm font-medium mb-1">שם הערוץ</label>
-            <input
-              type="text"
-              required
-              className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none"
-              value={channelName}
-              onChange={(e) => setChannelName(e.target.value)}
-              placeholder="לדוגמה: שיעורי תורה וחיזוק"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">תיאור הערוץ</label>
-            <textarea
-              rows="2"
-              className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none"
-              value={channelDesc}
-              onChange={(e) => setChannelDesc(e.target.value)}
-              placeholder="ספרי בקצרה על התכנים שיועלו בערוץ..."
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={channelLoading}
-            className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 font-semibold transition"
-          >
-            {channelLoading ? 'יוצר ערוץ...' : 'צור ערוץ'}
-          </button>
-        </form>
+          {!user?.hasBusinessProfile && (
+            <button
+              type="button"
+              onClick={() => setShowBusinessForm(!showBusinessForm)}
+              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-md transition"
+            >
+              {showBusinessForm ? 'ביטול' : '💼 הפעלת פרופיל עסקי למפרסם'}
+            </button>
+          )}
+        </div>
       )}
+
+      {/* מודאל פתיחת ערוץ */}
+      <CreateChannelModal
+        isOpen={isCreateChannelOpen}
+        onClose={() => setIsCreateChannelOpen(false)}
+        onChannelCreated={async (newChannel) => {
+          setIsCreateChannelOpen(false);
+          const freshUser = await getMeApi();
+          updateUserState(freshUser);
+          if (newChannel?._id) {
+            navigate(`/channel/${newChannel._id}`);
+          }
+        }}
+      />
 
       {/* טופס הפעלת פרופיל עסקי */}
       {showBusinessForm && (

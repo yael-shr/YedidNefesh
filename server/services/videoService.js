@@ -47,6 +47,20 @@ export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
     return data;
   } catch (err) {
     if (err instanceof AppError) throw err;
+
+    const causeCode = err?.cause?.code || err?.code || '';
+    const isLocalSslFilterError =
+      causeCode.includes('CERT') ||
+      causeCode === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+      causeCode === 'ERR_TLS_CERT_ALTNAME_INVALID';
+
+    // בסביבת פיתוח מקומית עם סינון אינטרנט (נטפרי/אתרוג), מאפשרים המשך לאחר רישום אזהרה
+    if (isLocalSslFilterError && process.env.NODE_ENV !== 'production') {
+      console.warn('⚠️ דילוג על אימות תעודת SSL מקומית מול YouTube oEmbed:', causeCode);
+      return { html: '<iframe></iframe>' };
+    }
+
+    console.error('❌ שגיאת תקשורת מול YouTube oEmbed:', err?.cause || err);
     throw new AppError(
       'הסרטון פרטי, לא קיים או חסום להטמעה ביוטיוב',
       400,
