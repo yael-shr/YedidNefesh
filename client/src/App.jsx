@@ -1,10 +1,13 @@
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
+import { RoleGuard } from './components/Guards/RoleGuard';
 
 // עמודים קיימים
 import HomePage from './pages/HomePage';
 import ChannelPage from './pages/ChannelPage';
+import PublishVideoPage from './pages/PublishVideoPage';
+import WatchPage from './pages/WatchPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -30,6 +33,22 @@ const Navigation = () => {
         {isAuthenticated ? (
           <>
             <span className="text-gray-300 text-sm">שלום, {user?.displayName}</span>
+            {user?.hasChannel && user?.channelId && (
+              <>
+                <Link
+                  to={`/channel/${user.channelId}`}
+                  className="hover:text-amber-400 text-sm font-medium"
+                >
+                  הערוץ שלי
+                </Link>
+                <Link
+                  to="/publish"
+                  className="bg-amber-600 px-3 py-1 rounded text-sm font-medium hover:bg-amber-700 transition"
+                >
+                  פרסום סרטון +
+                </Link>
+              </>
+            )}
             <Link to="/profile" className="hover:text-red-400">
               פרופיל
             </Link>
@@ -69,6 +88,7 @@ function App() {
               {/* נתיבים ציבוריים */}
               <Route path="/" element={<HomePage />} />
               <Route path="/channel/:id" element={<ChannelPage />} />
+              <Route path="/watch/:videoId" element={<WatchPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
 
@@ -79,6 +99,14 @@ function App() {
                   <ProtectedRoute>
                     <ProfilePage />
                   </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/publish"
+                element={
+                  <RoleGuard allowCreatorOrAdmin>
+                    <PublishVideoPage />
+                  </RoleGuard>
                 }
               />
             </Routes>

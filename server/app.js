@@ -3,10 +3,13 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import channelRoutes from './routes/channelRoutes.js';
+import videoRoutes from './routes/videoRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import reactionRoutes from './routes/reactionRoutes.js';
 import subscriptionRoutes from './routes/subscriptionRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import commentRoutes from './routes/commentRoutes.js';
 import feedRoutes from './routes/feedRoutes.js';
 const app = express();
 
@@ -26,12 +29,14 @@ app.get('/api/v1/health', (req, res) => {
   });
 });
 
+app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/channels', channelRoutes);
+app.use('/api/v1/videos', videoRoutes);
+app.use('/api/v1/videos/:videoId/comments', commentRoutes);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
-app.use('/api/v1/feed', feedRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

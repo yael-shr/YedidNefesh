@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { updateChannel } from '../../services/channelService';
 
 export default function EditChannelModal({ channel, isOpen, onClose, onChannelUpdated }) {
@@ -10,6 +10,19 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
   });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  // ✅ חייב להיות לפני ה-if (!isOpen) return null!
+  useEffect(() => {
+    if (isOpen && channel) {
+      setFormData({
+        name: channel.name || '',
+        description: channel.description || '',
+        avatarUrl: channel.avatarUrl || '',
+        bannerUrl: channel.bannerUrl || '',
+      });
+      setError('');
+    }
+  }, [isOpen, channel]);
 
   if (!isOpen) return null;
 

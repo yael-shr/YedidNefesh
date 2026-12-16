@@ -1,0 +1,192 @@
+import mongoose from 'mongoose';
+import Video from '../models/Content/Video.js';
+import Channel from '../models/Core/Channel.js';
+import User from '../models/Core/User.js';
+import { AppError } from '../utils/responseEnvelope.js';
+import '../models/Core/Category.js';
+
+/**
+ * חילוץ מזהה סרטון YouTube (11 תווים) מפורמטים שונים של קישורים
+ */
+export const extractYoutubeVideoId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const regex =
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+  const match = url.trim().match(regex);
+  return match ? match[1] : null;
+};
+
+/**
+ * אימות זמינות להטמעה מול YouTube oEmbed API הציבורי
+ */
+export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
+  const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${youtubeVideoId}&format=json`;
+
+  try {
+    const response = await fetch(oembedUrl, {
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!response.ok) {
+      throw new AppError(
+        'הסרטון פרטי, לא קיים או חסום להטמעה ביוטיוב',
+        400,
+        'UNEMBEDDABLE_VIDEO'
+      );
+    }
+
+    const data = await response.json();
+    if (!data || !data.html) {
+      throw new AppError(
+        'לא ניתן להטמיע סרטון זה בנגן האתר',
+        400,
+        'UNEMBEDDABLE_VIDEO'
+      );
+    }
+
+    return data;
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+
+    const causeCode = err?.cause?.code || err?.code || '';
+    const isLocalSslFilterError =
+      causeCode.includes('CERT') ||
+      causeCode === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
+      causeCode === 'ERR_TLS_CERT_ALTNAME_INVALID';
+
+    // בסביבת פיתוח מקומית עם סינון אינטרנט (נטפרי/אתרוג), מאפשרים המשך לאחר רישום אזהרה
+    if (isLocalSslFilterError && process.env.NODE_ENV !== 'production') {
+      console.warn('⚠️ דילוג על אימות תעודת SSL מקומית מול YouTube oEmbed:', causeCode);
+      return { html: '<iframe></iframe>' };
+    }
+
+    console.error('❌ שגיאת תקשורת מול YouTube oEmbed:', err?.cause || err);
+    throw new AppError(
+      'הסרטון פרטי, לא קיים או חסום להטמעה ביוטיוב',
+      400,
+      'UNEMBEDDABLE_VIDEO'
+    );
+  }
+};
+
+/**
+ * פרסום סרטון YouTube חדש לערוץ
+ */
+export const createVideo = async (user, videoData) => {
+  const { title, description, categoryId, tags, youtubeUrl, status } = videoData;
+
+  const isAdmin = Array.isArray(user.roles)
+    ? user.roles.includes('admin')
+    : user.role === 'admin';
+
+  if (!user.hasChannel && !isAdmin) {
+    throw new AppError('רק בעל ערוץ או מנהל מערכת רשאים לפרסם סרטונים', 403, 'FORBIDDEN');
+  }
+
+  // איתור הערוץ של המשתמש המחובר
+  const channel = await Channel.findOne({
+    ownerId: user._id,
+    deletedAt: null,
+  });
+
+  if (!channel) {
+    throw new AppError('לא נמצא ערוץ פעיל המשויך למשתמש זה', 403, 'FORBIDDEN');
+  }
+
+  if (channel.isBlocked) {
+    throw new AppError('הערוץ שלך חסום ואינו יכול לפרסם תכנים חדשים', 403, 'FORBIDDEN');
+  }
+
+  const youtubeVideoId = extractYoutubeVideoId(youtubeUrl);
+  if (!youtubeVideoId) {
+    throw new AppError('קישור YouTube אינו תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  // אימות מול YouTube oEmbed API
+  await verifyYoutubeOEmbed(youtubeVideoId);
+
+  const thumbnailUrl = `https://img.youtube.com/vi/${youtubeVideoId}/hqdefault.jpg`;
+  const cleanTags = Array.isArray(tags)
+    ? tags.map((t) => String(t).trim()).filter(Boolean)
+    : [];
+
+  try {
+    const newVideo = await Video.create({
+      channelId: channel._id,
+      title: title?.trim(),
+      description: description?.trim() || '',
+      categoryId,
+      tags: cleanTags,
+      youtubeUrl: youtubeUrl.trim(),
+      youtubeVideoId,
+      thumbnailUrl,
+      isEmbeddable: true,
+      lastEmbedCheckAt: new Date(),
+      status: status === 'draft' ? 'draft' : 'published',
+    });
+
+    return newVideo;
+  } catch (err) {
+    if (err.code === 11000) {
+      throw new AppError('סרטון YouTube זה כבר קיים במערכת', 409, 'CONFLICT');
+    }
+    throw err;
+  }
+};
+
+/**
+ * עדכון פרטי סרטון קיים (כותרת, תיאור, קטגוריה, תגיות, סטטוס)
+ */
+export const updateVideo = async (videoId, updateData) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const allowedFields = {};
+  if (updateData.title !== undefined) allowedFields.title = updateData.title.trim();
+  if (updateData.description !== undefined) allowedFields.description = updateData.description.trim();
+  if (updateData.categoryId !== undefined) allowedFields.categoryId = updateData.categoryId;
+  if (Array.isArray(updateData.tags)) {
+    allowedFields.tags = updateData.tags.map((t) => String(t).trim()).filter(Boolean);
+  }
+  if (['draft', 'published', 'hidden'].includes(updateData.status)) {
+    allowedFields.status = updateData.status;
+  }
+
+  const updatedVideo = await Video.findOneAndUpdate(
+    { _id: videoId, deletedAt: null },
+    { $set: allowedFields },
+    { new: true, runValidators: true }
+  );
+
+  if (!updatedVideo) {
+    throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  return updatedVideo;
+};
+
+/**
+ * מחיקה רכה של סרטון + עדכון lastVideoDeletedAt בסכמת היוצר
+ */
+export const deleteVideo = async (videoId, userId) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const deletedVideo = await Video.findOneAndUpdate(
+    { _id: videoId, deletedAt: null },
+    { $set: { deletedAt: new Date() } },
+    { new: true }
+  );
+
+  if (!deletedVideo) {
+    throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  await User.findByIdAndUpdate(userId, {
+    $set: { lastVideoDeletedAt: new Date() },
+  });
+
+  return deletedVideo;
+};
