@@ -7,7 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import reactionRoutes from './routes/reactionRoutes.js';
 import subscriptionRoutes from './routes/subscriptionRoutes.js';
-
+import feedRoutes from './routes/feedRoutes.js';
 const app = express();
 
 app.use(
@@ -31,6 +31,7 @@ app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/channels', channelRoutes);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+app.use('/api/v1/feed', feedRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
