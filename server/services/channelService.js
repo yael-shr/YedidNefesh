@@ -6,7 +6,6 @@ import Subscription from '../models/Social/Subscription.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
 
-
 export const createChannel = async (ownerId, { name, description, avatarUrl, bannerUrl }) => {
   if (!name || name.trim().length < 3) {
     throw new AppError('שם הערוץ חייב להכיל לפחות 3 תווים', 400, 'VALIDATION_ERROR');
@@ -45,7 +44,7 @@ export const getChannelById = async (channelId, currentUserId = null) => {
     throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
   }
 
-const effectiveUserId = currentUserId;
+  const effectiveUserId = currentUserId;
 
   const [subscribersCount, existingSubscription, videos] = await Promise.all([
     Subscription.countDocuments({ channelId: channel._id }),
@@ -65,11 +64,21 @@ const effectiveUserId = currentUserId;
       .lean(),
   ]);
 
+  const ownerIdString = channel.ownerId?._id
+    ? String(channel.ownerId._id)
+    : channel.ownerId
+      ? String(channel.ownerId)
+      : null;
+
+  const isOwner = Boolean(
+    effectiveUserId && ownerIdString && String(effectiveUserId) === ownerIdString
+  );
 
   const enrichedChannel = {
     ...channel,
     followersCount: subscribersCount,
     isSubscribed: Boolean(existingSubscription),
+    isOwner,
   };
 
   const videoIds = videos.map((v) => v._id);
