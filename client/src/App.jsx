@@ -7,6 +7,7 @@ import { RoleGuard } from './components/Guards/RoleGuard';
 import HomePage from './pages/HomePage';
 import ChannelPage from './pages/ChannelPage';
 import PublishVideoPage from './pages/PublishVideoPage';
+import WatchPage from './pages/WatchPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -87,6 +88,7 @@ function App() {
               {/* נתיבים ציבוריים */}
               <Route path="/" element={<HomePage />} />
               <Route path="/channel/:id" element={<ChannelPage />} />
+              <Route path="/watch/:id" element={<WatchPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
 

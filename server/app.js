@@ -10,8 +10,6 @@ import reactionRoutes from './routes/reactionRoutes.js';
 import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 
-
-
 const app = express();
 
 app.use(
