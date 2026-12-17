@@ -1,14 +1,12 @@
 import mongoose from 'mongoose';
 import Comment from '../models/Social/Comment.js';
+import Notification from '../models/Social/Notification.js';
 import Video from '../models/Content/Video.js';
 import User from '../models/Core/User.js';
 import { AppError } from '../utils/responseEnvelope.js';
 
 const MAX_COMMENT_DEPTH = 2;
 
-/**
- * חילוץ תיוגי @username מתוך טקסט התגובה ואימותם מול משתמשים קיימים ופעילים
- */
 async function resolveTaggedUserIds(text) {
   const matches = [...text.matchAll(/(?:^|\s)@([a-zA-Z0-9_.-]{2,30})/g)];
   if (matches.length === 0) return [];
@@ -20,16 +18,13 @@ async function resolveTaggedUserIds(text) {
     deletedAt: null,
     isAccountBlocked: { $ne: true },
   })
-    .collation({ locale: 'en', strength: 2 }) // התאמה לא תלויה ברישיות (case-insensitive)
-    .select('_id')
+    .collation({ locale: 'en', strength: 2 })
+    .select('_id username displayName')
     .lean();
 
-  return users.map((u) => u._id);
+  return users;
 }
 
-/**
- * שליפת עץ התגובות לסרטון (עד 2 רמות עומק)
- */
 export async function getCommentsByVideoId(videoId) {
   if (!mongoose.Types.ObjectId.isValid(videoId)) {
     throw new AppError('מזהה סרטון לא תקין', 400, 'INVALID_ID');
@@ -61,7 +56,6 @@ export async function getCommentsByVideoId(videoId) {
     }
   }
 
-  // הצמדת תגובות ההמשך (רמה 2) לתגובת השורש המתאימה, וסידור מהחדש לישן ברמה 1
   for (const root of rootComments) {
     root.replies = repliesByParentId.get(String(root._id)) || [];
   }
@@ -70,9 +64,6 @@ export async function getCommentsByVideoId(videoId) {
   return rootComments;
 }
 
-/**
- * יצירת תגובה חדשה (תומך בעומק מקסימלי של 2 רמות ובחילוץ תיוגי @username)
- */
 export async function createComment({ videoId, authorId, text, parentCommentId = null }) {
   if (!mongoose.Types.ObjectId.isValid(videoId)) {
     throw new AppError('מזהה סרטון לא תקין', 400, 'INVALID_ID');
@@ -86,7 +77,9 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
     throw new AppError('התגובה ארוכה מדי (מקסימום 1000 תווים)', 400, 'VALIDATION_ERROR');
   }
 
-  const video = await Video.findOne({ _id: videoId, deletedAt: null }).select('_id').lean();
+  const video = await Video.findOne({ _id: videoId, deletedAt: null })
+    .select('_id title')
+    .lean();
   if (!video) {
     throw new AppError('הסרטון לא נמצא', 404, 'NOT_FOUND');
   }
@@ -111,8 +104,6 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
       throw new AppError('תגובת האב לא נמצאה', 404, 'NOT_FOUND');
     }
 
-    // אכיפת מקסימום 2 רמות: אם מגיבים לתגובה שכבר נמצאת ברמה 2,
-    // מצמידים אותה לאותו שורש (רמה 1) כך שתישאר ברמה 2.
     if (parentComment.depth >= MAX_COMMENT_DEPTH || parentComment.parentCommentId) {
       resolvedParentId = parentComment.parentCommentId || parentComment._id;
     } else {
@@ -121,7 +112,8 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
     depth = MAX_COMMENT_DEPTH;
   }
 
-  const taggedUserIds = await resolveTaggedUserIds(trimmedText);
+  const taggedUsers = await resolveTaggedUserIds(trimmedText);
+  const taggedUserIds = taggedUsers.map((u) => u._id);
 
   const created = await Comment.create({
     videoId,
@@ -132,10 +124,138 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
     taggedUserIds,
   });
 
+  const recipientsToNotify = taggedUsers.filter(
+    (u) => String(u._id) !== String(authorId)
+  );
+
+  if (recipientsToNotify.length > 0) {
+    const sender = await User.findById(authorId)
+      .select('displayName username')
+      .lean();
+    const senderLabel = sender?.displayName || sender?.username || 'משתמש';
+    const videoLabel = video?.title ? ` בסרטון "${video.title}"` : '';
+
+    await Notification.insertMany(
+      recipientsToNotify.map((recipient) => ({
+        recipientId: recipient._id,
+        senderId: authorId,
+        type: 'comment_tag',
+        videoId,
+        commentId: created._id,
+        message: `${senderLabel} תייג/ה אותך בתגובה${videoLabel}`.slice(0, 500),
+        isRead: false,
+      }))
+    );
+  }
+
   const populated = await Comment.findById(created._id)
     .populate('authorId', 'username displayName avatarUrl')
     .populate('taggedUserIds', 'username displayName avatarUrl')
     .lean();
 
   return populated;
+}
+
+export async function updateComment({ videoId, commentId, userId, text }) {
+  if (
+    !mongoose.Types.ObjectId.isValid(videoId) ||
+    !mongoose.Types.ObjectId.isValid(commentId)
+  ) {
+    throw new AppError('מזהה לא תקין', 400, 'INVALID_ID');
+  }
+
+  const trimmedText = typeof text === 'string' ? text.trim() : '';
+  if (!trimmedText) {
+    throw new AppError('תוכן התגובה אינו יכול להיות ריק', 400, 'VALIDATION_ERROR');
+  }
+  if (trimmedText.length > 1000) {
+    throw new AppError('התגובה ארוכה מדי (מקסימום 1000 תווים)', 400, 'VALIDATION_ERROR');
+  }
+
+  const comment = await Comment.findOne({
+    _id: commentId,
+    videoId,
+    deletedAt: null,
+  });
+
+  if (!comment) {
+    throw new AppError('התגובה לא נמצאה', 404, 'NOT_FOUND');
+  }
+
+  if (String(comment.authorId) !== String(userId)) {
+    throw new AppError('אין לך הרשאה לערוך תגובה זו', 403, 'FORBIDDEN');
+  }
+
+  const previousTaggedIds = new Set(
+    (comment.taggedUserIds || []).map((id) => String(id))
+  );
+
+  const taggedUsers = await resolveTaggedUserIds(trimmedText);
+  const taggedUserIds = taggedUsers.map((u) => u._id);
+
+  comment.text = trimmedText;
+  comment.taggedUserIds = taggedUserIds;
+  await comment.save();
+
+  const newlyTagged = taggedUsers.filter(
+    (u) =>
+      String(u._id) !== String(userId) && !previousTaggedIds.has(String(u._id))
+  );
+
+  if (newlyTagged.length > 0) {
+    const [sender, video] = await Promise.all([
+      User.findById(userId).select('displayName username').lean(),
+      Video.findById(videoId).select('title').lean(),
+    ]);
+    const senderLabel = sender?.displayName || sender?.username || 'משתמש';
+    const videoLabel = video?.title ? ` בסרטון "${video.title}"` : '';
+
+    await Notification.insertMany(
+      newlyTagged.map((recipient) => ({
+        recipientId: recipient._id,
+        senderId: userId,
+        type: 'comment_tag',
+        videoId,
+        commentId: comment._id,
+        message: `${senderLabel} תייג/ה אותך בתגובה${videoLabel}`.slice(0, 500),
+        isRead: false,
+      }))
+    );
+  }
+
+  const populated = await Comment.findById(comment._id)
+    .populate('authorId', 'username displayName avatarUrl')
+    .populate('taggedUserIds', 'username displayName avatarUrl')
+    .lean();
+
+  return populated;
+}
+
+export async function deleteComment({ videoId, commentId, userId }) {
+  if (
+    !mongoose.Types.ObjectId.isValid(videoId) ||
+    !mongoose.Types.ObjectId.isValid(commentId)
+  ) {
+    throw new AppError('מזהה לא תקין', 400, 'INVALID_ID');
+  }
+
+  const comment = await Comment.findOne({
+    _id: commentId,
+    videoId,
+    deletedAt: null,
+  });
+
+  if (!comment) {
+    throw new AppError('התגובה לא נמצאה', 404, 'NOT_FOUND');
+  }
+
+  if (String(comment.authorId) !== String(userId)) {
+    throw new AppError('אין לך הרשאה למחוק תגובה זו', 403, 'FORBIDDEN');
+  }
+
+  comment.deletedAt = new Date();
+  comment.deletedBy = userId;
+  await comment.save();
+
+  return { deletedId: comment._id };
 }

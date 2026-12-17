@@ -1,68 +1,397 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
+import { getVideoById, recordVideoView } from '../services/videoService';
+import { useAuth } from '../context/AuthContext';
+import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
+import ScheduledForumSection from '../components/ScheduledForumSection';
 
-export default function WatchPage() {
+const WatchPage = () => {
   const { videoId } = useParams();
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
+
   const [video, setVideo] = useState(location.state?.video || null);
   const [loading, setLoading] = useState(!location.state?.video);
+  const [error, setError] = useState('');
+  const [viewError, setViewError] = useState('');
+
+  // מצב חלון השיתוף הישיר למשתמש
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [users, setUsers] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [sendingShare, setSendingShare] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
+  const [shareError, setShareError] = useState('');
 
   useEffect(() => {
-    let isMounted = true;
+    let isActive = true;
 
-    async function loadVideo() {
-      if (!videoId) return;
-      try {
+    const loadVideo = async () => {
+      if (!videoId) {
+        setLoading(false);
+        setError('מזהה סרטון חסר');
+        return;
+      }
+
+      if (!location.state?.video) {
         setLoading(true);
-        const res = await api.get(`/videos/${videoId}`);
-        const found = res.data?.data?.video ?? res.data?.video ?? res.data?.data ?? null;
-        if (isMounted && found) {
-          setVideo(found);
+      }
+      setError('');
+      setViewError('');
+
+      try {
+        const videoData = await getVideoById(videoId);
+        const resolvedVideo = videoData?.video ?? videoData ?? null;
+
+        if (!resolvedVideo || (!resolvedVideo._id && !resolvedVideo.youtubeVideoId)) {
+          throw new Error('הסרטון לא נמצא');
         }
-      } catch {
-        // אם אין endpoint ייעודי לסרטון בודד או שהוא לא נטען, עדיין נציג את התגובות לפי videoId
+
+        if (isActive) {
+          setVideo(resolvedVideo);
+        }
+
+        try {
+          const viewResult = await recordVideoView(videoId);
+          if (isActive && viewResult?.counted) {
+            setVideo((currentVideo) =>
+              currentVideo
+                ? { ...currentVideo, viewsCount: viewResult.viewsCount }
+                : currentVideo
+            );
+          }
+        } catch (viewErr) {
+          if (isActive) {
+            setViewError(
+              viewErr?.response?.data?.error?.message ||
+                viewErr?.message ||
+                'לא ניתן לעדכן את היסטוריית הצפייה'
+            );
+          }
+        }
+      } catch (err) {
+        if (isActive) {
+          if (!location.state?.video) {
+            setVideo(null);
+          }
+          setError(
+            err?.response?.data?.message ||
+              err?.response?.data?.error?.message ||
+              err?.message ||
+              'לא ניתן לטעון את הסרטון'
+          );
+        }
       } finally {
-        if (isMounted) {
+        if (isActive) {
           setLoading(false);
         }
       }
-    }
+    };
 
     loadVideo();
+
     return () => {
-      isMounted = false;
+      isActive = false;
     };
-  }, [videoId]);
+  }, [videoId, location.state?.video]);
+
+  const fetchRecipients = async (q = '') => {
+    try {
+      setLoadingUsers(true);
+      setShareError('');
+      const res = await api.get('/share/users', { params: { q } });
+      const list = res.data?.data?.users ?? [];
+      setUsers(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setShareError(err.response?.data?.error?.message || 'שגיאה בטעינת המשתמשים');
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const handleOpenShareModal = () => {
+    setShareFeedback('');
+    setShareError('');
+    setSelectedUserId('');
+    setSearchQuery('');
+    setIsShareOpen(true);
+    fetchRecipients('');
+  };
+
+  const handleSearchChange = (e) => {
+    const val = e.target.value;
+    setSearchQuery(val);
+    fetchRecipients(val);
+  };
+
+  const handleSendShare = async (e) => {
+    e.preventDefault();
+    if (!selectedUserId) {
+      setShareError('יש לבחור משתמש לשיתוף');
+      return;
+    }
+
+    const activeVideoId = video?._id || videoId;
+
+    try {
+      setSendingShare(true);
+      setShareError('');
+      setShareFeedback('');
+      await api.post('/share/video', {
+        videoId: activeVideoId,
+        recipientId: selectedUserId,
+      });
+      setShareFeedback('ההתראה נשלחה למשתמש בהצלחה!');
+      setSelectedUserId('');
+    } catch (err) {
+      setShareError(err.response?.data?.error?.message || 'שגיאה בשליחת השיתוף');
+    } finally {
+      setSendingShare(false);
+    }
+  };
+
+  if (loading && !video) {
+    return (
+      <div className="mx-auto max-w-5xl space-y-4 animate-pulse pb-10">
+        <div className="aspect-video w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
+        <div className="h-7 w-2/3 rounded-lg bg-slate-200 dark:bg-slate-800" />
+        <div className="flex gap-3">
+          <div className="h-5 w-28 rounded-full bg-slate-200 dark:bg-slate-800" />
+          <div className="h-5 w-24 rounded-full bg-slate-200 dark:bg-slate-800" />
+        </div>
+        <div className="h-24 w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
+      </div>
+    );
+  }
+
+  if (!video) {
+    return (
+      <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+          {error || 'הסרטון לא נמצא'}
+        </h1>
+        <p className="text-sm text-slate-600 dark:text-slate-400">
+          בדקי שהקישור תקין או שהסרטון זמין לצפייה.
+        </p>
+        <Link
+          to="/"
+          className="mt-2 rounded-full bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+        >
+          חזרה לדף הבית
+        </Link>
+      </div>
+    );
+  }
 
   const activeVideoId = video?._id || videoId;
+  const channelId =
+    video.channelId?._id ||
+    video.channel?._id ||
+    (typeof video.channelId === 'string' ? video.channelId : null);
+  const channelName = video.channelId?.name || video.channel?.name || '';
+  const categoryName = video.categoryId?.name || video.category?.name || '';
+  const views =
+    typeof video.viewsCount === 'number'
+      ? video.viewsCount
+      : typeof video.views === 'number'
+        ? video.views
+        : null;
 
   return (
-    <div dir="rtl" className="mx-auto max-w-4xl px-4 py-6">
-      {video?.youtubeVideoId && (
-        <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-black aspect-video">
-          <iframe
-            src={`https://www.youtube.com/embed/${video.youtubeVideoId}`}
-            title={video.title || 'סרטון'}
-            className="h-full w-full"
-            allowFullScreen
-          />
+    <div className="mx-auto max-w-5xl space-y-5 pb-12">
+      {/* נגן הסרטון */}
+      <div className="overflow-hidden rounded-2xl bg-black shadow-md">
+        <VideoPlayer
+          youtubeVideoId={video.youtubeVideoId}
+          title={video.title}
+          status={video.status}
+        />
+      </div>
+
+      {/* כותרת, מטא-דאטה וכפתור שיתוף */}
+      <section className="space-y-3 border-b border-slate-200 pb-5 dark:border-slate-800">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-xl font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">
+            {video.title}
+          </h1>
+
+          {activeVideoId && isAuthenticated && (
+            <button
+              type="button"
+              onClick={handleOpenShareModal}
+              className="flex shrink-0 items-center gap-2 rounded-full bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-700"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+                />
+              </svg>
+              שתף
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 text-sm text-slate-600 dark:text-slate-400">
+          {channelName &&
+            (channelId ? (
+              <Link
+                to={`/channel/${channelId}`}
+                className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {channelName}
+              </Link>
+            ) : (
+              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                {channelName}
+              </span>
+            ))}
+
+          {categoryName && (
+            <span className="rounded-full bg-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              {categoryName}
+            </span>
+          )}
+
+          {views !== null && (
+            <span className="text-xs sm:text-sm">
+              {views.toLocaleString('he-IL')} צפיות
+            </span>
+          )}
+        </div>
+        {viewError && <p className="text-sm text-red-600">{viewError}</p>}
+      </section>
+
+      {/* תיאור הסרטון */}
+      {video.description && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm leading-relaxed whitespace-pre-line text-slate-800 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 sm:p-5 sm:text-base">
+          {video.description}
+        </section>
+      )}
+
+      {/* חלון שיתוף סרטון למשתמש */}
+      {isShareOpen && (
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={handleSendShare}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl transition-colors dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                שיתוף סרטון למשתמש
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsShareOpen(false)}
+                aria-label="סגור"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                placeholder="חיפוש לפי שם משתמש או תצוגה..."
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              />
+            </div>
+
+            <div className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
+              {loadingUsers ? (
+                <p className="p-3 text-xs text-slate-500 dark:text-slate-400">טוען משתמשים...</p>
+              ) : users.length === 0 ? (
+                <p className="p-3 text-xs text-slate-500 dark:text-slate-400">לא נמצאו משתמשים</p>
+              ) : (
+                users.map((u) => {
+                  const isSelected = String(selectedUserId) === String(u._id);
+                  return (
+                    <button
+                      key={u._id}
+                      type="button"
+                      onClick={() => setSelectedUserId(u._id)}
+                      className={`flex w-full items-center justify-between px-3.5 py-2.5 text-right text-sm transition ${
+                        isSelected
+                          ? 'bg-sky-50 font-semibold text-sky-900 dark:bg-sky-950/60 dark:text-sky-200'
+                          : 'bg-white text-slate-800 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <div>
+                        <div>{u.displayName || u.username}</div>
+                        {u.username && (
+                          <div className="text-xs text-slate-400 dark:text-slate-500" dir="ltr">
+                            @{u.username}
+                          </div>
+                        )}
+                      </div>
+                      {isSelected && (
+                        <span className="text-xs font-bold text-sky-700 dark:text-sky-400">
+                          ✓ נבחר
+                        </span>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {shareError && (
+              <p className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">
+                {shareError}
+              </p>
+            )}
+            {shareFeedback && (
+              <p className="mt-3 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                {shareFeedback}
+              </p>
+            )}
+
+            <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsShareOpen(false)}
+                className="rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                סגור
+              </button>
+              <button
+                type="submit"
+                disabled={sendingShare || !selectedUserId}
+                className="rounded-full bg-sky-700 px-5 py-2 text-xs font-bold text-white transition hover:bg-sky-800 disabled:opacity-50 dark:bg-sky-600 dark:hover:bg-sky-700"
+              >
+                {sendingShare ? 'שולח...' : 'שלח'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
-      {video?.title && (
-        <h1 className="text-2xl font-bold text-slate-900">{video.title}</h1>
-      )}
-      {video?.description && (
-        <p className="mt-2 text-sm text-slate-600 whitespace-pre-line">{video.description}</p>
-      )}
-
-      {!video && !loading && (
-        <p className="text-sm text-slate-500 mb-4">מציג תגובות עבור סרטון: {videoId}</p>
+      {/* אזור התגובות */}
+      {activeVideoId && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+          <CommentSection videoId={activeVideoId} />
+        </div>
       )}
 
-      {activeVideoId && <CommentSection videoId={activeVideoId} />}
+      {/* אזור הפורום המתוזמן */}
+      {activeVideoId && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+          <ScheduledForumSection videoId={activeVideoId} video={video} />
+        </div>
+      )}
     </div>
   );
-}
+};
+
+export default WatchPage;
