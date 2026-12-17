@@ -58,8 +58,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // 💡 העדכון המלא: שימור דגלי הערוץ והפרופיל העסקי בעת עדכון State
   const updateUserState = (updatedUser) => {
-    setUser(updatedUser);
+    setUser((prevUser) => {
+      if (!prevUser) return updatedUser;
+      return {
+        ...prevUser,
+        ...updatedUser,
+        hasChannel: updatedUser?.hasChannel ?? prevUser.hasChannel,
+        hasBusinessProfile: updatedUser?.hasBusinessProfile ?? prevUser.hasBusinessProfile,
+      };
+    });
   };
 
   const value = {
