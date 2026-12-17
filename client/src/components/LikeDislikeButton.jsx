@@ -42,7 +42,14 @@ function formatCompactCount(count) {
   return String(num);
 }
 
-function parseReactionResponse(raw, clickedType, fallbackLiked, fallbackDisliked, fallbackCount) {
+function parseReactionResponse(
+  raw,
+  clickedType,
+  fallbackLiked,
+  fallbackDisliked,
+  fallbackCount,
+  fallbackDislikesCount
+) {
   const payload = raw?.data ?? raw ?? {};
 
   let nextLiked = fallbackLiked;
@@ -69,7 +76,20 @@ function parseReactionResponse(raw, clickedType, fallbackLiked, fallbackDisliked
   const rawCount = payload.likesCount ?? raw?.likesCount;
   const nextCount = typeof rawCount === 'number' ? rawCount : fallbackCount;
 
-  return { nextLiked, nextDisliked, nextCount };
+  let nextDislikesCount = fallbackDislikesCount;
+  if (typeof payload.dislikesCount === 'number') {
+    nextDislikesCount = payload.dislikesCount;
+  } else if (clickedType === 'dislike') {
+    if (!fallbackDisliked && nextDisliked) {
+      nextDislikesCount = fallbackDislikesCount + 1;
+    } else if (fallbackDisliked && !nextDisliked) {
+      nextDislikesCount = Math.max(0, fallbackDislikesCount - 1);
+    }
+  } else if (clickedType === 'like' && fallbackDisliked && nextLiked) {
+    nextDislikesCount = Math.max(0, fallbackDislikesCount - 1);
+  }
+
+  return { nextLiked, nextDisliked, nextCount, nextDislikesCount };
 }
 
 export default function LikeDislikeButton({
@@ -78,11 +98,14 @@ export default function LikeDislikeButton({
   initialLiked = false,
   initialDisliked = false,
   initialCount = 0,
+  initialDislikesCount = 0,
+  canViewDislikes = false,
   onToggle,
 }) {
   const [liked, setLiked] = useState(Boolean(initialLiked));
   const [disliked, setDisliked] = useState(Boolean(initialDisliked));
   const [likesCount, setLikesCount] = useState(Number(initialCount) || 0);
+  const [dislikesCount, setDislikesCount] = useState(Number(initialDislikesCount) || 0);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -95,6 +118,10 @@ export default function LikeDislikeButton({
     setLikesCount(Number(initialCount) || 0);
   }, [initialCount, targetId]);
 
+  useEffect(() => {
+    setDislikesCount(Number(initialDislikesCount) || 0);
+  }, [initialDislikesCount, targetId]);
+
   const handleReaction = async (type) => {
     if (!targetId || loading) return;
 
@@ -103,21 +130,24 @@ export default function LikeDislikeButton({
 
     try {
       const data = await toggleReaction({ targetType, targetId, type });
-      const { nextLiked, nextDisliked, nextCount } = parseReactionResponse(
+      const { nextLiked, nextDisliked, nextCount, nextDislikesCount } = parseReactionResponse(
         data,
         type,
         liked,
         disliked,
-        likesCount
+        likesCount,
+        dislikesCount
       );
 
       setLiked(nextLiked);
       setDisliked(nextDisliked);
       setLikesCount(nextCount);
+      setDislikesCount(nextDislikesCount);
       onToggle?.({
         liked: nextLiked,
         disliked: nextDisliked,
         likesCount: nextCount,
+        dislikesCount: nextDislikesCount,
         raw: data,
       });
     } catch (err) {
@@ -163,13 +193,18 @@ export default function LikeDislikeButton({
           disabled={loading}
           aria-pressed={disliked}
           aria-label="דיסלייק"
-          className={`inline-flex h-full items-center justify-center px-3 text-[13px] font-medium transition-colors disabled:opacity-60 ${
+          className={`inline-flex h-full items-center justify-center gap-1.5 px-3 text-[13px] font-medium transition-colors disabled:opacity-60 ${
             disliked
               ? 'bg-[#e5e5e5] text-[#0f0f0f]'
               : 'hover:bg-[#e5e5e5]/80 text-[#0f0f0f]'
           }`}
         >
           <ThumbIcon direction="down" filled={disliked} />
+          {canViewDislikes && (
+            <span className="tabular-nums font-medium">
+              {formatCompactCount(dislikesCount)}
+            </span>
+          )}
         </button>
       </div>
 
