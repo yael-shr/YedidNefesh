@@ -54,13 +54,22 @@ export default function FollowButton({
       onClick={handleToggle}
       disabled={isLoading || !channelId}
       aria-pressed={isSubscribed}
-      className={`rounded-lg px-4 py-2 text-sm font-medium transition disabled:opacity-50 ${
+      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
         isSubscribed
-          ? 'bg-slate-200 text-slate-900 hover:bg-slate-300'
-          : 'bg-sky-600 text-white hover:bg-sky-700'
+          ? 'border border-slate-200 bg-slate-100 text-slate-800 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700'
+          : 'bg-sky-600 text-white shadow-sm hover:bg-sky-700 dark:bg-sky-600 dark:hover:bg-sky-500'
       }`}
     >
-      {isSubscribed ? 'עוקב' : 'עקוב'} · {followersCount}
+      <span>{isSubscribed ? '✓ עוקב' : 'עקוב'}</span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+          isSubscribed
+            ? 'bg-white text-slate-600 dark:bg-slate-900 dark:text-slate-300'
+            : 'bg-white/20 text-white'
+        }`}
+      >
+        {followersCount.toLocaleString('he-IL')}
+      </span>
     </button>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import Logo from '../components/common/Logo';
 
 export const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -29,49 +30,89 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-12 p-6 bg-white rounded-lg shadow-md dir-rtl text-right">
-      <h2 className="text-2xl font-bold mb-6 text-center text-red-600">התחברות ל-YedidNefesh</h2>
-      
-      {error && <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-md text-sm">{error}</div>}
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">דוא"ל</label>
-          <input
-            type="email"
-            required
-            className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
+    <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center py-8">
+      <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <Logo />
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              התחברות לחשבון
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              שמחים לראות אותך שוב ב-YedidNefesh
+            </p>
+          </div>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">סיסמה</label>
-          <input
-            type="password"
-            required
-            className="w-full px-3 py-2 border rounded-md focus:ring-2 focus:ring-red-500 outline-none"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
+        {error && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
+          >
+            {error}
+          </div>
+        )}
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full py-2 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-md transition duration-200"
-        >
-          {submitting ? 'מתחבר...' : 'התחבר'}
-        </button>
-      </form>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label
+              htmlFor="login-email"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              דוא"ל
+            </label>
+            <input
+              id="login-email"
+              type="email"
+              required
+              dir="ltr"
+              autoComplete="email"
+              placeholder="name@example.com"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
-        עדיין אין לך חשבון?{' '}
-        <Link to="/register" className="text-red-600 font-semibold hover:underline">
-          הרשם כאן
-        </Link>
-      </p>
+          <div>
+            <label
+              htmlFor="login-password"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              סיסמה
+            </label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              dir="ltr"
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="mt-2 w-full rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? 'מתחבר...' : 'התחברות'}
+          </button>
+        </form>
+
+        <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+          עדיין אין לך חשבון?{' '}
+          <Link
+            to="/register"
+            className="font-semibold text-red-600 transition hover:underline dark:text-red-400"
+          >
+            הרשמה כאן
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
