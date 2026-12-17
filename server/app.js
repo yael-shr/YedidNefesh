@@ -37,7 +37,8 @@ app.use('/api/v1/videos', videoRoutes);
 app.use('/api/v1/videos/:videoId/comments', commentRoutes);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+app.use('/api/v1/feed', feedRoutes); 
 app.use(notFound);
-app.use(errorHandler);
+app.use(errorHandler)
 
 export default app;
