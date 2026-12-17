@@ -1,9 +1,117 @@
 import mongoose from 'mongoose';
+import { createHash } from 'node:crypto';
 import Video from '../models/Content/Video.js';
+import VideoView from '../models/Content/VideoView.js';
+import WatchHistory from '../models/Social/WatchHistory.js';
 import Channel from '../models/Core/Channel.js';
 import User from '../models/Core/User.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
+
+const buildViewerKey = ({ user, ip, userAgent }) => {
+  if (user?._id) {
+    return `user:${String(user._id)}`;
+  }
+
+  const viewer = `${ip || 'unknown'}|${userAgent || ''}`;
+  const hash = createHash('sha256').update(viewer).digest('hex').slice(0, 24);
+  return `anon:${hash}`;
+};
+
+export const recordVideoView = async (
+  videoId,
+  { user, ip, userAgent, stoppedAtSec } = {}
+) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const video = await Video.findOne({ _id: videoId, deletedAt: null }).select(
+    '_id viewsCount'
+  );
+  if (!video) {
+    throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  let counted = false;
+  try {
+    await VideoView.create({
+      videoId: video._id,
+      viewerKey: buildViewerKey({ user, ip, userAgent }),
+    });
+    counted = true;
+  } catch (err) {
+    if (err?.code !== 11000) {
+      throw err;
+    }
+  }
+
+  let viewsCount = video.viewsCount;
+  if (counted) {
+    const updatedVideo = await Video.findByIdAndUpdate(
+      video._id,
+      { $inc: { viewsCount: 1 } },
+      { new: true }
+    );
+    if (updatedVideo) {
+      viewsCount = updatedVideo.viewsCount;
+    }
+  }
+
+  if (user?._id) {
+    const update = { $set: { watchedAt: new Date() } };
+    if (
+      typeof stoppedAtSec === 'number' &&
+      Number.isFinite(stoppedAtSec) &&
+      stoppedAtSec >= 0
+    ) {
+      update.$set.stoppedAtSec = Math.floor(stoppedAtSec);
+    }
+
+    const historyFilter = { userId: user._id, videoId: video._id };
+    try {
+      await WatchHistory.findOneAndUpdate(historyFilter, update, {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+      });
+    } catch (err) {
+      if (err?.code !== 11000) {
+        throw err;
+      }
+      await WatchHistory.findOneAndUpdate(historyFilter, update, { new: true });
+    }
+  }
+
+  return {
+    videoId: String(video._id),
+    counted,
+    viewsCount,
+  };
+};
+
+export const getWatchHistory = async (userId) => {
+  const entries = await WatchHistory.find({ userId })
+    .sort({ watchedAt: -1 })
+    .populate({
+      path: 'videoId',
+      match: { deletedAt: null },
+      populate: [
+        { path: 'channelId', select: 'name' },
+        { path: 'categoryId', select: 'name' },
+      ],
+    })
+    .lean();
+
+  return entries
+    .filter((entry) => Boolean(entry.videoId))
+    .map((entry) => ({
+      _id: entry._id,
+      watchedAt: entry.watchedAt,
+      stoppedAtSec: entry.stoppedAtSec,
+      video: entry.videoId,
+    }));
+};
 
 /**
  * חילוץ מזהה סרטון YouTube (11 תווים) מפורמטים שונים של קישורים

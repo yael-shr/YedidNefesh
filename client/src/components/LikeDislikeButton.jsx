@@ -4,7 +4,6 @@ import { ensureSocketConnected, socket } from '../socket/socketClient';
 
 function ThumbIcon({ direction = 'up', filled = false }) {
   const isDown = direction === 'down';
-  const fillColor = filled ? '#0f0f0f' : 'none';
 
   return (
     <svg
@@ -13,21 +12,13 @@ function ThumbIcon({ direction = 'up', filled = false }) {
       className={`h-[18px] w-[18px] shrink-0 transition-transform duration-150 ${
         isDown ? 'rotate-180 translate-y-[0.5px]' : '-translate-y-[0.5px]'
       }`}
-      style={{
-        color: '#0f0f0f',
-        fill: fillColor,
-      }}
-      stroke="#0f0f0f"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
       strokeWidth={1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path
-        d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2.2a1.5 1.5 0 0 0 1.37-.9l1.74-3.83A2.25 2.25 0 0 1 10.87 3h.13A2 2 0 0 1 13 5v3.5h6.1a2.25 2.25 0 0 1 2.19 2.75l-1.35 6A2.25 2.25 0 0 1 17.75 19H2v-8.5Z"
-        style={{
-          fill: fillColor,
-        }}
-      />
+      <path d="M2 10.5A1.5 1.5 0 0 1 3.5 9h2.2a1.5 1.5 0 0 0 1.37-.9l1.74-3.83A2.25 2.25 0 0 1 10.87 3h.13A2 2 0 0 1 13 5v3.5h6.1a2.25 2.25 0 0 1 2.19 2.75l-1.35 6A2.25 2.25 0 0 1 17.75 19H2v-8.5Z" />
     </svg>
   );
 }
@@ -209,7 +200,7 @@ export default function LikeDislikeButton({
     <div className="inline-flex flex-col items-start gap-1">
       <div
         dir="ltr"
-        className="inline-flex h-9 items-center overflow-hidden rounded-full bg-[#f2f2f2] text-[#0f0f0f] select-none"
+        className="inline-flex h-9 items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-800 select-none transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
       >
         <button
           type="button"
@@ -217,10 +208,10 @@ export default function LikeDislikeButton({
           disabled={loading}
           aria-pressed={liked}
           aria-label="לייק"
-          className={`inline-flex h-full items-center gap-2 px-3.5 text-[13px] font-medium transition-colors disabled:opacity-60 ${
+          className={`inline-flex h-full items-center gap-2 px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             liked
-              ? 'bg-[#e5e5e5] text-[#0f0f0f]'
-              : 'hover:bg-[#e5e5e5]/80 text-[#0f0f0f]'
+              ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+              : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'
           }`}
         >
           <ThumbIcon direction="up" filled={liked} />
@@ -229,7 +220,10 @@ export default function LikeDislikeButton({
           </span>
         </button>
 
-        <span className="h-5 w-[1px] bg-[#d9d9d9]" aria-hidden="true" />
+        <span
+          className="h-5 w-[1px] bg-slate-300 dark:bg-slate-700"
+          aria-hidden="true"
+        />
 
         <button
           type="button"
@@ -237,10 +231,10 @@ export default function LikeDislikeButton({
           disabled={loading}
           aria-pressed={disliked}
           aria-label="דיסלייק"
-          className={`inline-flex h-full items-center justify-center gap-1.5 px-3 text-[13px] font-medium transition-colors disabled:opacity-60 ${
+          className={`inline-flex h-full items-center justify-center gap-1.5 px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             disliked
-              ? 'bg-[#e5e5e5] text-[#0f0f0f]'
-              : 'hover:bg-[#e5e5e5]/80 text-[#0f0f0f]'
+              ? 'bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white'
+              : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'
           }`}
         >
           <ThumbIcon direction="down" filled={disliked} />
@@ -253,7 +247,7 @@ export default function LikeDislikeButton({
       </div>
 
       {errorMsg && (
-        <span dir="rtl" className="text-xs text-rose-600">
+        <span dir="rtl" className="text-xs font-medium text-red-600 dark:text-red-400">
           {errorMsg}
         </span>
       )}
