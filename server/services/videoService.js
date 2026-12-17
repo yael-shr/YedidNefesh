@@ -178,6 +178,19 @@ export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
 };
 
 /**
+ * שליפת סרטון בודד לפי מזהה (כולל פרטי ערוץ וקטגוריה)
+ */
+export const getVideoById = async (videoId) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    return null;
+  }
+
+  return Video.findOne({ _id: videoId, deletedAt: null })
+    .populate('channelId')
+    .populate('categoryId');
+};
+
+/**
  * פרסום סרטון YouTube חדש לערוץ
  */
 export const createVideo = async (user, videoData) => {

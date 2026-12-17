@@ -10,6 +10,27 @@ export const createVideo = async (req, res, next) => {
   }
 };
 
+export const getVideoById = async (req, res, next) => {
+  try {
+    const video = await videoService.getVideoById(req.params.id);
+
+    if (!video) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          code: 'NOT_FOUND',
+          message: 'הסרטון לא נמצא',
+          details: [],
+        },
+      });
+    }
+
+    return sendSuccess(res, { video }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const updateVideo = async (req, res, next) => {
   try {
     const video = await videoService.updateVideo(req.params.id, req.body);

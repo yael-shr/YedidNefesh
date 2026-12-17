@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   createVideo,
+  getVideoById,
   updateVideo,
   deleteVideo,
   recordVideoView,
@@ -9,6 +10,8 @@ import { optionalAuth, protect } from '../middleware/authMiddleware.js';
 import { verifyOwnership } from '../middleware/verifyOwnership.js';
 
 const router = Router();
+
+router.get('/:id', getVideoById);
 
 // נתיבי ניהול ופרסום סרטונים (משימה #14)
 router.post('/', protect, createVideo);

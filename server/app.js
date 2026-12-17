@@ -12,6 +12,7 @@ import categoryRoutes from './routes/categoryRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import shareRoutes from './routes/shareRoutes.js';
+import { videoForumRouter, forumPostsRouter } from './routes/forumRoutes.js';
 
 const app = express();
 
@@ -21,7 +22,8 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser());
 
 app.get('/api/v1/health', (req, res) => {
@@ -37,6 +39,8 @@ app.use('/api/v1/users', userRoutes);
 app.use('/api/v1/channels', channelRoutes);
 app.use('/api/v1/videos', videoRoutes);
 app.use('/api/v1/videos/:videoId/comments', commentRoutes);
+app.use('/api/v1/videos/:id/forums', videoForumRouter);
+app.use('/api/v1/forums', forumPostsRouter);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
