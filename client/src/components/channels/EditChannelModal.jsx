@@ -71,15 +71,15 @@ const handleImageFileChange = async (e, field) => {
     return;
   }
 
-  // מאפשרים קבצים גדולים (עד 15MB) כי הם נדחסים אוטומטית לפני השליחה
   if (file.size > 15 * 1024 * 1024) {
     setError('גודל התמונה המקסימלי הוא 15MB');
     return;
   }
 
-  try {
-    const maxWidth = field === 'avatarUrl' ? 400 : 1600;
-    const compressedBase64 = await compressImageToBase64(file, maxWidth, 0.8);
+try {
+    const maxWidth = field === 'avatarUrl' ? 400 : 1200;
+    const quality = field === 'avatarUrl' ? 0.8 : 0.7;
+    const compressedBase64 = await compressImageToBase64(file, maxWidth, quality);
     setFormData((prev) => ({
       ...prev,
       [field]: compressedBase64,
