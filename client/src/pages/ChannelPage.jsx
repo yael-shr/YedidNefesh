@@ -24,13 +24,15 @@ export default function ChannelPage() {
   const [videoSaving, setVideoSaving] = useState(false);
   const [deletingVideoId, setDeletingVideoId] = useState(null);
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const isAdmin = user?.roles?.includes('admin') || user?.role === 'admin';
   const ownerId = channel?.ownerId?._id || channel?.ownerId;
   const isChannelOwner = Boolean(user && ownerId && String(user._id) === String(ownerId));
   const isOwner = Boolean(isChannelOwner || (user && isAdmin));
 
   useEffect(() => {
+    if (authLoading) return;
+
     let isMounted = true;
 
     const fetchChannelData = async () => {
@@ -55,7 +57,7 @@ export default function ChannelPage() {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, authLoading]);
 
   const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount }) => {
     setVideos((prev) =>
@@ -141,7 +143,7 @@ export default function ChannelPage() {
     }
   };
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <div dir="rtl" className="min-h-screen bg-slate-50 flex items-center justify-center">
         <p className="text-slate-600 text-lg font-medium">טוען פרטי ערוץ...</p>
