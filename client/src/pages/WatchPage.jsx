@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
-import { getVideoById } from '../services/videoService';
+import { getVideoById, recordVideoView } from '../services/videoService';
 import { useAuth } from '../context/AuthContext';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
@@ -15,6 +15,7 @@ const WatchPage = () => {
   const [video, setVideo] = useState(location.state?.video || null);
   const [loading, setLoading] = useState(!location.state?.video);
   const [error, setError] = useState('');
+  const [viewError, setViewError] = useState('');
 
   // מצב חלון השיתוף הישיר למשתמש
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -40,6 +41,7 @@ const WatchPage = () => {
         setLoading(true);
       }
       setError('');
+      setViewError('');
 
       try {
         const videoData = await getVideoById(videoId);
@@ -51,6 +53,25 @@ const WatchPage = () => {
 
         if (isActive) {
           setVideo(resolvedVideo);
+        }
+
+        try {
+          const viewResult = await recordVideoView(videoId);
+          if (isActive && viewResult?.counted) {
+            setVideo((currentVideo) =>
+              currentVideo
+                ? { ...currentVideo, viewsCount: viewResult.viewsCount }
+                : currentVideo
+            );
+          }
+        } catch (viewErr) {
+          if (isActive) {
+            setViewError(
+              viewErr?.response?.data?.error?.message ||
+                viewErr?.message ||
+                'לא ניתן לעדכן את היסטוריית הצפייה'
+            );
+          }
         }
       } catch (err) {
         if (isActive) {
@@ -198,6 +219,7 @@ const WatchPage = () => {
             <span>{views.toLocaleString('he-IL')} צפיות</span>
           )}
         </div>
+        {viewError && <p className="text-sm text-red-600">{viewError}</p>}
       </section>
 
       {video.description && (
