@@ -315,8 +315,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
             <button
               type="submit"
               disabled={loading}
-              className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50 dark:bg-sky-600 dark:hover:bg-sky-700"
-            >
+className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"            >
               {loading ? 'שומר...' : 'שמור שינויים'}
             </button>
           </div>

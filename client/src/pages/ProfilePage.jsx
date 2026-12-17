@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { updateMeApi, getMeApi } from '../services/userService';
 import { createBusinessProfile } from '../services/businessService';
@@ -75,7 +75,7 @@ export const ProfilePage = () => {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-800 text-2xl font-bold text-white shadow-sm dark:bg-sky-600">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-900 text-2xl font-bold text-white shadow-sm dark:bg-white dark:text-slate-900">
               {avatarInitial}
             </div>
             <div>
@@ -99,15 +99,6 @@ export const ProfilePage = () => {
               )}
             </div>
           </div>
-
-          {/* {user?.hasChannel && user?.channelId && (
-            <Link
-              to={`/channel/${user.channelId}`}
-              className="rounded-full border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-            >
-              מעבר לערוץ שלי
-            </Link>
-          )} */}
         </div>
 
         {/* סטטוסים: ערוץ יוצר ופרופיל עסקי */}
@@ -152,7 +143,7 @@ export const ProfilePage = () => {
             <button
               type="button"
               onClick={() => setIsCreateChannelOpen(true)}
-              className="rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+              className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
             >
               + פתיחת ערוץ יוצר תוכן
             </button>
@@ -162,7 +153,7 @@ export const ProfilePage = () => {
             <button
               type="button"
               onClick={() => setShowBusinessForm(!showBusinessForm)}
-              className="rounded-full bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
+              className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
             >
               {showBusinessForm ? 'ביטול פתיחת פרופיל עסקי' : 'הפעלת פרופיל עסקי למפרסם'}
             </button>
@@ -188,9 +179,9 @@ export const ProfilePage = () => {
       {showBusinessForm && (
         <form
           onSubmit={handleCreateBusiness}
-          className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm dark:border-amber-900/50 dark:bg-amber-950/20"
+          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900"
         >
-          <h3 className="text-lg font-bold text-amber-900 dark:text-amber-300">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
             הגדרת פרופיל עסקי למפרסם
           </h3>
 
@@ -203,7 +194,7 @@ export const ProfilePage = () => {
               required
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
             />
           </div>
 
@@ -216,7 +207,7 @@ export const ProfilePage = () => {
               required
               value={businessIdNumber}
               onChange={(e) => setBusinessIdNumber(e.target.value)}
-              className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
             />
           </div>
 
@@ -230,7 +221,7 @@ export const ProfilePage = () => {
               dir="ltr"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
-              className="w-full rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-left text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-amber-800/60 dark:bg-slate-900 dark:text-white"
+              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-left text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
             />
           </div>
 
@@ -238,7 +229,7 @@ export const ProfilePage = () => {
             <button
               type="submit"
               disabled={businessLoading}
-              className="rounded-full bg-amber-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700 disabled:opacity-50"
+              className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
             >
               {businessLoading ? 'מפעיל...' : 'הפעל פרופיל עסקי'}
             </button>
@@ -261,7 +252,7 @@ export const ProfilePage = () => {
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
           />
         </div>
 
@@ -274,7 +265,7 @@ export const ProfilePage = () => {
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             placeholder="ספרו קצת על עצמכם..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 dark:focus:border-slate-400 dark:focus:bg-slate-800"
           />
         </div>
 
@@ -282,7 +273,7 @@ export const ProfilePage = () => {
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 disabled:opacity-50 dark:bg-sky-600 dark:hover:bg-sky-700"
+            className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
           >
             {saving ? 'שומר...' : 'שמור שינויים'}
           </button>

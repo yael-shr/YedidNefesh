@@ -165,10 +165,9 @@ export default function LikeDislikeButton({
           aria-pressed={liked}
           aria-label="לייק"
           className={`inline-flex h-full items-center gap-2 px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-            liked
-              ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
-              : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'
-          }`}
+           liked
+     ? 'bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white'
+              : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'  }`}
         >
           <ThumbIcon direction="up" filled={liked} />
           <span className="tabular-nums font-medium">

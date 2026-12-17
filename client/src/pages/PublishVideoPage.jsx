@@ -281,8 +281,7 @@ export default function PublishVideoPage() {
             <button
               type="submit"
               disabled={loading}
-              className="rounded-full bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"            >
               {loading ? 'מאמת ומפרסם...' : 'פרסם סרטון'}
             </button>
           </div>
