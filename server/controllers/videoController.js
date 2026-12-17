@@ -31,6 +31,15 @@ export const getVideoById = async (req, res, next) => {
   }
 };
 
+export const listVideos = async (req, res, next) => {
+  try {
+    const videos = await videoService.listVideos(req.query);
+    return sendSuccess(res, { videos }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const updateVideo = async (req, res, next) => {
   try {
     const video = await videoService.updateVideo(req.params.id, req.body);
