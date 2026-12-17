@@ -5,6 +5,7 @@ export default function FollowButton({
   channelId,
   initialIsSubscribed = false,
   initialFollowersCount = 0,
+  isOwner = false,
   onToggle,
 }) {
   const [isSubscribed, setIsSubscribed] = useState(Boolean(initialIsSubscribed));
@@ -20,6 +21,10 @@ export default function FollowButton({
   useEffect(() => {
     setFollowersCount(Number(initialFollowersCount) || 0);
   }, [initialFollowersCount]);
+
+  if (isOwner) {
+    return null;
+  }
 
   async function handleToggle() {
     if (!channelId || isLoading) return;

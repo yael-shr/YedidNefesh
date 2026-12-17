@@ -8,18 +8,25 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
     avatarUrl: channel?.avatarUrl || '',
     bannerUrl: channel?.bannerUrl || '',
   });
+  const [avatarMode, setAvatarMode] = useState('url'); // 'url' | 'file'
+  const [bannerMode, setBannerMode] = useState('url'); // 'url' | 'file'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   // ✅ חייב להיות לפני ה-if (!isOpen) return null!
   useEffect(() => {
     if (isOpen && channel) {
+      const currentAvatar = channel.avatarUrl || '';
+      const currentBanner = channel.bannerUrl || '';
+
       setFormData({
         name: channel.name || '',
         description: channel.description || '',
-        avatarUrl: channel.avatarUrl || '',
-        bannerUrl: channel.bannerUrl || '',
+        avatarUrl: currentAvatar,
+        bannerUrl: currentBanner,
       });
+      setAvatarMode(currentAvatar.startsWith('data:') ? 'file' : 'url');
+      setBannerMode(currentBanner.startsWith('data:') ? 'file' : 'url');
       setError('');
     }
   }, [isOpen, channel]);
@@ -28,6 +35,32 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+  };
+
+  const handleImageFileChange = (e, field) => {
+    setError('');
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setError('ניתן להעלות קבצי תמונה בלבד (JPG, PNG, WebP)');
+      return;
+    }
+
+    // מגבלה של 2MB לשמירה תקינה ב-MongoDB
+    if (file.size > 2 * 1024 * 1024) {
+      setError('גודל התמונה המקסימלי הוא 2MB');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setFormData((prev) => ({
+        ...prev,
+        [field]: reader.result,
+      }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSubmit = async (e) => {
@@ -47,10 +80,16 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
 
   return (
     <div dir="rtl" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between border-b pb-3">
           <h2 className="text-xl font-bold text-slate-900">עריכת פרטי ערוץ</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">✕</button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-slate-400 hover:text-slate-600"
+          >
+            ✕
+          </button>
         </div>
 
         {error && (
@@ -84,30 +123,134 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
             />
           </div>
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">קישור לתמונת פרופיל (Avatar URL)</label>
-            <input
-              type="url"
-              name="avatarUrl"
-              value={formData.avatarUrl}
-              onChange={handleChange}
-              placeholder="https://..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left focus:border-sky-600 focus:outline-none"
-              dir="ltr"
-            />
+          {/* תמונת פרופיל של הערוץ */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-slate-700">תמונת פרופיל (Avatar)</label>
+              <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setAvatarMode('url')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    avatarMode === 'url' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  קישור
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAvatarMode('file')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    avatarMode === 'file' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  העלאת קובץ
+                </button>
+              </div>
+            </div>
+
+            {avatarMode === 'url' ? (
+              <input
+                key="avatar-url"
+                type="url"
+                name="avatarUrl"
+                value={formData.avatarUrl.startsWith('data:') ? '' : formData.avatarUrl}
+                onChange={handleChange}
+                placeholder="https://..."
+                dir="ltr"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left focus:border-sky-600 focus:outline-none"
+              />
+            ) : (
+              <input
+                key="avatar-file"
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageFileChange(e, 'avatarUrl')}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:ml-3 file:rounded-md file:border-0 file:bg-slate-800 file:px-3 file:py-1 file:text-xs file:text-white hover:file:bg-slate-700"
+              />
+            )}
+
+            {formData.avatarUrl && (
+              <div className="flex items-center gap-3 pt-1">
+                <img
+                  src={formData.avatarUrl}
+                  alt="תצוגה מקדימה לתמונת פרופיל"
+                  className="h-14 w-14 rounded-full border border-slate-200 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, avatarUrl: '' }))}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  הסר תמונה
+                </button>
+              </div>
+            )}
           </div>
 
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">קישור לתמונת באנר (Banner URL)</label>
-            <input
-              type="url"
-              name="bannerUrl"
-              value={formData.bannerUrl}
-              onChange={handleChange}
-              placeholder="https://..."
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left focus:border-sky-600 focus:outline-none"
-              dir="ltr"
-            />
+          {/* תמונת באנר של הערוץ */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-slate-700">תמונת באנר (Banner)</label>
+              <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setBannerMode('url')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    bannerMode === 'url' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  קישור
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBannerMode('file')}
+                  className={`rounded-md px-2.5 py-1 transition ${
+                    bannerMode === 'file' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'
+                  }`}
+                >
+                  העלאת קובץ
+                </button>
+              </div>
+            </div>
+
+            {bannerMode === 'url' ? (
+              <input
+                key="banner-url"
+                type="url"
+                name="bannerUrl"
+                value={formData.bannerUrl.startsWith('data:') ? '' : formData.bannerUrl}
+                onChange={handleChange}
+                placeholder="https://..."
+                dir="ltr"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-left focus:border-sky-600 focus:outline-none"
+              />
+            ) : (
+              <input
+                key="banner-file"
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageFileChange(e, 'bannerUrl')}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm file:ml-3 file:rounded-md file:border-0 file:bg-slate-800 file:px-3 file:py-1 file:text-xs file:text-white hover:file:bg-slate-700"
+              />
+            )}
+
+            {formData.bannerUrl && (
+              <div className="space-y-1 pt-1">
+                <img
+                  src={formData.bannerUrl}
+                  alt="תצוגה מקדימה לתמונת באנר"
+                  className="h-24 w-full rounded-lg border border-slate-200 object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, bannerUrl: '' }))}
+                  className="text-xs text-red-600 hover:underline"
+                >
+                  הסר באנר
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-3 pt-3">
