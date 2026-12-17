@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
+import { getVideoById } from '../services/videoService';
 import { useAuth } from '../context/AuthContext';
+import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
 import ScheduledForumSection from '../components/ScheduledForumSection';
 
-export default function WatchPage() {
+const WatchPage = () => {
   const { videoId } = useParams();
   const location = useLocation();
   const { isAuthenticated } = useAuth();
 
   const [video, setVideo] = useState(location.state?.video || null);
   const [loading, setLoading] = useState(!location.state?.video);
+  const [error, setError] = useState('');
 
   // מצב חלון השיתוף הישיר למשתמש
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -24,31 +27,56 @@ export default function WatchPage() {
   const [shareError, setShareError] = useState('');
 
   useEffect(() => {
-    let isMounted = true;
+    let isActive = true;
 
-    async function loadVideo() {
-      if (!videoId) return;
-      try {
+    const loadVideo = async () => {
+      if (!videoId) {
+        setLoading(false);
+        setError('מזהה סרטון חסר');
+        return;
+      }
+
+      if (!location.state?.video) {
         setLoading(true);
-        const res = await api.get(`/videos/${videoId}`);
-        const found = res.data?.data?.video ?? res.data?.video ?? res.data?.data ?? null;
-        if (isMounted && found) {
-          setVideo(found);
+      }
+      setError('');
+
+      try {
+        const videoData = await getVideoById(videoId);
+        const resolvedVideo = videoData?.video ?? videoData ?? null;
+
+        if (!resolvedVideo || (!resolvedVideo._id && !resolvedVideo.youtubeVideoId)) {
+          throw new Error('הסרטון לא נמצא');
         }
-      } catch {
-        // ממשיכים להציג לפי videoId גם אם אין endpoint ייעודי לשליפת סרטון בודד
+
+        if (isActive) {
+          setVideo(resolvedVideo);
+        }
+      } catch (err) {
+        if (isActive) {
+          if (!location.state?.video) {
+            setVideo(null);
+          }
+          setError(
+            err?.response?.data?.message ||
+              err?.response?.data?.error?.message ||
+              err?.message ||
+              'לא ניתן לטעון את הסרטון'
+          );
+        }
       } finally {
-        if (isMounted) {
+        if (isActive) {
           setLoading(false);
         }
       }
-    }
+    };
 
     loadVideo();
+
     return () => {
-      isMounted = false;
+      isActive = false;
     };
-  }, [videoId]);
+  }, [videoId, location.state?.video]);
 
   const fetchRecipients = async (q = '') => {
     try {
@@ -105,49 +133,79 @@ export default function WatchPage() {
     }
   };
 
+  if (loading && !video) {
+    return (
+      <main dir="rtl" className="max-w-6xl mx-auto p-4 sm:p-6">
+        <div className="w-full aspect-video rounded-xl bg-gray-200 animate-pulse mb-4" />
+        <div className="h-6 w-2/3 bg-gray-200 rounded animate-pulse mb-2" />
+        <div className="h-4 w-1/3 bg-gray-200 rounded animate-pulse" />
+      </main>
+    );
+  }
+
+  if (!video) {
+    return (
+      <main dir="rtl" className="max-w-6xl mx-auto p-6 text-center">
+        <h1 className="text-xl font-semibold text-gray-900 mb-2">
+          {error || 'הסרטון לא נמצא'}
+        </h1>
+        <p className="text-sm text-gray-600">
+          בדקי שהקישור תקין או שהסרטון זמין לצפייה.
+        </p>
+      </main>
+    );
+  }
+
   const activeVideoId = video?._id || videoId;
+  const channelName = video.channelId?.name || video.channel?.name || '';
+  const categoryName = video.categoryId?.name || video.category?.name || '';
+  const views =
+    typeof video.viewsCount === 'number'
+      ? video.viewsCount
+      : typeof video.views === 'number'
+        ? video.views
+        : null;
 
   return (
-    <div dir="rtl" className="mx-auto max-w-5xl bg-white px-4 py-5">
-      {video?.youtubeVideoId && (
-        <div className="mb-5 overflow-hidden rounded-xl bg-black aspect-video">
-          <iframe
-            src={`https://www.youtube.com/embed/${video.youtubeVideoId}`}
-            title={video.title || 'סרטון'}
-            className="h-full w-full"
-            allowFullScreen
-          />
+    <main dir="rtl" className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
+      <VideoPlayer
+        youtubeVideoId={video.youtubeVideoId}
+        title={video.title}
+        status={video.status}
+      />
+
+      <section className="space-y-2 border-b pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+            {video.title}
+          </h1>
+
+          {activeVideoId && isAuthenticated && (
+            <button
+              type="button"
+              onClick={handleOpenShareModal}
+              className="shrink-0 rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition"
+            >
+              שתף
+            </button>
+          )}
         </div>
+
+        <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
+          {channelName && <span>ערוץ: {channelName}</span>}
+          {categoryName && <span>קטגוריה: {categoryName}</span>}
+          {views !== null && (
+            <span>{views.toLocaleString('he-IL')} צפיות</span>
+          )}
+        </div>
+      </section>
+
+      {video.description && (
+        <section className="text-sm sm:text-base text-gray-800 whitespace-pre-line">
+          {video.description}
+        </section>
       )}
 
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-200 pb-4">
-        <div className="min-w-0 flex-1">
-          {video?.title && (
-            <h1 className="text-xl font-bold text-gray-900">{video.title}</h1>
-          )}
-          {video?.description && (
-            <div className="mt-3 rounded-xl bg-gray-100 p-3.5 text-sm text-gray-800 whitespace-pre-line">
-              {video.description}
-            </div>
-          )}
-        </div>
-
-        {activeVideoId && isAuthenticated && (
-          <button
-            type="button"
-            onClick={handleOpenShareModal}
-            className="shrink-0 rounded-full bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-200 transition"
-          >
-            שתף
-          </button>
-        )}
-      </div>
-
-      {!video && !loading && (
-        <p className="mt-4 text-sm text-gray-500">מציג עבור סרטון: {videoId}</p>
-      )}
-
-      {/* חלון בחירת משתמש ושליחה (SEND) */}
       {isShareOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form
@@ -238,6 +296,8 @@ export default function WatchPage() {
 
       {activeVideoId && <CommentSection videoId={activeVideoId} />}
       {activeVideoId && <ScheduledForumSection videoId={activeVideoId} video={video} />}
-    </div>
+    </main>
   );
-}
+};
+
+export default WatchPage;
