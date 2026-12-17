@@ -59,7 +59,7 @@ export default function ChannelPage() {
     };
   }, [id, authLoading]);
 
-  const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount }) => {
+  const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount, dislikesCount }) => {
     setVideos((prev) =>
       prev.map((video) =>
         video._id === videoId
@@ -70,6 +70,7 @@ export default function ChannelPage() {
               isDisliked: disliked,
               disliked,
               likesCount,
+              ...(typeof dislikesCount === 'number' ? { dislikesCount } : {}),
             }
           : video
       )
@@ -253,6 +254,8 @@ export default function ChannelPage() {
                         initialLiked={Boolean(video.isLiked ?? video.liked)}
                         initialDisliked={Boolean(video.isDisliked ?? video.disliked)}
                         initialCount={video.likesCount ?? 0}
+                        initialDislikesCount={video.dislikesCount ?? 0}
+                        canViewDislikes={isOwner}
                         onToggle={(nextState) => handleVideoReactionToggle(video._id, nextState)}
                       />
                     </div>
