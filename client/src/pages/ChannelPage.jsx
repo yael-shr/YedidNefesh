@@ -24,13 +24,15 @@ export default function ChannelPage() {
   const [videoSaving, setVideoSaving] = useState(false);
   const [deletingVideoId, setDeletingVideoId] = useState(null);
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const isAdmin = user?.roles?.includes('admin') || user?.role === 'admin';
   const ownerId = channel?.ownerId?._id || channel?.ownerId;
   const isChannelOwner = Boolean(user && ownerId && String(user._id) === String(ownerId));
   const isOwner = Boolean(isChannelOwner || (user && isAdmin));
 
   useEffect(() => {
+    if (authLoading) return;
+
     let isMounted = true;
 
     const fetchChannelData = async () => {
@@ -55,9 +57,9 @@ export default function ChannelPage() {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, authLoading]);
 
-  const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount }) => {
+  const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount, dislikesCount }) => {
     setVideos((prev) =>
       prev.map((video) =>
         video._id === videoId
@@ -68,6 +70,7 @@ export default function ChannelPage() {
               isDisliked: disliked,
               disliked,
               likesCount,
+              ...(typeof dislikesCount === 'number' ? { dislikesCount } : {}),
             }
           : video
       )
@@ -141,7 +144,7 @@ export default function ChannelPage() {
     }
   };
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="h-44 w-full rounded-2xl bg-slate-200 dark:bg-slate-800 md:h-56" />
@@ -156,7 +159,10 @@ export default function ChannelPage() {
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div
+              key={i}
+              className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+            >
               <div className="aspect-video w-full bg-slate-200 dark:bg-slate-800" />
               <div className="space-y-2 p-4">
                 <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
@@ -297,6 +303,8 @@ export default function ChannelPage() {
                       initialLiked={Boolean(video.isLiked ?? video.liked)}
                       initialDisliked={Boolean(video.isDisliked ?? video.disliked)}
                       initialCount={video.likesCount ?? 0}
+                      initialDislikesCount={video.dislikesCount ?? 0}
+                      canViewDislikes={isOwner}
                       onToggle={(nextState) => handleVideoReactionToggle(video._id, nextState)}
                     />
                   </div>

@@ -5,6 +5,7 @@ import { getVideoById } from '../services/videoService';
 import { useAuth } from '../context/AuthContext';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
+import ScheduledForumSection from '../components/ScheduledForumSection';
 
 const WatchPage = () => {
   const { videoId } = useParams();
@@ -166,7 +167,10 @@ const WatchPage = () => {
   }
 
   const activeVideoId = video?._id || videoId;
-  const channelId = video.channelId?._id || video.channel?._id || (typeof video.channelId === 'string' ? video.channelId : null);
+  const channelId =
+    video.channelId?._id ||
+    video.channel?._id ||
+    (typeof video.channelId === 'string' ? video.channelId : null);
   const channelName = video.channelId?.name || video.channel?.name || '';
   const categoryName = video.categoryId?.name || video.category?.name || '';
   const views =
@@ -213,8 +217,8 @@ const WatchPage = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 text-sm text-slate-600 dark:text-slate-400">
-          {channelName && (
-            channelId ? (
+          {channelName &&
+            (channelId ? (
               <Link
                 to={`/channel/${channelId}`}
                 className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -225,8 +229,7 @@ const WatchPage = () => {
               <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                 {channelName}
               </span>
-            )
-          )}
+            ))}
 
           {categoryName && (
             <span className="rounded-full bg-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
@@ -356,6 +359,13 @@ const WatchPage = () => {
       {activeVideoId && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-5">
           <CommentSection videoId={activeVideoId} />
+        </div>
+      )}
+
+      {/* אזור הפורום המתוזמן */}
+      {activeVideoId && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+          <ScheduledForumSection videoId={activeVideoId} video={video} />
         </div>
       )}
     </div>

@@ -83,17 +83,49 @@ export const getChannelById = async (channelId, currentUserId = null) => {
 
   const videoIds = videos.map((v) => v._id);
   let reactionMap = new Map();
+  let dislikeCountMap = new Map();
 
-  if (effectiveUserId && videoIds.length > 0) {
-    const reactions = await Reaction.find({
-      userId: effectiveUserId,
-      targetType: 'video',
-      targetId: { $in: videoIds },
-    })
-      .select('targetId type')
-      .lean();
+  if (videoIds.length > 0) {
+    const queries = [];
 
-    reactionMap = new Map(reactions.map((r) => [String(r.targetId), r.type]));
+    if (effectiveUserId) {
+      queries.push(
+        Reaction.find({
+          userId: effectiveUserId,
+          targetType: 'video',
+          targetId: { $in: videoIds },
+        })
+          .select('targetId type')
+          .lean()
+          .then((reactions) => {
+            reactionMap = new Map(reactions.map((r) => [String(r.targetId), r.type]));
+          })
+      );
+    }
+
+    if (isOwner) {
+      queries.push(
+        Reaction.aggregate([
+          {
+            $match: {
+              targetType: 'video',
+              targetId: { $in: videoIds },
+              type: 'dislike',
+            },
+          },
+          {
+            $group: {
+              _id: '$targetId',
+              count: { $sum: 1 },
+            },
+          },
+        ]).then((counts) => {
+          dislikeCountMap = new Map(counts.map((c) => [String(c._id), c.count]));
+        })
+      );
+    }
+
+    await Promise.all(queries);
   }
 
   const enrichedVideos = videos.map((video) => {
@@ -102,6 +134,7 @@ export const getChannelById = async (channelId, currentUserId = null) => {
       ...video,
       isLiked: reactionType === 'like',
       isDisliked: reactionType === 'dislike',
+      ...(isOwner ? { dislikesCount: dislikeCountMap.get(String(video._id)) || 0 } : {}),
     };
   });
 
