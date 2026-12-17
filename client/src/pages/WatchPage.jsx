@@ -5,6 +5,7 @@ import { getVideoById } from '../services/videoService';
 import { useAuth } from '../context/AuthContext';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
+import ScheduledForumSection from '../components/ScheduledForumSection';
 
 const WatchPage = () => {
   const { videoId } = useParams();
@@ -209,14 +210,14 @@ const WatchPage = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form
             onSubmit={handleSendShare}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
+            className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900">שיתוף סרטון למשתמש</h2>
+            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+              <h2 className="text-base font-bold text-gray-900">שיתוף סרטון למשתמש</h2>
               <button
                 type="button"
                 onClick={() => setIsShareOpen(false)}
-                className="text-sm text-slate-400 hover:text-slate-700"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900"
               >
                 ✕
               </button>
@@ -228,15 +229,15 @@ const WatchPage = () => {
                 value={searchQuery}
                 onChange={handleSearchChange}
                 placeholder="חיפוש לפי שם משתמש או תצוגה..."
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                className="w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-gray-900 focus:outline-none"
               />
             </div>
 
-            <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+            <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-gray-200 divide-y divide-gray-100">
               {loadingUsers ? (
-                <p className="p-3 text-xs text-slate-500">טוען משתמשים...</p>
+                <p className="p-3 text-xs text-gray-500">טוען משתמשים...</p>
               ) : users.length === 0 ? (
-                <p className="p-3 text-xs text-slate-500">לא נמצאו משתמשים</p>
+                <p className="p-3 text-xs text-gray-500">לא נמצאו משתמשים</p>
               ) : (
                 users.map((u) => {
                   const isSelected = String(selectedUserId) === String(u._id);
@@ -247,19 +248,19 @@ const WatchPage = () => {
                       onClick={() => setSelectedUserId(u._id)}
                       className={`flex w-full items-center justify-between px-3 py-2.5 text-right text-sm transition ${
                         isSelected
-                          ? 'bg-sky-50 font-semibold text-sky-900'
-                          : 'bg-white text-slate-800 hover:bg-slate-50'
+                          ? 'bg-gray-100 font-semibold text-gray-900'
+                          : 'bg-white text-gray-800 hover:bg-gray-50'
                       }`}
                     >
                       <div>
                         <div>{u.displayName || u.username}</div>
                         {u.username && (
-                          <div className="text-xs text-slate-400" dir="ltr">
+                          <div className="text-xs text-gray-400" dir="ltr">
                             @{u.username}
                           </div>
                         )}
                       </div>
-                      {isSelected && <span className="text-xs font-bold text-sky-700">✓ נבחר</span>}
+                      {isSelected && <span className="text-xs font-bold text-red-600">✓ נבחר</span>}
                     </button>
                   );
                 })
@@ -277,14 +278,14 @@ const WatchPage = () => {
               <button
                 type="button"
                 onClick={() => setIsShareOpen(false)}
-                className="rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="rounded-full border border-gray-300 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100"
               >
                 סגור
               </button>
               <button
                 type="submit"
                 disabled={sendingShare || !selectedUserId}
-                className="rounded-xl bg-sky-700 px-5 py-2 text-xs font-bold text-white hover:bg-sky-800 disabled:opacity-50 transition"
+                className="rounded-full bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50 transition"
               >
                 {sendingShare ? 'שולח...' : 'SEND'}
               </button>
@@ -294,6 +295,7 @@ const WatchPage = () => {
       )}
 
       {activeVideoId && <CommentSection videoId={activeVideoId} />}
+      {activeVideoId && <ScheduledForumSection videoId={activeVideoId} video={video} />}
     </main>
   );
 };
