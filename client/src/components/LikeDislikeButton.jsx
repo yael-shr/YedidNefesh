@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toggleReaction } from '../services/reactionService';
+import { ensureSocketConnected, socket } from '../socket/socketClient';
 
 function ThumbIcon({ direction = 'up', filled = false }) {
   const isDown = direction === 'down';
@@ -86,6 +87,7 @@ function parseReactionResponse(
 export default function LikeDislikeButton({
   targetType = 'video',
   targetId,
+  videoId = null,
   initialLiked = false,
   initialDisliked = false,
   initialCount = 0,
@@ -113,14 +115,56 @@ export default function LikeDislikeButton({
     setDislikesCount(Number(initialDislikesCount) || 0);
   }, [initialDislikesCount, targetId]);
 
+  useEffect(() => {
+    if (!targetId) return;
+
+    const resolvedRoomVideoId = videoId || (targetType === 'video' ? targetId : null);
+    ensureSocketConnected();
+
+    const joinRoom = () => {
+      if (resolvedRoomVideoId) {
+        socket.emit('join:video', String(resolvedRoomVideoId));
+      }
+    };
+
+    if (socket.connected) {
+      joinRoom();
+    }
+    socket.on('connect', joinRoom);
+
+    const handleReactionUpdated = (payload) => {
+      if (
+        payload?.targetType === targetType &&
+        String(payload?.targetId) === String(targetId) &&
+        typeof payload?.likesCount === 'number'
+      ) {
+        setLikesCount(payload.likesCount);
+      }
+    };
+
+    socket.on('reaction:updated', handleReactionUpdated);
+
+    return () => {
+      socket.off('connect', joinRoom);
+      socket.off('reaction:updated', handleReactionUpdated);
+    };
+  }, [targetType, targetId, videoId]);
+
   const handleReaction = async (type) => {
     if (!targetId || loading) return;
 
     setLoading(true);
     setErrorMsg('');
 
+    const payloadVideoId = videoId || (targetType === 'video' ? targetId : undefined);
+
     try {
-      const data = await toggleReaction({ targetType, targetId, type });
+      const data = await toggleReaction({
+        targetType,
+        targetId,
+        type,
+        ...(payloadVideoId ? { videoId: payloadVideoId } : {}),
+      });
       const { nextLiked, nextDisliked, nextCount, nextDislikesCount } = parseReactionResponse(
         data,
         type,
