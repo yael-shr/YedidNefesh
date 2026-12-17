@@ -27,3 +27,26 @@ export const deleteVideo = async (req, res, next) => {
     next(err);
   }
 };
+
+export const recordVideoView = async (req, res, next) => {
+  try {
+    const result = await videoService.recordVideoView(req.params.id, {
+      user: req.user || null,
+      ip: req.ip,
+      userAgent: req.get('user-agent') || '',
+      stoppedAtSec: req.body?.stoppedAtSec,
+    });
+    return sendSuccess(res, result, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getWatchHistory = async (req, res, next) => {
+  try {
+    const history = await videoService.getWatchHistory(req.user._id);
+    return sendSuccess(res, { history }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
