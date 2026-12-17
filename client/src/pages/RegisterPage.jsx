@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Logo from '../components/common/Logo';
 
 export const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -18,7 +19,7 @@ export const RegisterPage = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
 
-  // 🔍 פונקציית ולידציה מקיפה לפי שדה
+  // פונקציית ולידציה מקיפה לפי שדה
   const validateField = (name, value, allData = formData) => {
     let errorMsg = '';
 
@@ -77,7 +78,7 @@ export const RegisterPage = () => {
     return !errorMsg;
   };
 
-  // ✏️ עדכון State ובדיקת הולידציה בלייב
+  // עדכון State ובדיקת הולידציה בלייב
   const handleChange = (e) => {
     const { name, value } = e.target;
     const updatedForm = { ...formData, [name]: value };
@@ -91,12 +92,11 @@ export const RegisterPage = () => {
     }
   };
 
-  // 🚀 שליחת הטופס לאחר בדיקת כל השדות
+  // שליחת הטופס לאחר בדיקת כל השדות
   const handleSubmit = async (e) => {
     e.preventDefault();
     setServerError('');
 
-    // הרצת ולידציה מלאה על כל השדות לפני השליחה לשרת
     const isUsernameValid = validateField('username', formData.username);
     const isDisplayNameValid = validateField('displayName', formData.displayName);
     const isEmailValid = validateField('email', formData.email);
@@ -104,13 +104,12 @@ export const RegisterPage = () => {
     const isConfirmValid = validateField('confirmPassword', formData.confirmPassword);
 
     if (!isUsernameValid || !isDisplayNameValid || !isEmailValid || !isPasswordValid || !isConfirmValid) {
-      return; // עצירת שליחה במידה ויש שגיאה
+      return;
     }
 
     setSubmitting(true);
 
     try {
-      // שליחת הנתונים ל-AuthContext (ללא שדה confirmPassword)
       await register({
         username: formData.username.trim(),
         displayName: formData.displayName.trim(),
@@ -126,118 +125,196 @@ export const RegisterPage = () => {
     }
   };
 
+  const getInputClasses = (hasError, isLtr = false) =>
+    `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 ${
+      isLtr ? 'text-left' : 'text-right'
+    } ${
+      hasError
+        ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 dark:border-red-500'
+        : 'border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700'
+    }`;
+
   return (
-    <div className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow-md dir-rtl text-right">
-      <h2 className="text-2xl font-bold mb-6 text-center text-red-600">הרשמה ל-YedidNefesh</h2>
-
-      {/* הודעת שגיאה מהשרת (כגון אימייל או שם משתמש תפוסים) */}
-      {serverError && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-300 text-red-700 rounded-md text-sm">
-          {serverError}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        {/* שם משתמש */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            שם משתמש <span className="text-gray-400 text-xs">(אנגלית, מספרים וקו תחתון)</span>
-          </label>
-          <input
-            type="text"
-            name="username"
-            className={`w-full px-3 py-2 border rounded-md outline-none transition ${
-              errors.username ? 'border-red-500 focus:ring-2 focus:ring-red-200' : 'focus:ring-2 focus:ring-red-500'
-            }`}
-            value={formData.username}
-            onChange={handleChange}
-            placeholder="ester_dev"
-          />
-          {errors.username && <p className="mt-1 text-xs text-red-600">{errors.username}</p>}
+    <div className="mx-auto flex min-h-[75vh] max-w-md items-center justify-center py-8">
+      <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <Logo />
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+              יצירת חשבון חדש
+            </h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              הצטרפי לקהילת YedidNefesh
+            </p>
+          </div>
         </div>
 
-        {/* שם תצוגה */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">שם תצוגה</label>
-          <input
-            type="text"
-            name="displayName"
-            className={`w-full px-3 py-2 border rounded-md outline-none transition ${
-              errors.displayName ? 'border-red-500 focus:ring-2 focus:ring-red-200' : 'focus:ring-2 focus:ring-red-500'
-            }`}
-            value={formData.displayName}
-            onChange={handleChange}
-            placeholder="אסתר פרץ"
-          />
-          {errors.displayName && <p className="mt-1 text-xs text-red-600">{errors.displayName}</p>}
-        </div>
+        {/* הודעת שגיאה מהשרת */}
+        {serverError && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
+          >
+            {serverError}
+          </div>
+        )}
 
-        {/* דוא"ל */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">כתובת דוא"ל</label>
-          <input
-            type="email"
-            name="email"
-            className={`w-full px-3 py-2 border rounded-md outline-none transition ${
-              errors.email ? 'border-red-500 focus:ring-2 focus:ring-red-200' : 'focus:ring-2 focus:ring-red-500'
-            }`}
-            value={formData.email}
-            onChange={handleChange}
-            placeholder="ester@example.com"
-          />
-          {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
-        </div>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {/* שם משתמש */}
+          <div>
+            <label
+              htmlFor="register-username"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              שם משתמש{' '}
+              <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
+                (אנגלית, מספרים וקו תחתון)
+              </span>
+            </label>
+            <input
+              id="register-username"
+              type="text"
+              name="username"
+              dir="ltr"
+              autoComplete="username"
+              className={getInputClasses(errors.username, true)}
+              value={formData.username}
+              onChange={handleChange}
+              placeholder="ester_dev"
+            />
+            {errors.username && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.username}
+              </p>
+            )}
+          </div>
 
-        {/* סיסמה */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            סיסמה <span className="text-gray-400 text-xs">(לפחות 8 תווים)</span>
-          </label>
-          <input
-            type="password"
-            name="password"
-            className={`w-full px-3 py-2 border rounded-md outline-none transition ${
-              errors.password ? 'border-red-500 focus:ring-2 focus:ring-red-200' : 'focus:ring-2 focus:ring-red-500'
-            }`}
-            value={formData.password}
-            onChange={handleChange}
-            placeholder="••••••••"
-          />
-          {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
-        </div>
+          {/* שם תצוגה */}
+          <div>
+            <label
+              htmlFor="register-displayName"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              שם תצוגה
+            </label>
+            <input
+              id="register-displayName"
+              type="text"
+              name="displayName"
+              autoComplete="name"
+              className={getInputClasses(errors.displayName)}
+              value={formData.displayName}
+              onChange={handleChange}
+              placeholder="אסתר פרץ"
+            />
+            {errors.displayName && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.displayName}
+              </p>
+            )}
+          </div>
 
-        {/* אימות סיסמה */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">אימות סיסמה</label>
-          <input
-            type="password"
-            name="confirmPassword"
-            className={`w-full px-3 py-2 border rounded-md outline-none transition ${
-              errors.confirmPassword ? 'border-red-500 focus:ring-2 focus:ring-red-200' : 'focus:ring-2 focus:ring-red-500'
-            }`}
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            placeholder="••••••••"
-          />
-          {errors.confirmPassword && <p className="mt-1 text-xs text-red-600">{errors.confirmPassword}</p>}
-        </div>
+          {/* דוא"ל */}
+          <div>
+            <label
+              htmlFor="register-email"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              כתובת דוא"ל
+            </label>
+            <input
+              id="register-email"
+              type="email"
+              name="email"
+              dir="ltr"
+              autoComplete="email"
+              className={getInputClasses(errors.email, true)}
+              value={formData.email}
+              onChange={handleChange}
+              placeholder="ester@example.com"
+            />
+            {errors.email && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.email}
+              </p>
+            )}
+          </div>
 
-        {/* כפתור הרשמה */}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="w-full py-2.5 px-4 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-md transition duration-200 disabled:opacity-50"
-        >
-          {submitting ? 'יוצר חשבון...' : 'הרשמי למערכת'}
-        </button>
-      </form>
+          {/* סיסמה */}
+          <div>
+            <label
+              htmlFor="register-password"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              סיסמה{' '}
+              <span className="text-xs font-normal text-slate-400 dark:text-slate-500">
+                (לפחות 8 תווים)
+              </span>
+            </label>
+            <input
+              id="register-password"
+              type="password"
+              name="password"
+              dir="ltr"
+              autoComplete="new-password"
+              className={getInputClasses(errors.password, true)}
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="••••••••"
+            />
+            {errors.password && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.password}
+              </p>
+            )}
+          </div>
 
-      <p className="mt-4 text-center text-sm text-gray-600">
-        כבר יש לך חשבון?{' '}
-        <Link to="/login" className="text-red-600 font-semibold hover:underline">
-          התחברי כאן
-        </Link>
-      </p>
+          {/* אימות סיסמה */}
+          <div>
+            <label
+              htmlFor="register-confirmPassword"
+              className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+            >
+              אימות סיסמה
+            </label>
+            <input
+              id="register-confirmPassword"
+              type="password"
+              name="confirmPassword"
+              dir="ltr"
+              autoComplete="new-password"
+              className={getInputClasses(errors.confirmPassword, true)}
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              placeholder="••••••••"
+            />
+            {errors.confirmPassword && (
+              <p className="mt-1 text-xs font-medium text-red-600 dark:text-red-400">
+                {errors.confirmPassword}
+              </p>
+            )}
+          </div>
+
+          {/* כפתור הרשמה */}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="mt-2 w-full rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {submitting ? 'יוצר חשבון...' : 'הרשמה למערכת'}
+          </button>
+        </form>
+
+        <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+          כבר יש לך חשבון?{' '}
+          <Link
+            to="/login"
+            className="font-semibold text-red-600 transition hover:underline dark:text-red-400"
+          >
+            התחברות כאן
+          </Link>
+        </p>
+      </div>
     </div>
   );
 };
