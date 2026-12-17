@@ -36,7 +36,6 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-<<<<<<< HEAD
   const compressImageToBase64 = (file, maxWidth, quality = 0.8) =>
     new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -92,59 +91,6 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
       e.target.value = '';
     }
   };
-=======
-const compressImageToBase64 = (file, maxWidth, quality = 0.8) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('שגיאה בקריאת הקובץ'));
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('הקובץ אינו תמונה תקינה'));
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        // המרה ל-WebP (דחיסה מצוינת); דפדפנים ישנים יחזירו אוטומטית PNG
-        resolve(canvas.toDataURL('image/webp', quality));
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-
-const handleImageFileChange = async (e, field) => {
-  setError('');
-  const file = e.target.files?.[0];
-  if (!file) return;
-
-  if (!file.type.startsWith('image/')) {
-    setError('ניתן להעלות קבצי תמונה בלבד (JPG, PNG, WebP)');
-    return;
-  }
-
-  if (file.size > 15 * 1024 * 1024) {
-    setError('גודל התמונה המקסימלי הוא 15MB');
-    return;
-  }
-
-try {
-    const maxWidth = field === 'avatarUrl' ? 400 : 1200;
-    const quality = field === 'avatarUrl' ? 0.8 : 0.7;
-    const compressedBase64 = await compressImageToBase64(file, maxWidth, quality);
-    setFormData((prev) => ({
-      ...prev,
-      [field]: compressedBase64,
-    }));
-  } catch (err) {
-    setError(err.message || 'שגיאה בעיבוד התמונה');
-  }
-};
->>>>>>> origin/dev
 
   const handleSubmit = async (e) => {
     e.preventDefault();
