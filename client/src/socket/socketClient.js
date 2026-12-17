@@ -3,32 +3,36 @@ import { io } from 'socket.io-client';
 
 const socketBaseUrl =
   import.meta.env.VITE_SOCKET_URL ||
-  import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') ||
+  import.meta.env.VITE_API_URL?.replace(/\/api(?:\/v\d+)?\/?$/, '') ||
   'http://localhost:5000';
 
-export const forumSocket = io(socketBaseUrl, {
+export const socket = io(socketBaseUrl, {
   autoConnect: false,
   withCredentials: true,
 });
+
+export function ensureSocketConnected() {
+  if (!socket.connected) {
+    socket.connect();
+  }
+  return socket;
+}
 
 export function useVideoForumSocket(videoId, { onTopicCreated, onPostCreated }) {
   useEffect(() => {
     if (!videoId) return;
 
     const normalizedVideoId = String(videoId);
-
-    if (!forumSocket.connected) {
-      forumSocket.connect();
-    }
+    ensureSocketConnected();
 
     const joinRoom = () => {
-      forumSocket.emit('forum:join_video', normalizedVideoId);
+      socket.emit('join:video', normalizedVideoId);
     };
 
-    if (forumSocket.connected) {
+    if (socket.connected) {
       joinRoom();
     }
-    forumSocket.on('connect', joinRoom);
+    socket.on('connect', joinRoom);
 
     const handleTopicCreated = (payload) => {
       if (String(payload?.videoId) === normalizedVideoId && payload?.topic) {
@@ -46,14 +50,14 @@ export function useVideoForumSocket(videoId, { onTopicCreated, onPostCreated }) 
       }
     };
 
-    forumSocket.on('forum:topic_created', handleTopicCreated);
-    forumSocket.on('forum:post_created', handlePostCreated);
+    socket.on('forum:topic_created', handleTopicCreated);
+    socket.on('forum:post_created', handlePostCreated);
 
     return () => {
-      forumSocket.off('connect', joinRoom);
-      forumSocket.off('forum:topic_created', handleTopicCreated);
-      forumSocket.off('forum:post_created', handlePostCreated);
-      forumSocket.emit('forum:leave_video', normalizedVideoId);
+      socket.off('connect', joinRoom);
+      socket.off('forum:topic_created', handleTopicCreated);
+      socket.off('forum:post_created', handlePostCreated);
+      socket.emit('leave:video', normalizedVideoId);
     };
   }, [videoId, onTopicCreated, onPostCreated]);
 }

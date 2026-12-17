@@ -11,14 +11,29 @@ export function initSocket(httpServer, allowedOrigins = []) {
   });
 
   io.on('connection', (socket) => {
-    socket.on('forum:join_video', (videoId) => {
+    const joinVideoRoom = (videoId) => {
       if (!videoId) return;
       socket.join(`video:${String(videoId)}`);
-    });
+    };
 
-    socket.on('forum:leave_video', (videoId) => {
+    const leaveVideoRoom = (videoId) => {
       if (!videoId) return;
       socket.leave(`video:${String(videoId)}`);
+    };
+
+    socket.on('join:video', joinVideoRoom);
+    socket.on('leave:video', leaveVideoRoom);
+    socket.on('forum:join_video', joinVideoRoom);
+    socket.on('forum:leave_video', leaveVideoRoom);
+
+    socket.on('join:user', (userId) => {
+      if (!userId) return;
+      socket.join(`user:${String(userId)}`);
+    });
+
+    socket.on('leave:user', (userId) => {
+      if (!userId) return;
+      socket.leave(`user:${String(userId)}`);
     });
   });
 

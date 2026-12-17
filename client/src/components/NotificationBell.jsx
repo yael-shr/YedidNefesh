@@ -1,12 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { ensureSocketConnected, socket } from '../socket/socketClient';
 
 export default function NotificationBell() {
   const location = useLocation();
+  const { user, isAuthenticated } = useAuth();
+  const userId = user?._id || user?.id || null;
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const loadUnreadCount = async () => {
+  const loadUnreadCount = useCallback(async () => {
+    if (!isAuthenticated) {
+      setUnreadCount(0);
+      return;
+    }
     try {
       const res = await api.get('/notifications');
       const count = res.data?.data?.unreadCount ?? 0;
@@ -14,13 +22,51 @@ export default function NotificationBell() {
     } catch {
       // שקט במקרה של שגיאת רשת זמנית
     }
-  };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     loadUnreadCount();
-    const interval = setInterval(loadUnreadCount, 20000);
-    return () => clearInterval(interval);
-  }, [location.pathname]);
+  }, [loadUnreadCount, location.pathname]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return;
+
+    const normalizedUserId = String(userId);
+    ensureSocketConnected();
+
+    const joinUserRoom = () => {
+      socket.emit('join:user', normalizedUserId);
+    };
+
+    if (socket.connected) {
+      joinUserRoom();
+    }
+    socket.on('connect', joinUserRoom);
+
+    const handleNewNotification = () => {
+      setUnreadCount((prev) => prev + 1);
+    };
+
+    const handleNotificationRead = () => {
+      setUnreadCount((prev) => Math.max(0, prev - 1));
+    };
+
+    const handleNotificationReadAll = () => {
+      setUnreadCount(0);
+    };
+
+    socket.on('notification:new', handleNewNotification);
+    socket.on('notification:read', handleNotificationRead);
+    socket.on('notification:read_all', handleNotificationReadAll);
+
+    return () => {
+      socket.off('connect', joinUserRoom);
+      socket.off('notification:new', handleNewNotification);
+      socket.off('notification:read', handleNotificationRead);
+      socket.off('notification:read_all', handleNotificationReadAll);
+      socket.emit('leave:user', normalizedUserId);
+    };
+  }, [isAuthenticated, userId]);
 
   const isActive = location.pathname === '/notifications';
 

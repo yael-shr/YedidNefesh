@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
-import { useVideoForumSocket } from '../socket/forumSocket';
+import { useVideoForumSocket } from '../socket/socketClient';
 
 function formatTimeRange(opensAt, closesAt) {
   const fmt = (d) =>
