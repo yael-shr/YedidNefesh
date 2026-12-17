@@ -2,12 +2,14 @@ import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 import { RoleGuard } from './components/Guards/RoleGuard';
+import NotificationBell from './components/NotificationBell';
 
 // עמודים קיימים
 import HomePage from './pages/HomePage';
 import ChannelPage from './pages/ChannelPage';
 import PublishVideoPage from './pages/PublishVideoPage';
 import WatchPage from './pages/WatchPage';
+import NotificationsPage from './pages/NotificationsPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -33,6 +35,7 @@ const Navigation = () => {
         {isAuthenticated ? (
           <>
             <span className="text-gray-300 text-sm">שלום, {user?.displayName}</span>
+            <NotificationBell />
             {user?.hasChannel && user?.channelId && (
               <>
                 <Link
@@ -93,6 +96,14 @@ function App() {
               <Route path="/register" element={<RegisterPage />} />
 
               {/* נתיבים מוגנים (נדרשת התחברות) */}
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
               <Route
                 path="/profile"
                 element={
