@@ -1,5 +1,21 @@
 const VideoPlayer = ({ youtubeVideoId, title, status }) => {
+  const isUnavailable =
+    status === 'private' || status === 'hidden' || status === 'deleted';
   const isBlockedEmbed = status === 'blocked_embed' || !youtubeVideoId;
+
+  if (isUnavailable) {
+    return (
+      <div
+        dir="rtl"
+        className="w-full aspect-video rounded-xl bg-gray-900 text-white flex flex-col items-center justify-center p-6 text-center gap-2"
+      >
+        <p className="text-lg font-semibold">סרטון זה אינו זמין לצפייה</p>
+        <p className="text-sm text-gray-300 max-w-md">
+          ייתכן שהסרטון הוגדר כפרטי, הוסתר או הוסר מהמערכת.
+        </p>
+      </div>
+    );
+  }
 
   if (isBlockedEmbed) {
     return (

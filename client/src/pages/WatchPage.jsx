@@ -17,14 +17,23 @@ const WatchPage = () => {
       setError('');
 
       try {
-        const data = await getVideoById(id);
+        const res = await getVideoById(id);
+        const videoData = await getVideoById(id);
+        if (!videoData || (!videoData._id && !videoData.youtubeVideoId)) {
+          throw new Error('הסרטון לא נמצא');
+        }
+
         if (isActive) {
-          setVideo(data);
+          setVideo(videoData);
         }
       } catch (err) {
         if (isActive) {
           setVideo(null);
-          setError(err?.message || 'לא ניתן לטעון את הסרטון');
+          setError(
+            err?.response?.data?.message ||
+            err?.message ||
+            'לא ניתן לטעון את הסרטון'
+          );
         }
       } finally {
         if (isActive) {
@@ -35,6 +44,9 @@ const WatchPage = () => {
 
     if (id) {
       loadVideo();
+    } else {
+      setLoading(false);
+      setError('מזהה סרטון חסר');
     }
 
     return () => {
@@ -46,7 +58,8 @@ const WatchPage = () => {
     return (
       <main dir="rtl" className="max-w-6xl mx-auto p-4 sm:p-6">
         <div className="w-full aspect-video rounded-xl bg-gray-200 animate-pulse mb-4" />
-        <div className="h-6 w-2/3 bg-gray-200 rounded animate-pulse" />
+        <div className="h-6 w-2/3 bg-gray-200 rounded animate-pulse mb-2" />
+        <div className="h-4 w-1/3 bg-gray-200 rounded animate-pulse" />
       </main>
     );
   }
@@ -64,6 +77,17 @@ const WatchPage = () => {
     );
   }
 
+  const channelName =
+    video.channelId?.name || video.channel?.name || '';
+  const categoryName =
+    video.categoryId?.name || video.category?.name || '';
+  const views =
+    typeof video.viewsCount === 'number'
+      ? video.viewsCount
+      : typeof video.views === 'number'
+        ? video.views
+        : null;
+
   return (
     <main dir="rtl" className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
       <VideoPlayer
@@ -77,10 +101,10 @@ const WatchPage = () => {
           {video.title}
         </h1>
         <div className="flex flex-wrap items-center gap-3 text-sm text-gray-600">
-          {video.channelId?.name && <span>ערוץ: {video.channelId.name}</span>}
-          {video.categoryId?.name && <span>קטגוריה: {video.categoryId.name}</span>}
-          {typeof video.viewsCount === 'number' && (
-            <span>{video.viewsCount.toLocaleString()} צפיות</span>
+          {channelName && <span>ערוץ: {channelName}</span>}
+          {categoryName && <span>קטגוריה: {categoryName}</span>}
+          {views !== null && (
+            <span>{views.toLocaleString('he-IL')} צפיות</span>
           )}
         </div>
       </section>
