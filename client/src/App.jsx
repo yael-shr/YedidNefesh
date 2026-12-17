@@ -13,6 +13,7 @@ import ChannelPage from './pages/ChannelPage';
 import PublishVideoPage from './pages/PublishVideoPage';
 import WatchPage from './pages/WatchPage';
 import NotificationsPage from './pages/NotificationsPage';
+import HistoryPage from './pages/HistoryPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -84,11 +85,18 @@ const Navigation = () => {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle />
 
-          {isAuthenticated ? (
+{isAuthenticated ? (
             <>
               <NotificationBell />
 
-              {user?.hasChannel && user?.channelId && (
+              <Link
+                to="/history"
+                className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
+              >
+                היסטוריית צפייה
+              </Link>
+
+              {user?.hasChannel && user?.channelId && ( 
                 <Link
                   to={`/channel/${user.channelId}`}
                   className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
@@ -170,6 +178,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/history"
+                element={
+                  <ProtectedRoute>
+                    <HistoryPage />
                   </ProtectedRoute>
                 }
               />
