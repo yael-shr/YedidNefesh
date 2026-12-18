@@ -42,7 +42,7 @@ const Navigation = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/95">
+    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
       <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
         {/* צד ימין: לוגו בלבד כקישור לבית */}
         <div className="flex shrink-0 items-center">
