@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { useVideoForumSocket } from '../socket/socketClient';
 
 function formatTimeRange(opensAt, closesAt) {
   const fmt = (d) =>
@@ -67,7 +68,7 @@ export default function ScheduledForumSection({ videoId, video }) {
   const [drafts, setDrafts] = useState({});
   const [sendingTopicId, setSendingTopicId] = useState(null);
 
-  const loadTopics = async () => {
+  const loadTopics = useCallback(async () => {
     if (!videoId) return;
     try {
       setLoading(true);
@@ -80,12 +81,38 @@ export default function ScheduledForumSection({ videoId, video }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [videoId]);
 
   useEffect(() => {
     loadTopics();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [videoId]);
+  }, [loadTopics]);
+
+  const handleIncomingTopic = useCallback((newTopic) => {
+    if (!newTopic?._id) return;
+    setTopics((prev) => {
+      if (prev.some((t) => String(t._id) === String(newTopic._id))) return prev;
+      return [{ ...newTopic, posts: Array.isArray(newTopic.posts) ? newTopic.posts : [] }, ...prev];
+    });
+  }, []);
+
+  const handleIncomingPost = useCallback((topicId, newPost) => {
+    if (!topicId || !newPost?._id) return;
+    setTopics((prev) =>
+      prev.map((topic) => {
+        if (String(topic._id) !== String(topicId)) return topic;
+        const currentPosts = Array.isArray(topic.posts) ? topic.posts : [];
+        if (currentPosts.some((p) => String(p._id) === String(newPost._id))) {
+          return topic;
+        }
+        return { ...topic, posts: [...currentPosts, newPost] };
+      })
+    );
+  }, []);
+
+  useVideoForumSocket(videoId, {
+    onTopicCreated: handleIncomingTopic,
+    onPostCreated: handleIncomingPost,
+  });
 
   const handleCreateTopic = async (e) => {
     e.preventDefault();
@@ -100,14 +127,16 @@ export default function ScheduledForumSection({ videoId, video }) {
         opensAt,
         closesAt,
       });
-      const createdId = res.data?.data?.topic?._id || null;
+      const createdTopic = res.data?.data?.topic || null;
+      if (createdTopic) {
+        handleIncomingTopic(createdTopic);
+        setExpandedTopicId(createdTopic._id);
+      }
       setTitle('');
       setDescription('');
       setOpensAt('');
       setClosesAt('');
       setShowCreateForm(false);
-      await loadTopics();
-      if (createdId) setExpandedTopicId(createdId);
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה בפתיחת נושא הדיון');
     } finally {
@@ -123,9 +152,13 @@ export default function ScheduledForumSection({ videoId, video }) {
     try {
       setSendingTopicId(topicId);
       setError('');
-      await api.post(`/forums/${topicId}/posts`, { content });
+      const res = await api.post(`/forums/${topicId}/posts`, { content });
+      const createdPost = res.data?.data?.post || null;
+      if (createdPost) {
+        handleIncomingPost(topicId, createdPost);
+        setExpandedTopicId(topicId);
+      }
       setDrafts((prev) => ({ ...prev, [topicId]: '' }));
-      await loadTopics();
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה בשליחת ההודעה');
     } finally {

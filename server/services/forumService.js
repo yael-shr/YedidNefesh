@@ -196,7 +196,12 @@ export async function createPost({ topicId, authorId, content }) {
     content: trimmedContent,
   });
 
-  return ForumPost.findById(post._id)
+  const populatedPost = await ForumPost.findById(post._id)
     .populate('authorId', 'username displayName avatarUrl')
     .lean();
+
+  return {
+    post: populatedPost,
+    videoId: String(topic.videoId),
+  };
 }

@@ -128,14 +128,16 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
     (u) => String(u._id) !== String(authorId)
   );
 
+  let createdNotifications = [];
+
   if (recipientsToNotify.length > 0) {
     const sender = await User.findById(authorId)
-      .select('displayName username')
+      .select('displayName username avatarUrl')
       .lean();
     const senderLabel = sender?.displayName || sender?.username || 'משתמש';
     const videoLabel = video?.title ? ` בסרטון "${video.title}"` : '';
 
-    await Notification.insertMany(
+    const inserted = await Notification.insertMany(
       recipientsToNotify.map((recipient) => ({
         recipientId: recipient._id,
         senderId: authorId,
@@ -146,6 +148,12 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
         isRead: false,
       }))
     );
+
+    const insertedIds = inserted.map((n) => n._id);
+    createdNotifications = await Notification.find({ _id: { $in: insertedIds } })
+      .populate('senderId', 'username displayName avatarUrl')
+      .populate('videoId', 'title')
+      .lean();
   }
 
   const populated = await Comment.findById(created._id)
@@ -153,7 +161,10 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
     .populate('taggedUserIds', 'username displayName avatarUrl')
     .lean();
 
-  return populated;
+  return {
+    comment: { ...populated, replies: [] },
+    notifications: createdNotifications,
+  };
 }
 
 export async function updateComment({ videoId, commentId, userId, text }) {
@@ -202,15 +213,17 @@ export async function updateComment({ videoId, commentId, userId, text }) {
       String(u._id) !== String(userId) && !previousTaggedIds.has(String(u._id))
   );
 
+  let createdNotifications = [];
+
   if (newlyTagged.length > 0) {
     const [sender, video] = await Promise.all([
-      User.findById(userId).select('displayName username').lean(),
+      User.findById(userId).select('displayName username avatarUrl').lean(),
       Video.findById(videoId).select('title').lean(),
     ]);
     const senderLabel = sender?.displayName || sender?.username || 'משתמש';
     const videoLabel = video?.title ? ` בסרטון "${video.title}"` : '';
 
-    await Notification.insertMany(
+    const inserted = await Notification.insertMany(
       newlyTagged.map((recipient) => ({
         recipientId: recipient._id,
         senderId: userId,
@@ -221,6 +234,12 @@ export async function updateComment({ videoId, commentId, userId, text }) {
         isRead: false,
       }))
     );
+
+    const insertedIds = inserted.map((n) => n._id);
+    createdNotifications = await Notification.find({ _id: { $in: insertedIds } })
+      .populate('senderId', 'username displayName avatarUrl')
+      .populate('videoId', 'title')
+      .lean();
   }
 
   const populated = await Comment.findById(comment._id)
@@ -228,7 +247,10 @@ export async function updateComment({ videoId, commentId, userId, text }) {
     .populate('taggedUserIds', 'username displayName avatarUrl')
     .lean();
 
-  return populated;
+  return {
+    comment: populated,
+    notifications: createdNotifications,
+  };
 }
 
 export async function deleteComment({ videoId, commentId, userId }) {
