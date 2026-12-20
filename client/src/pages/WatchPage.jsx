@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { getVideoById, recordVideoView } from '../services/videoService';
+import {
+  getFavoriteErrorMessage,
+  getFavorites,
+} from '../services/favoriteService';
 import { useAuth } from '../context/AuthContext';
+import FavoriteButton from '../components/FavoriteButton';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
 import ScheduledForumSection from '../components/ScheduledForumSection';
@@ -10,12 +15,18 @@ import ScheduledForumSection from '../components/ScheduledForumSection';
 const WatchPage = () => {
   const { videoId } = useParams();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
 
   const [video, setVideo] = useState(location.state?.video || null);
   const [loading, setLoading] = useState(!location.state?.video);
   const [error, setError] = useState('');
   const [viewError, setViewError] = useState('');
+  const [favoriteStatus, setFavoriteStatus] = useState({
+    videoId: '',
+    userId: '',
+    isFavorite: false,
+  });
+  const [favoritesError, setFavoritesError] = useState(null);
 
   // מצב חלון השיתוף הישיר למשתמש
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -98,6 +109,50 @@ const WatchPage = () => {
       isActive = false;
     };
   }, [videoId, location.state?.video]);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?._id || !videoId) {
+      return undefined;
+    }
+
+    let isActive = true;
+    const userId = String(user._id);
+
+    const loadFavoriteStatus = async () => {
+      try {
+        const favorites = await getFavorites();
+        if (isActive) {
+          setFavoriteStatus({
+            videoId: String(videoId),
+            userId,
+            isFavorite: favorites.some(
+              (entry) => String(entry.video?._id) === String(videoId)
+            ),
+          });
+          setFavoritesError(null);
+        }
+      } catch (err) {
+        if (isActive) {
+          setFavoritesError(
+            {
+              videoId: String(videoId),
+              userId,
+              message: getFavoriteErrorMessage(
+                err,
+                'לא ניתן לטעון את מצב המועדפים'
+              ),
+            }
+          );
+          setFavoriteStatus({ videoId: String(videoId), userId, isFavorite: false });
+        }
+      }
+    };
+
+    loadFavoriteStatus();
+    return () => {
+      isActive = false;
+    };
+  }, [authLoading, isAuthenticated, user?._id, videoId]);
 
   const fetchRecipients = async (q = '') => {
     try {
@@ -188,6 +243,21 @@ const WatchPage = () => {
   }
 
   const activeVideoId = video?._id || videoId;
+  const currentUserId = String(user?._id || '');
+  const isCurrentVideoFavorite =
+    isAuthenticated &&
+    favoriteStatus.videoId === String(activeVideoId) &&
+    favoriteStatus.userId === currentUserId &&
+    favoriteStatus.isFavorite;
+  const favoritesLoading =
+    isAuthenticated &&
+    (favoriteStatus.videoId !== String(activeVideoId) ||
+      favoriteStatus.userId !== currentUserId);
+  const currentFavoritesError =
+    favoritesError?.videoId === String(activeVideoId) &&
+    favoritesError?.userId === currentUserId
+      ? favoritesError.message
+      : '';
   const channelId =
     video.channelId?._id ||
     video.channel?._id ||
@@ -219,20 +289,37 @@ const WatchPage = () => {
             {video.title}
           </h1>
 
-          {activeVideoId && isAuthenticated && (
-            <button
-              type="button"
-              onClick={handleOpenShareModal}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
-                />
-              </svg>
-              שתף
-            </button>
+          {activeVideoId && (
+            <div className="flex flex-wrap items-center gap-2">
+              <FavoriteButton
+                videoId={activeVideoId}
+                isFavorite={isCurrentVideoFavorite}
+                disabled={favoritesLoading}
+                onToggle={(isFavorite) =>
+                  setFavoriteStatus({
+                    videoId: String(activeVideoId),
+                    userId: currentUserId,
+                    isFavorite,
+                  })
+                }
+              />
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={handleOpenShareModal}
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                >
+                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"
+                    />
+                  </svg>
+                  שתף
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -264,18 +351,21 @@ const WatchPage = () => {
           )}
         </div>
         {viewError && <p className="text-sm text-red-600">{viewError}</p>}
+        {currentFavoritesError && (
+          <p role="alert" className="text-sm text-red-600">{currentFavoritesError}</p>
+        )}
       </section>
 
       {/* תיאור הסרטון */}
-<div className="rounded-2xl border border-slate-500/70 bg-slate-700 p-4 text-slate-100 shadow-sm dark:border-slate-600/80 dark:bg-slate-800">
-  {video.description ? (
-    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
-      {video.description}
-    </p>
-  ) : (
-    <p className="text-sm text-slate-300">אין תיאור לסרטון זה.</p>
-  )}
-</div>
+      <div className="rounded-2xl border border-slate-500/70 bg-slate-700 p-4 text-slate-100 shadow-sm dark:border-slate-600/80 dark:bg-slate-800">
+        {video.description ? (
+          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
+            {video.description}
+          </p>
+        ) : (
+          <p className="text-sm text-slate-300">אין תיאור לסרטון זה.</p>
+        )}
+      </div>
 
       {/* חלון שיתוף סרטון למשתמש */}
       {isShareOpen && (

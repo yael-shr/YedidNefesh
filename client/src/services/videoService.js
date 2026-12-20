@@ -15,6 +15,15 @@ export const deleteVideo = async (videoId) => {
   return response.data.data;
 };
 
+export const getVideos = async ({ search = '', categoryId = '' } = {}) => {
+  const params = {};
+  if (search.trim()) params.search = search.trim();
+  if (categoryId) params.categoryId = categoryId;
+
+  const response = await api.get('/videos', { params });
+  return response.data.data.videos;
+};
+
 export const recordVideoView = async (videoId, { stoppedAtSec } = {}) => {
   const response = await api.post(`/videos/${videoId}/view`, { stoppedAtSec });
   return response.data.data;

@@ -14,6 +14,7 @@ import PublishVideoPage from './pages/PublishVideoPage';
 import WatchPage from './pages/WatchPage';
 import NotificationsPage from './pages/NotificationsPage';
 import HistoryPage from './pages/HistoryPage';
+import FavoritesPage from './pages/FavoritesPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -46,7 +47,7 @@ const Navigation = () => {
       <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
         {/* צד ימין: לוגו בלבד כקישור לבית */}
         <div className="flex shrink-0 items-center">
-            <Logo />
+          <Logo />
         </div>
 
         {/* אמצע: שורת חיפוש מעוגלת */}
@@ -90,6 +91,13 @@ const Navigation = () => {
                 היסטוריית צפייה
               </Link>
 
+              <Link
+                to="/favorites"
+                className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
+              >
+                מועדפים
+              </Link>
+
               {canPublish && (
                 <Link
                   to="/publish"
@@ -113,8 +121,6 @@ const Navigation = () => {
 
                 <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                   <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-
-
                     {user?.hasChannel && user?.channelId && (
                       <Link
                         to={`/channel/${user.channelId}`}
@@ -189,6 +195,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <HistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/favorites"
+                element={
+                  <ProtectedRoute>
+                    <FavoritesPage />
                   </ProtectedRoute>
                 }
               />
