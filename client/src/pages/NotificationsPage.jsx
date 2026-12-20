@@ -195,8 +195,8 @@ export default function NotificationsPage() {
               onClick={() => setFilter('all')}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === 'all'
-                  ? 'bg-slate-900 text-white dark:bg-sky-600 dark:text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
               }`}
             >
               הכל ({notifications.length})
@@ -206,8 +206,8 @@ export default function NotificationsPage() {
               onClick={() => setFilter('unread')}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === 'unread'
-                  ? 'bg-slate-900 text-white dark:bg-sky-600 dark:text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
+                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                  : 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
               }`}
             >
               לא נקראו ({unreadCount})
@@ -217,7 +217,7 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="mr-1 rounded-full px-2.5 py-1 text-xs font-semibold text-sky-700 transition hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/40"
+                className="mr-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 ring-1 ring-slate-300 transition hover:bg-slate-100 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
               >
                 סמן הכל כנקרא
               </button>
@@ -278,12 +278,12 @@ export default function NotificationsPage() {
                   onClick={() => handleOpenNotification(item)}
                   className={`flex w-full items-start gap-4 px-5 py-4 text-right transition sm:px-6 ${
                     !item.isRead
-                      ? 'bg-sky-50/70 hover:bg-sky-50 dark:bg-sky-950/25 dark:hover:bg-sky-950/40'
+                      ? 'bg-slate-100/90 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800'
                       : 'bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   {/* אווטאר שולח */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-white dark:bg-sky-700">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-white dark:bg-slate-700">
                     {senderInitial}
                   </div>
 
@@ -305,7 +305,7 @@ export default function NotificationsPage() {
                     </p>
 
                     {hasTargetVideo && (
-                      <span className="mt-1.5 inline-block text-xs font-medium text-sky-700 dark:text-sky-400">
+                      <span className="mt-1.5 inline-block text-xs font-medium text-slate-700 dark:text-slate-300">
                         לחצי לצפייה בסרטון ←
                       </span>
                     )}
@@ -315,7 +315,7 @@ export default function NotificationsPage() {
                   {!item.isRead && (
                     <span
                       title="לא נקרא"
-                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-sky-600 dark:bg-sky-400"
+                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-slate-900 dark:bg-white"
                     />
                   )}
                 </button>

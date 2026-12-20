@@ -42,22 +42,16 @@ const Navigation = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4">
-        {/* צד ימין: לוגו + קישור לבית */}
-        <div className="flex shrink-0 items-center gap-5">
-          <Logo />
-          <Link
-            to="/"
-            className="hidden text-sm font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white sm:inline-block"
-          >
-            דף הבית
-          </Link>
+    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
+        {/* צד ימין: לוגו בלבד כקישור לבית */}
+        <div className="flex shrink-0 items-center">
+            <Logo />
         </div>
 
         {/* אמצע: שורת חיפוש מעוגלת */}
         <form onSubmit={handleSearch} className="hidden max-w-md flex-1 md:flex">
-          <div className="flex w-full items-center overflow-hidden rounded-full border border-slate-300 bg-slate-50 transition focus-within:border-sky-600 focus-within:ring-2 focus-within:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800">
+          <div className="flex w-full items-center overflow-hidden rounded-full border border-slate-300 bg-slate-50 transition focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-slate-400 dark:focus-within:ring-slate-400/15">
             <input
               type="text"
               value={searchQuery}
@@ -85,7 +79,7 @@ const Navigation = () => {
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle />
 
-{isAuthenticated ? (
+          {isAuthenticated ? (
             <>
               <NotificationBell />
 
@@ -96,41 +90,50 @@ const Navigation = () => {
                 היסטוריית צפייה
               </Link>
 
-              {user?.hasChannel && user?.channelId && ( 
-                <Link
-                  to={`/channel/${user.channelId}`}
-                  className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
-                >
-                  הערוץ שלי
-                </Link>
-              )}
-
               {canPublish && (
                 <Link
                   to="/publish"
-                  className="rounded-full bg-amber-600 px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
+                  className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-600 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                 >
-                  + פרסום סרטון
+                  + יצירה
                 </Link>
               )}
 
-              <Link
-                to="/profile"
-                className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white dark:bg-sky-600">
-                  {user?.displayName?.[0]?.toUpperCase() || 'U'}
-                </span>
-                <span className="hidden sm:inline">{user?.displayName || 'פרופיל'}</span>
-              </Link>
+              {/* פרופיל + תפריט נפתח במעבר עכבר (הערוץ שלי + התנתק) */}
+              <div className="group relative">
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white dark:bg-slate-200 dark:text-slate-900">
+                    {user?.displayName?.[0]?.toUpperCase() || 'U'}
+                  </span>
+                  <span className="hidden sm:inline">{user?.displayName || 'פרופיל'}</span>
+                </Link>
 
-              <button
-                type="button"
-                onClick={logout}
-                className="rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-100 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-900/50"
-              >
-                התנתק
-              </button>
+                <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                  <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+
+
+                    {user?.hasChannel && user?.channelId && (
+                      <Link
+                        to={`/channel/${user.channelId}`}
+                        className="mt-1 block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        הערוץ שלי
+                      </Link>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="mt-1 block w-full rounded-lg px-3 py-2 text-right text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
+                    >
+                      התנתק
+                    </button>
+                  </div>
+                </div>
+              </div>
             </>
           ) : (
             <>
