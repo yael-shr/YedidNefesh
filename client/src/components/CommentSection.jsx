@@ -547,4 +547,115 @@ export default function CommentSection({ videoId }) {
                           {isEditingReply ? (
                             <form
                               onSubmit={(e) => handleSaveEdit(e, reply._id)}
-                              className="mt-2 rounded-lg border border-slate-500/70 bg-slate-800 p-2.5 dark
+                              className="mt-2 rounded-lg border border-slate-500/70 bg-slate-800 p-2.5 dark:border-slate-700 dark:bg-slate-900"
+                            >
+                              <MentionTextarea
+                                rows={2}
+                                maxLength={1000}
+                                value={editText}
+                                onChange={setEditText}
+                                currentUserId={currentUserId}
+                                enabled={isAuthenticated}
+                                className="w-full rounded-lg border border-slate-500 bg-slate-700 p-2 text-sm text-white outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-800"
+                              />
+                              <div className="mt-2 flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleCancelEdit}
+                                  className="rounded-full bg-slate-600 px-3 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-500"
+                                >
+                                  ביטול
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={savingEdit || !editText.trim()}
+                                  className="rounded-full border border-slate-300 bg-white px-4 py-1 text-xs font-semibold text-slate-950 transition hover:bg-slate-100 disabled:opacity-50"
+                                >
+                                  {savingEdit ? 'שומר...' : 'שמור שינויים'}
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-100">
+                              {renderTextWithMentions(reply.text)}
+                            </p>
+                          )}
+
+                          <div className="mt-2 flex items-center gap-4">
+                            {isAuthenticated && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenReply(reply)}
+                                className="text-xs font-semibold text-slate-200 transition hover:text-white hover:underline"
+                              >
+                                הגב
+                              </button>
+                            )}
+
+                            {isReplyOwner && !isEditingReply && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEdit(reply)}
+                                  className="text-xs font-semibold text-slate-300 transition hover:text-white hover:underline"
+                                >
+                                  עריכה
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={deletingCommentId === reply._id}
+                                  onClick={() => handleDeleteComment(reply)}
+                                  className="text-xs font-semibold text-red-400 transition hover:text-red-300 hover:underline disabled:opacity-50"
+                                >
+                                  {deletingCommentId === reply._id ? 'מוחק...' : 'מחיקה'}
+                                </button>
+                              </>
+                            )}
+                          </div>
+
+                          {replyingToId === reply._id && (
+                            <form
+                              onSubmit={(e) => handleCreateReply(e, reply._id)}
+                              className="mt-2 rounded-lg border border-slate-500/70 bg-slate-800 p-2.5 dark:border-slate-700 dark:bg-slate-900"
+                            >
+                              <MentionTextarea
+                                rows={2}
+                                maxLength={1000}
+                                value={replyText}
+                                onChange={setReplyText}
+                                currentUserId={currentUserId}
+                                enabled={isAuthenticated}
+                                placeholder="כתבי תגובת המשך..."
+                                className="w-full rounded-lg border border-slate-500 bg-slate-700 p-2 text-sm text-white placeholder-slate-300 outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-800"
+                              />
+                              <div className="mt-2 flex justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={handleCancelReply}
+                                  className="rounded-full bg-slate-600 px-3 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-500"
+                                >
+                                  ביטול
+                                </button>
+                                <button
+                                  type="submit"
+                                  disabled={submittingReply || !replyText.trim()}
+                                  className="rounded-full border border-slate-300 bg-white px-4 py-1 text-xs font-semibold text-slate-950 transition hover:bg-slate-100 disabled:opacity-50"
+                                >
+                                  {submittingReply ? 'שולח...' : 'שלח תגובה'}
+                                </button>
+                              </div>
+                            </form>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
