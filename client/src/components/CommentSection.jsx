@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 import { ensureSocketConnected, socket } from '../socket/socketClient';
+import MentionTextarea from './MentionTextarea';
 
 function renderTextWithMentions(text = '') {
   const parts = text.split(/((?:^|\s)@[a-zA-Z0-9_.-]{2,30})/g);
@@ -325,11 +326,13 @@ export default function CommentSection({ videoId }) {
 
       {isAuthenticated ? (
         <form onSubmit={handleCreateRootComment} className="space-y-2.5">
-          <textarea
+          <MentionTextarea
             rows={3}
             maxLength={1000}
             value={newText}
-            onChange={(e) => setNewText(e.target.value)}
+            onChange={setNewText}
+            currentUserId={currentUserId}
+            enabled={isAuthenticated}
             placeholder="הוסיפי תגובה... (ניתן לתייג משתמשים באמצעות @username)"
             className="w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
           />
@@ -381,9 +384,8 @@ export default function CommentSection({ videoId }) {
                 key={comment._id}
                 className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-800/40"
               >
-                {/* תגובה ראשית (רמה 1) */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-slate-900 dark:text-white">
                         {author.displayName || author.username || 'משתמש'}
@@ -408,11 +410,13 @@ export default function CommentSection({ videoId }) {
                         onSubmit={(e) => handleSaveEdit(e, comment._id)}
                         className="mt-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
                       >
-                        <textarea
+                        <MentionTextarea
                           rows={2}
                           maxLength={1000}
                           value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
+                          onChange={setEditText}
+                          currentUserId={currentUserId}
+                          enabled={isAuthenticated}
                           className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                         />
                         <div className="mt-2 flex justify-end gap-2">
@@ -477,11 +481,13 @@ export default function CommentSection({ videoId }) {
                     onSubmit={(e) => handleCreateReply(e, comment._id)}
                     className="mt-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
                   >
-                    <textarea
+                    <MentionTextarea
                       rows={2}
                       maxLength={1000}
                       value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
+                      onChange={setReplyText}
+                      currentUserId={currentUserId}
+                      enabled={isAuthenticated}
                       placeholder="כתבי תגובת המשך..."
                       className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
                     />
@@ -504,7 +510,6 @@ export default function CommentSection({ videoId }) {
                   </form>
                 )}
 
-                {/* תגובות המשך (רמה 2) */}
                 {replies.length > 0 && (
                   <div className="mt-4 space-y-3 border-r-2 border-sky-200 pr-4 dark:border-sky-800/70">
                     {replies.map((reply) => {
@@ -541,11 +546,13 @@ export default function CommentSection({ videoId }) {
                               onSubmit={(e) => handleSaveEdit(e, reply._id)}
                               className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
                             >
-                              <textarea
+                              <MentionTextarea
                                 rows={2}
                                 maxLength={1000}
                                 value={editText}
-                                onChange={(e) => setEditText(e.target.value)}
+                                onChange={setEditText}
+                                currentUserId={currentUserId}
+                                enabled={isAuthenticated}
                                 className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                               />
                               <div className="mt-2 flex justify-end gap-2">
@@ -603,17 +610,18 @@ export default function CommentSection({ videoId }) {
                             )}
                           </div>
 
-                          {/* טופס מענה לתגובת המשך */}
                           {replyingToId === reply._id && (
                             <form
                               onSubmit={(e) => handleCreateReply(e, reply._id)}
                               className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/60"
                             >
-                              <textarea
+                              <MentionTextarea
                                 rows={2}
                                 maxLength={1000}
                                 value={replyText}
-                                onChange={(e) => setReplyText(e.target.value)}
+                                onChange={setReplyText}
+                                currentUserId={currentUserId}
+                                enabled={isAuthenticated}
                                 placeholder="כתבי תגובת המשך..."
                                 className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500"
                               />
