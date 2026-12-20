@@ -1,8 +1,11 @@
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 import { RoleGuard } from './components/Guards/RoleGuard';
 import NotificationBell from './components/NotificationBell';
+import Logo from './components/common/Logo';
+import ThemeToggle from './components/common/ThemeToggle';
 
 // עמודים קיימים
 import HomePage from './pages/HomePage';
@@ -18,73 +21,145 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProfilePage } from './pages/ProfilePage';
 
-// סרגל ניווט עליון דינמי
+// סרגל ניווט עליון דינמי בסגנון רשת חברתית
 const Navigation = () => {
   const { user, logout, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const canPublish =
+    (user?.hasChannel && user?.channelId) ||
+    user?.role === 'admin' ||
+    user?.roles?.includes('admin');
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (trimmed) {
+      navigate(`/?search=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate('/');
+    }
+  };
 
   return (
-    <nav className="bg-slate-900 text-white p-4 flex justify-between items-center dir-rtl">
-      <div className="flex items-center space-x-6 space-x-reverse">
-        <Link to="/" className="text-xl font-bold text-red-500">
-          YedidNefesh
-        </Link>
-        <Link to="/" className="hover:text-red-400">
-          דף הבית
-        </Link>
-      </div>
+    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
+        {/* צד ימין: לוגו בלבד כקישור לבית */}
+        <div className="flex shrink-0 items-center">
+          <Logo />
+        </div>
 
-      <div className="flex items-center space-x-4 space-x-reverse">
-        {isAuthenticated ? (
-          <>
-            <span className="text-gray-300 text-sm">שלום, {user?.displayName}</span>
-            <NotificationBell />
-            <Link to="/history" className="hover:text-red-400">
-              היסטוריית צפייה
-            </Link>
-            <Link to="/favorites" className="hover:text-red-400">
-              מועדפים
-            </Link>
-            {user?.hasChannel && user?.channelId && (
-              <>
-                <Link
-                  to={`/channel/${user.channelId}`}
-                  className="hover:text-amber-400 text-sm font-medium"
-                >
-                  הערוץ שלי
-                </Link>
+        {/* אמצע: שורת חיפוש מעוגלת */}
+        <form onSubmit={handleSearch} className="hidden max-w-md flex-1 md:flex">
+          <div className="flex w-full items-center overflow-hidden rounded-full border border-slate-300 bg-slate-50 transition focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-slate-400 dark:focus-within:ring-slate-400/15">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="חיפוש הרצאות, מרצים או נושאים..."
+              className="w-full bg-transparent px-4 py-1.5 text-sm text-slate-900 placeholder-slate-400 outline-none dark:text-slate-100 dark:placeholder-slate-500"
+            />
+            <button
+              type="submit"
+              aria-label="חיפוש"
+              className="flex h-9 items-center justify-center border-r border-slate-200 bg-slate-100 px-4 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-700/60 dark:text-slate-300 dark:hover:bg-slate-700"
+            >
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"
+                />
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        {/* צד שמאל: פעולות, התראות, מצב כהה/בהיר ומשתמש */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <ThemeToggle />
+
+          {isAuthenticated ? (
+            <>
+              <NotificationBell />
+
+              <Link
+                to="/history"
+                className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
+              >
+                היסטוריית צפייה
+              </Link>
+
+              <Link
+                to="/favorites"
+                className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
+              >
+                מועדפים
+              </Link>
+
+              {canPublish && (
                 <Link
                   to="/publish"
-                  className="bg-amber-600 px-3 py-1 rounded text-sm font-medium hover:bg-amber-700 transition"
+                  className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-600 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                 >
-                  פרסום סרטון +
+                  + יצירה
                 </Link>
-              </>
-            )}
-            <Link to="/profile" className="hover:text-red-400">
-              פרופיל
-            </Link>
-            <button
-              onClick={logout}
-              className="bg-red-600 px-3 py-1 rounded text-sm hover:bg-red-700 transition"
-            >
-              התנתק
-            </button>
-          </>
-        ) : (
-          <>
-            <Link to="/login" className="hover:text-red-400">
-              התחברות
-            </Link>
-            <Link
-              to="/register"
-              className="bg-red-600 px-3 py-1 rounded text-sm hover:bg-red-700 transition"
-            >
-              הרשמה
-            </Link>
-          </>
-        )}
+              )}
+
+              {/* פרופיל + תפריט נפתח במעבר עכבר (הערוץ שלי + התנתק) */}
+              <div className="group relative">
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white dark:bg-slate-200 dark:text-slate-900">
+                    {user?.displayName?.[0]?.toUpperCase() || 'U'}
+                  </span>
+                  <span className="hidden sm:inline">{user?.displayName || 'פרופיל'}</span>
+                </Link>
+
+                <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+                  <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                    {user?.hasChannel && user?.channelId && (
+                      <Link
+                        to={`/channel/${user.channelId}`}
+                        className="mt-1 block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        הערוץ שלי
+                      </Link>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={logout}
+                      className="mt-1 block w-full rounded-lg px-3 py-2 text-right text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
+                    >
+                      התנתק
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-full border border-slate-200 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                התחברות
+              </Link>
+              <Link
+                to="/register"
+                className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+              >
+                הרשמה
+              </Link>
+            </>
+          )}
+        </div>
       </div>
-    </nav>
+    </header>
   );
 };
 
@@ -92,9 +167,12 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <div className="min-h-screen bg-gray-100">
+        <div
+          dir="rtl"
+          className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100"
+        >
           <Navigation />
-          <div className="container mx-auto p-4">
+          <main className="mx-auto max-w-7xl px-4 py-6">
             <Routes>
               {/* נתיבים ציבוריים */}
               <Route path="/" element={<HomePage />} />
@@ -145,7 +223,7 @@ function App() {
                 }
               />
             </Routes>
-          </div>
+          </main>
         </div>
       </BrowserRouter>
     </AuthProvider>

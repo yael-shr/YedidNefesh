@@ -1,16 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { ensureSocketConnected, socket } from '../socket/socketClient';
 
-/**
- * פירוק טקסט התגובה והדגשת תיוגים מסוג @username
- */
 function renderTextWithMentions(text = '') {
   const parts = text.split(/((?:^|\s)@[a-zA-Z0-9_.-]{2,30})/g);
   return parts.map((part, index) => {
     if (/^\s?@[a-zA-Z0-9_.-]{2,30}$/.test(part)) {
       return (
-        <span key={index} className="font-semibold text-sky-700" dir="ltr">
+        <span
+          key={index}
+          className="font-semibold text-white underline decoration-slate-400 underline-offset-2"
+          dir="ltr"
+        >
           {part}
         </span>
       );
@@ -34,6 +36,65 @@ function formatDate(dateStr) {
   }
 }
 
+function upsertCommentInTree(prevComments, incomingComment) {
+  if (!incomingComment?._id) return prevComments;
+
+  const incomingId = String(incomingComment._id);
+  const parentId = incomingComment.parentCommentId
+    ? String(incomingComment.parentCommentId)
+    : null;
+
+  if (parentId) {
+    return prevComments.map((root) => {
+      if (String(root._id) !== parentId) return root;
+      const existingReplies = Array.isArray(root.replies) ? root.replies : [];
+      const idx = existingReplies.findIndex((r) => String(r._id) === incomingId);
+      if (idx !== -1) {
+        const updatedReplies = [...existingReplies];
+        updatedReplies[idx] = { ...updatedReplies[idx], ...incomingComment };
+        return { ...root, replies: updatedReplies };
+      }
+      return {
+        ...root,
+        replies: [...existingReplies, { ...incomingComment }],
+      };
+    });
+  }
+
+  const rootIdx = prevComments.findIndex((c) => String(c._id) === incomingId);
+  if (rootIdx !== -1) {
+    const updated = [...prevComments];
+    updated[rootIdx] = {
+      ...updated[rootIdx],
+      ...incomingComment,
+      replies: Array.isArray(incomingComment.replies)
+        ? incomingComment.replies
+        : updated[rootIdx].replies || [],
+    };
+    return updated;
+  }
+
+  return [
+    {
+      ...incomingComment,
+      replies: Array.isArray(incomingComment.replies) ? incomingComment.replies : [],
+    },
+    ...prevComments,
+  ];
+}
+
+function removeCommentFromTree(prevComments, targetId) {
+  const idStr = String(targetId);
+  return prevComments
+    .filter((root) => String(root._id) !== idStr)
+    .map((root) => ({
+      ...root,
+      replies: Array.isArray(root.replies)
+        ? root.replies.filter((r) => String(r._id) !== idStr)
+        : [],
+    }));
+}
+
 export default function CommentSection({ videoId }) {
   const { user, isAuthenticated } = useAuth();
   const currentUserId = user?._id || user?.id || null;
@@ -42,21 +103,17 @@ export default function CommentSection({ videoId }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // תגובה ראשית (רמה 1)
   const [newText, setNewText] = useState('');
   const [submittingRoot, setSubmittingRoot] = useState(false);
 
-  // תגובת המשך (רמה 2)
   const [replyingToId, setReplyingToId] = useState(null);
   const [replyText, setReplyText] = useState('');
   const [submittingReply, setSubmittingReply] = useState(false);
 
-  // עריכת תגובה קיימת (רק אם המשתמש הוא הכותב)
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editText, setEditText] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // מחיקת תגובה קיימת (רק אם המשתמש הוא הכותב)
   const [deletingCommentId, setDeletingCommentId] = useState(null);
 
   const isCommentOwner = (commentItem) => {
@@ -65,7 +122,7 @@ export default function CommentSection({ videoId }) {
     return authorId && String(authorId) === String(currentUserId);
   };
 
-  const fetchComments = async () => {
+  const fetchComments = useCallback(async () => {
     if (!videoId) return;
     try {
       setLoading(true);
@@ -78,11 +135,57 @@ export default function CommentSection({ videoId }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [videoId]);
 
   useEffect(() => {
     fetchComments();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchComments]);
+
+  useEffect(() => {
+    if (!videoId) return;
+
+    const normalizedVideoId = String(videoId);
+    ensureSocketConnected();
+
+    const joinVideoRoom = () => {
+      socket.emit('join:video', normalizedVideoId);
+    };
+
+    if (socket.connected) {
+      joinVideoRoom();
+    }
+    socket.on('connect', joinVideoRoom);
+
+    const handleCommentCreated = (payload) => {
+      if (String(payload?.videoId) === normalizedVideoId && payload?.comment) {
+        setComments((prev) => upsertCommentInTree(prev, payload.comment));
+      }
+    };
+
+    const handleCommentUpdated = (payload) => {
+      if (String(payload?.videoId) === normalizedVideoId && payload?.comment) {
+        setComments((prev) => upsertCommentInTree(prev, payload.comment));
+      }
+    };
+
+    const handleCommentDeleted = (payload) => {
+      const deletedId = payload?.commentId || payload?.deletedId;
+      if (String(payload?.videoId) === normalizedVideoId && deletedId) {
+        setComments((prev) => removeCommentFromTree(prev, deletedId));
+      }
+    };
+
+    socket.on('comment:created', handleCommentCreated);
+    socket.on('comment:updated', handleCommentUpdated);
+    socket.on('comment:deleted', handleCommentDeleted);
+
+    return () => {
+      socket.off('connect', joinVideoRoom);
+      socket.off('comment:created', handleCommentCreated);
+      socket.off('comment:updated', handleCommentUpdated);
+      socket.off('comment:deleted', handleCommentDeleted);
+      socket.emit('leave:video', normalizedVideoId);
+    };
   }, [videoId]);
 
   const handleCreateRootComment = async (e) => {
@@ -93,12 +196,15 @@ export default function CommentSection({ videoId }) {
     try {
       setSubmittingRoot(true);
       setError('');
-      await api.post(`/videos/${videoId}/comments`, {
+      const res = await api.post(`/videos/${videoId}/comments`, {
         text: trimmed,
         parentCommentId: null,
       });
+      const createdComment = res.data?.data?.comment || res.data?.comment;
+      if (createdComment) {
+        setComments((prev) => upsertCommentInTree(prev, createdComment));
+      }
       setNewText('');
-      await fetchComments();
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה בפרסום התגובה');
     } finally {
@@ -126,12 +232,15 @@ export default function CommentSection({ videoId }) {
     try {
       setSubmittingReply(true);
       setError('');
-      await api.post(`/videos/${videoId}/comments`, {
+      const res = await api.post(`/videos/${videoId}/comments`, {
         text: trimmed,
         parentCommentId: targetCommentId,
       });
+      const createdReply = res.data?.data?.comment || res.data?.comment;
+      if (createdReply) {
+        setComments((prev) => upsertCommentInTree(prev, createdReply));
+      }
       handleCancelReply();
-      await fetchComments();
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה בשליחת תגובת ההמשך');
     } finally {
@@ -159,11 +268,14 @@ export default function CommentSection({ videoId }) {
     try {
       setSavingEdit(true);
       setError('');
-      await api.patch(`/videos/${videoId}/comments/${commentId}`, {
+      const res = await api.patch(`/videos/${videoId}/comments/${commentId}`, {
         text: trimmed,
       });
+      const updatedComment = res.data?.data?.comment || res.data?.comment;
+      if (updatedComment) {
+        setComments((prev) => upsertCommentInTree(prev, updatedComment));
+      }
       handleCancelEdit();
-      await fetchComments();
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה בעדכון התגובה');
     } finally {
@@ -178,10 +290,10 @@ export default function CommentSection({ videoId }) {
       setDeletingCommentId(commentItem._id);
       setError('');
       await api.delete(`/videos/${videoId}/comments/${commentItem._id}`);
+      setComments((prev) => removeCommentFromTree(prev, commentItem._id));
       if (editingCommentId === commentItem._id) {
         handleCancelEdit();
       }
-      await fetchComments();
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה במחיקת התגובה');
     } finally {
@@ -195,126 +307,150 @@ export default function CommentSection({ videoId }) {
   );
 
   return (
-    <section dir="rtl" className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 className="text-lg font-bold text-slate-900">
+    <section
+      dir="rtl"
+      className="space-y-5 rounded-2xl border border-slate-500/70 bg-slate-700 p-5 text-slate-100 shadow-sm dark:border-slate-600/80 dark:bg-slate-800"
+    >
+      <div className="flex items-center justify-between border-b border-slate-600 pb-3 dark:border-slate-700">
+        <h2 className="text-lg font-bold text-white">
           תגובות ({totalCount})
         </h2>
       </div>
 
       {error && (
-        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div
+          role="alert"
+          className="rounded-xl border border-red-900/60 bg-red-950/60 px-4 py-3 text-sm font-medium text-red-300"
+        >
           {error}
         </div>
       )}
 
-      {/* טופס הוספת תגובה ראשית */}
       {isAuthenticated ? (
-        <form onSubmit={handleCreateRootComment} className="mb-6">
+        <form onSubmit={handleCreateRootComment} className="space-y-2.5">
           <textarea
             rows={3}
             maxLength={1000}
             value={newText}
             onChange={(e) => setNewText(e.target.value)}
             placeholder="הוסיפי תגובה... (ניתן לתייג משתמשים באמצעות @username)"
-            className="w-full rounded-xl border border-slate-300 p-3 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
+            className="w-full rounded-xl border border-slate-500 bg-slate-800 p-3.5 text-sm text-white placeholder-slate-300 outline-none transition focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-900"
           />
-          <div className="mt-2 flex items-center justify-between">
-            <span className="text-xs text-slate-400">{newText.length}/1000</span>
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-300">
+              {newText.length}/1000
+            </span>
             <button
               type="submit"
               disabled={submittingRoot || !newText.trim()}
-              className="rounded-xl bg-sky-700 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-800 disabled:opacity-50 transition"
+              className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submittingRoot ? 'מפרסם...' : 'פרסם תגובה'}
             </button>
           </div>
         </form>
       ) : (
-        <div className="mb-6 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+        <div className="rounded-xl border border-slate-500/70 bg-slate-800/90 p-4 text-sm text-slate-200 dark:border-slate-700 dark:bg-slate-900">
           יש להתחבר למערכת כדי להגיב או לתייג חברים.
         </div>
       )}
 
-      {/* רשימת התגובות */}
       {loading ? (
-        <p className="text-sm text-slate-500">טוען תגובות...</p>
+        <div className="space-y-3 animate-pulse">
+          {[1, 2].map((i) => (
+            <div
+              key={i}
+              className="rounded-xl border border-slate-500/70 bg-slate-800/90 p-4 dark:border-slate-700 dark:bg-slate-900"
+            >
+              <div className="h-4 w-32 rounded bg-slate-600" />
+              <div className="mt-2 h-4 w-3/4 rounded bg-slate-600" />
+            </div>
+          ))}
+        </div>
       ) : comments.length === 0 ? (
-        <p className="text-sm text-slate-500">אין עדיין תגובות. היי הראשונה להגיב!</p>
+        <p className="rounded-xl border border-dashed border-slate-500/70 bg-slate-800/70 p-6 text-center text-sm text-slate-300 dark:border-slate-700 dark:bg-slate-900/70">
+          אין עדיין תגובות. היי הראשונה להגיב!
+        </p>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-4">
           {comments.map((comment) => {
             const author = comment.authorId || {};
             const isOwner = isCommentOwner(comment);
             const isEditingThis = editingCommentId === comment._id;
+            const replies = Array.isArray(comment.replies) ? comment.replies : [];
 
             return (
-              <div key={comment._id} className="rounded-xl border border-slate-100 bg-slate-50/70 p-4">
+              <div
+                key={comment._id}
+                className="rounded-2xl border border-slate-500/70 bg-slate-800/95 p-4 dark:border-slate-700 dark:bg-slate-900"
+              >
                 {/* תגובה ראשית (רמה 1) */}
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">
+                      <span className="text-sm font-bold text-white">
                         {author.displayName || author.username || 'משתמש'}
                       </span>
                       {author.username && (
-                        <span className="text-xs text-slate-400" dir="ltr">
+                        <span className="text-xs text-slate-300" dir="ltr">
                           @{author.username}
                         </span>
                       )}
-                      <span className="text-xs text-slate-400">
-                        - {formatDate(comment.createdAt)}
+                      <span className="text-xs text-slate-300">
+                        {formatDate(comment.createdAt)}
                       </span>
                       {comment.updatedAt && comment.updatedAt !== comment.createdAt && (
-                        <span className="text-[11px] text-slate-400">(נערך)</span>
+                        <span className="text-[11px] text-slate-300">
+                          (נערך)
+                        </span>
                       )}
                     </div>
 
                     {isEditingThis ? (
                       <form
                         onSubmit={(e) => handleSaveEdit(e, comment._id)}
-                        className="mt-2 rounded-xl border border-slate-200 bg-white p-3"
+                        className="mt-2.5 rounded-xl border border-slate-500/70 bg-slate-700 p-3 dark:border-slate-700 dark:bg-slate-800"
                       >
                         <textarea
                           rows={2}
                           maxLength={1000}
                           value={editText}
                           onChange={(e) => setEditText(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:border-sky-600 focus:outline-none"
+                          className="w-full rounded-lg border border-slate-500 bg-slate-800 p-2 text-sm text-white outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-900"
                         />
                         <div className="mt-2 flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={handleCancelEdit}
-                            className="rounded-lg border border-slate-300 px-3 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                            className="rounded-full bg-slate-600 px-3.5 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-500"
                           >
                             ביטול
                           </button>
                           <button
                             type="submit"
                             disabled={savingEdit || !editText.trim()}
-                            className="rounded-lg bg-sky-700 px-4 py-1 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                            className="rounded-full border border-slate-300 bg-white px-4 py-1 text-xs font-semibold text-slate-950 transition hover:bg-slate-100 disabled:opacity-50"
                           >
                             {savingEdit ? 'שומר...' : 'שמור שינויים'}
                           </button>
                         </div>
                       </form>
                     ) : (
-                      <p className="mt-1.5 text-sm text-slate-800 whitespace-pre-line">
+                      <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-100">
                         {renderTextWithMentions(comment.text)}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="mt-2 flex items-center gap-4">
+                <div className="mt-2.5 flex items-center gap-4">
                   {isAuthenticated && (
                     <button
                       type="button"
                       onClick={() => handleOpenReply(comment)}
-                      className="text-xs font-semibold text-sky-700 hover:underline"
+                      className="text-xs font-semibold text-slate-200 transition hover:text-white hover:underline"
                     >
-                      השב
+                      הגב
                     </button>
                   )}
 
@@ -323,7 +459,7 @@ export default function CommentSection({ videoId }) {
                       <button
                         type="button"
                         onClick={() => handleStartEdit(comment)}
-                        className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline"
+                        className="text-xs font-semibold text-slate-300 transition hover:text-white hover:underline"
                       >
                         עריכה
                       </button>
@@ -331,7 +467,7 @@ export default function CommentSection({ videoId }) {
                         type="button"
                         disabled={deletingCommentId === comment._id}
                         onClick={() => handleDeleteComment(comment)}
-                        className="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline disabled:opacity-50"
+                        className="text-xs font-semibold text-red-400 transition hover:text-red-300 hover:underline disabled:opacity-50"
                       >
                         {deletingCommentId === comment._id ? 'מוחק...' : 'מחיקה'}
                       </button>
@@ -339,11 +475,10 @@ export default function CommentSection({ videoId }) {
                   )}
                 </div>
 
-                {/* טופס מענה לתגובה הראשית */}
                 {replyingToId === comment._id && (
                   <form
                     onSubmit={(e) => handleCreateReply(e, comment._id)}
-                    className="mt-3 rounded-xl border border-slate-200 bg-white p-3"
+                    className="mt-3 rounded-xl border border-slate-500/70 bg-slate-700 p-3 dark:border-slate-700 dark:bg-slate-800"
                   >
                     <textarea
                       rows={2}
@@ -351,20 +486,20 @@ export default function CommentSection({ videoId }) {
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
                       placeholder="כתבי תגובת המשך..."
-                      className="w-full rounded-lg border border-slate-300 p-2 text-sm focus:border-sky-600 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-500 bg-slate-800 p-2 text-sm text-white placeholder-slate-300 outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-900"
                     />
                     <div className="mt-2 flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={handleCancelReply}
-                        className="rounded-lg border border-slate-300 px-3 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                        className="rounded-full bg-slate-600 px-3.5 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-500"
                       >
                         ביטול
                       </button>
                       <button
                         type="submit"
                         disabled={submittingReply || !replyText.trim()}
-                        className="rounded-lg bg-sky-700 px-4 py-1 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                        className="rounded-full border border-slate-300 bg-white px-4 py-1 text-xs font-semibold text-slate-950 transition hover:bg-slate-100 disabled:opacity-50"
                       >
                         {submittingReply ? 'שולח...' : 'שלח תגובה'}
                       </button>
@@ -373,9 +508,9 @@ export default function CommentSection({ videoId }) {
                 )}
 
                 {/* תגובות המשך (רמה 2) */}
-                {Array.isArray(comment.replies) && comment.replies.length > 0 && (
-                  <div className="mt-4 space-y-3 border-r-2 border-sky-200 pr-4">
-                    {comment.replies.map((reply) => {
+                {replies.length > 0 && (
+                  <div className="mt-4 space-y-3 border-r-2 border-slate-500 pr-4">
+                    {replies.map((reply) => {
                       const replyAuthor = reply.authorId || {};
                       const isReplyOwner = isCommentOwner(reply);
                       const isEditingReply = editingCommentId === reply._id;
@@ -383,68 +518,70 @@ export default function CommentSection({ videoId }) {
                       return (
                         <div
                           key={reply._id}
-                          className="rounded-xl border border-slate-200/80 bg-white p-3"
+                          className="rounded-xl border border-slate-500/70 bg-slate-700/90 p-3 dark:border-slate-700 dark:bg-slate-800"
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900">
+                            <span className="text-xs font-bold text-white">
                               {replyAuthor.displayName || replyAuthor.username || 'משתמש'}
                             </span>
                             {replyAuthor.username && (
-                              <span className="text-xs text-slate-400" dir="ltr">
+                              <span className="text-xs text-slate-300" dir="ltr">
                                 @{replyAuthor.username}
                               </span>
                             )}
-                            <span className="text-xs text-slate-400">
-                              - {formatDate(reply.createdAt)}
+                            <span className="text-xs text-slate-300">
+                              {formatDate(reply.createdAt)}
                             </span>
                             {reply.updatedAt && reply.updatedAt !== reply.createdAt && (
-                              <span className="text-[11px] text-slate-400">(נערך)</span>
+                              <span className="text-[11px] text-slate-300">
+                                (נערך)
+                              </span>
                             )}
                           </div>
 
                           {isEditingReply ? (
                             <form
                               onSubmit={(e) => handleSaveEdit(e, reply._id)}
-                              className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+                              className="mt-2 rounded-lg border border-slate-500/70 bg-slate-800 p-2.5 dark:border-slate-700 dark:bg-slate-900"
                             >
                               <textarea
                                 rows={2}
                                 maxLength={1000}
                                 value={editText}
                                 onChange={(e) => setEditText(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-sky-600 focus:outline-none"
+                                className="w-full rounded-lg border border-slate-500 bg-slate-700 p-2 text-sm text-white outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-800"
                               />
                               <div className="mt-2 flex justify-end gap-2">
                                 <button
                                   type="button"
                                   onClick={handleCancelEdit}
-                                  className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                                  className="rounded-full bg-slate-600 px-3 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-500"
                                 >
                                   ביטול
                                 </button>
                                 <button
                                   type="submit"
                                   disabled={savingEdit || !editText.trim()}
-                                  className="rounded-lg bg-sky-700 px-4 py-1 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                                  className="rounded-full border border-slate-300 bg-white px-4 py-1 text-xs font-semibold text-slate-950 transition hover:bg-slate-100 disabled:opacity-50"
                                 >
                                   {savingEdit ? 'שומר...' : 'שמור שינויים'}
                                 </button>
                               </div>
                             </form>
                           ) : (
-                            <p className="mt-1 text-sm text-slate-800 whitespace-pre-line">
+                            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-100">
                               {renderTextWithMentions(reply.text)}
                             </p>
                           )}
 
-                          <div className="mt-1.5 flex items-center gap-4">
+                          <div className="mt-2 flex items-center gap-4">
                             {isAuthenticated && (
                               <button
                                 type="button"
                                 onClick={() => handleOpenReply(reply)}
-                                className="text-xs font-semibold text-sky-700 hover:underline"
+                                className="text-xs font-semibold text-slate-200 transition hover:text-white hover:underline"
                               >
-                                השב
+                                הגב
                               </button>
                             )}
 
@@ -453,7 +590,7 @@ export default function CommentSection({ videoId }) {
                                 <button
                                   type="button"
                                   onClick={() => handleStartEdit(reply)}
-                                  className="text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline"
+                                  className="text-xs font-semibold text-slate-300 transition hover:text-white hover:underline"
                                 >
                                   עריכה
                                 </button>
@@ -461,7 +598,7 @@ export default function CommentSection({ videoId }) {
                                   type="button"
                                   disabled={deletingCommentId === reply._id}
                                   onClick={() => handleDeleteComment(reply)}
-                                  className="text-xs font-semibold text-red-600 hover:text-red-700 hover:underline disabled:opacity-50"
+                                  className="text-xs font-semibold text-red-400 transition hover:text-red-300 hover:underline disabled:opacity-50"
                                 >
                                   {deletingCommentId === reply._id ? 'מוחק...' : 'מחיקה'}
                                 </button>
@@ -469,11 +606,11 @@ export default function CommentSection({ videoId }) {
                             )}
                           </div>
 
-                          {/* טופס מענה לתגובת המשך (יישמר תחת אותו שורש ברמה 2) */}
+                          {/* טופס מענה לתגובת המשך */}
                           {replyingToId === reply._id && (
                             <form
                               onSubmit={(e) => handleCreateReply(e, reply._id)}
-                              className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5"
+                              className="mt-2 rounded-lg border border-slate-500/70 bg-slate-800 p-2.5 dark:border-slate-700 dark:bg-slate-900"
                             >
                               <textarea
                                 rows={2}
@@ -481,20 +618,20 @@ export default function CommentSection({ videoId }) {
                                 value={replyText}
                                 onChange={(e) => setReplyText(e.target.value)}
                                 placeholder="כתבי תגובת המשך..."
-                                className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm focus:border-sky-600 focus:outline-none"
+                                className="w-full rounded-lg border border-slate-500 bg-slate-700 p-2 text-sm text-white placeholder-slate-300 outline-none focus:border-slate-300 focus:ring-2 focus:ring-slate-300/20 dark:border-slate-600 dark:bg-slate-800"
                               />
                               <div className="mt-2 flex justify-end gap-2">
                                 <button
                                   type="button"
                                   onClick={handleCancelReply}
-                                  className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs text-slate-600 hover:bg-slate-50"
+                                  className="rounded-full bg-slate-600 px-3 py-1 text-xs font-medium text-slate-100 transition hover:bg-slate-500"
                                 >
                                   ביטול
                                 </button>
                                 <button
                                   type="submit"
                                   disabled={submittingReply || !replyText.trim()}
-                                  className="rounded-lg bg-sky-700 px-4 py-1 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-50"
+                                  className="rounded-full border border-slate-300 bg-white px-4 py-1 text-xs font-semibold text-slate-950 transition hover:bg-slate-100 disabled:opacity-50"
                                 >
                                   {submittingReply ? 'שולח...' : 'שלח תגובה'}
                                 </button>

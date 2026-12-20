@@ -1,4 +1,5 @@
 import { searchUsersForShare, shareVideoWithUser } from '../services/shareService.js';
+import { getIO } from '../socket.js';
 
 export async function getShareRecipients(req, res, next) {
   try {
@@ -20,6 +21,15 @@ export async function sendDirectVideoShare(req, res, next) {
       recipientId,
       videoId,
     });
+
+    const io = getIO();
+    const targetRecipientId = notification?.recipientId || recipientId;
+    if (io && targetRecipientId) {
+      io.to(`user:${String(targetRecipientId)}`).emit('notification:new', {
+        notification,
+      });
+    }
+
     res.status(201).json({ success: true, data: { notification } });
   } catch (err) {
     next(err);
