@@ -1,16 +1,27 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import FavoriteButton from '../components/FavoriteButton';
+import {
+  getFavoriteErrorMessage,
+  getFavorites,
+} from '../services/favoriteService';
 import { getActiveCategories, getVideos } from '../services/videoService';
 
 export default function HomePage() {
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [videos, setVideos] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [favoritesForUserId, setFavoritesForUserId] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [categoryInput, setCategoryInput] = useState('');
   const [filters, setFilters] = useState({ search: '', categoryId: '' });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [categoryError, setCategoryError] = useState('');
+  const [favoritesError, setFavoritesError] = useState(null);
+  const [favoriteActionError, setFavoriteActionError] = useState('');
 
   useEffect(() => {
     let isActive = true;
@@ -36,6 +47,42 @@ export default function HomePage() {
       isActive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?._id) return undefined;
+
+    let isActive = true;
+    const userId = String(user._id);
+
+    const loadFavorites = async () => {
+      try {
+        const favorites = await getFavorites();
+        if (isActive) {
+          setFavoriteIds(
+            favorites.map((entry) => String(entry.video?._id)).filter(Boolean)
+          );
+          setFavoritesForUserId(userId);
+          setFavoritesError(null);
+        }
+      } catch (err) {
+        if (isActive) {
+          setFavoritesForUserId(userId);
+          setFavoritesError({
+            userId,
+            message: getFavoriteErrorMessage(
+              err,
+              'לא ניתן לטעון את מצב המועדפים'
+            ),
+          });
+        }
+      }
+    };
+
+    loadFavorites();
+    return () => {
+      isActive = false;
+    };
+  }, [authLoading, isAuthenticated, user?._id]);
 
   useEffect(() => {
     let isActive = true;
@@ -81,7 +128,20 @@ export default function HomePage() {
     setFilters({ search: '', categoryId: '' });
   };
 
+  const handleFavoriteToggle = (videoId, isFavorite) => {
+    setFavoriteIds((current) =>
+      isFavorite
+        ? [...new Set([...current, String(videoId)])]
+        : current.filter((id) => id !== String(videoId))
+    );
+  };
+
   const hasFilters = Boolean(filters.search || filters.categoryId);
+  const favoritesMessage =
+    favoriteActionError ||
+    (favoritesError?.userId === String(user?._id)
+      ? favoritesError.message
+      : '');
 
   return (
     <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
@@ -144,6 +204,11 @@ export default function HomePage() {
           {categoryError}
         </p>
       )}
+      {favoritesMessage && (
+        <p role="alert" className="mb-4 text-sm text-red-600">
+          {favoritesMessage}
+        </p>
+      )}
 
       {loading ? (
         <p className="py-12 text-center text-slate-600">טוען סרטונים...</p>
@@ -171,7 +236,7 @@ export default function HomePage() {
           {videos.map((video) => (
             <article
               key={video._id}
-              className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+              className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
             >
               <Link to={`/watch/${video._id}`} className="block">
                 <img
@@ -198,6 +263,24 @@ export default function HomePage() {
                   )}
                 </div>
               </Link>
+              <FavoriteButton
+                videoId={video._id}
+                isFavorite={
+                  isAuthenticated &&
+                  favoritesForUserId === String(user?._id) &&
+                  favoriteIds.includes(String(video._id))
+                }
+                disabled={
+                  authLoading ||
+                  (isAuthenticated &&
+                    favoritesForUserId !== String(user?._id))
+                }
+                className="absolute left-2 top-2"
+                onToggle={(nextIsFavorite) =>
+                  handleFavoriteToggle(video._id, nextIsFavorite)
+                }
+                onError={setFavoriteActionError}
+              />
             </article>
           ))}
         </div>

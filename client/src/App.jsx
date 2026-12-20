@@ -11,6 +11,7 @@ import PublishVideoPage from './pages/PublishVideoPage';
 import WatchPage from './pages/WatchPage';
 import NotificationsPage from './pages/NotificationsPage';
 import HistoryPage from './pages/HistoryPage';
+import FavoritesPage from './pages/FavoritesPage';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -39,6 +40,9 @@ const Navigation = () => {
             <NotificationBell />
             <Link to="/history" className="hover:text-red-400">
               היסטוריית צפייה
+            </Link>
+            <Link to="/favorites" className="hover:text-red-400">
+              מועדפים
             </Link>
             {user?.hasChannel && user?.channelId && (
               <>
@@ -113,6 +117,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <HistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/favorites"
+                element={
+                  <ProtectedRoute>
+                    <FavoritesPage />
                   </ProtectedRoute>
                 }
               />

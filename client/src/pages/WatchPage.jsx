@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { getVideoById, recordVideoView } from '../services/videoService';
+import {
+  getFavoriteErrorMessage,
+  getFavorites,
+} from '../services/favoriteService';
 import { useAuth } from '../context/AuthContext';
+import FavoriteButton from '../components/FavoriteButton';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
 import ScheduledForumSection from '../components/ScheduledForumSection';
@@ -10,12 +15,18 @@ import ScheduledForumSection from '../components/ScheduledForumSection';
 const WatchPage = () => {
   const { videoId } = useParams();
   const location = useLocation();
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
 
   const [video, setVideo] = useState(location.state?.video || null);
   const [loading, setLoading] = useState(!location.state?.video);
   const [error, setError] = useState('');
   const [viewError, setViewError] = useState('');
+  const [favoriteStatus, setFavoriteStatus] = useState({
+    videoId: '',
+    userId: '',
+    isFavorite: false,
+  });
+  const [favoritesError, setFavoritesError] = useState(null);
 
   // מצב חלון השיתוף הישיר למשתמש
   const [isShareOpen, setIsShareOpen] = useState(false);
@@ -99,6 +110,50 @@ const WatchPage = () => {
     };
   }, [videoId, location.state?.video]);
 
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !user?._id || !videoId) {
+      return undefined;
+    }
+
+    let isActive = true;
+    const userId = String(user._id);
+
+    const loadFavoriteStatus = async () => {
+      try {
+        const favorites = await getFavorites();
+        if (isActive) {
+          setFavoriteStatus({
+            videoId: String(videoId),
+            userId,
+            isFavorite: favorites.some(
+              (entry) => String(entry.video?._id) === String(videoId)
+            ),
+          });
+          setFavoritesError(null);
+        }
+      } catch (err) {
+        if (isActive) {
+          setFavoritesError(
+            {
+              videoId: String(videoId),
+              userId,
+              message: getFavoriteErrorMessage(
+                err,
+                'לא ניתן לטעון את מצב המועדפים'
+              ),
+            }
+          );
+          setFavoriteStatus({ videoId: String(videoId), userId, isFavorite: false });
+        }
+      }
+    };
+
+    loadFavoriteStatus();
+    return () => {
+      isActive = false;
+    };
+  }, [authLoading, isAuthenticated, user?._id, videoId]);
+
   const fetchRecipients = async (q = '') => {
     try {
       setLoadingUsers(true);
@@ -178,6 +233,21 @@ const WatchPage = () => {
   }
 
   const activeVideoId = video?._id || videoId;
+  const currentUserId = String(user?._id || '');
+  const isCurrentVideoFavorite =
+    isAuthenticated &&
+    favoriteStatus.videoId === String(activeVideoId) &&
+    favoriteStatus.userId === currentUserId &&
+    favoriteStatus.isFavorite;
+  const favoritesLoading =
+    isAuthenticated &&
+    (favoriteStatus.videoId !== String(activeVideoId) ||
+      favoriteStatus.userId !== currentUserId);
+  const currentFavoritesError =
+    favoritesError?.videoId === String(activeVideoId) &&
+    favoritesError?.userId === currentUserId
+      ? favoritesError.message
+      : '';
   const channelName = video.channelId?.name || video.channel?.name || '';
   const categoryName = video.categoryId?.name || video.category?.name || '';
   const views =
@@ -201,14 +271,30 @@ const WatchPage = () => {
             {video.title}
           </h1>
 
-          {activeVideoId && isAuthenticated && (
-            <button
-              type="button"
-              onClick={handleOpenShareModal}
-              className="shrink-0 rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition"
-            >
-              שתף
-            </button>
+          {activeVideoId && (
+            <div className="flex flex-wrap items-start gap-2">
+              <FavoriteButton
+                videoId={activeVideoId}
+                isFavorite={isCurrentVideoFavorite}
+                disabled={favoritesLoading}
+                onToggle={(isFavorite) =>
+                  setFavoriteStatus({
+                    videoId: String(activeVideoId),
+                    userId: currentUserId,
+                    isFavorite,
+                  })
+                }
+              />
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={handleOpenShareModal}
+                  className="shrink-0 rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800 transition"
+                >
+                  שתף
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -220,6 +306,9 @@ const WatchPage = () => {
           )}
         </div>
         {viewError && <p className="text-sm text-red-600">{viewError}</p>}
+        {currentFavoritesError && (
+          <p role="alert" className="text-sm text-red-600">{currentFavoritesError}</p>
+        )}
       </section>
 
       {video.description && (
