@@ -52,3 +52,21 @@ export const logout = async (req, res, next) => {
     next(error);
   }
 };
+
+export const forgotPassword = async (req, res, next) => {
+  try {
+    await authService.forgotPassword(req.body.email);
+    return sendSuccess(res, { message: 'אם האימייל קיים במערכת, נשלח אליו קישור לאיפוס סיסמה' }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const resetPassword = async (req, res, next) => {
+  try {
+    await authService.resetPassword(req.params.token, req.body.password);
+    return sendSuccess(res, { message: 'הסיסמה עודכנה בהצלחה' }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
