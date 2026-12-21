@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
 import { updateVideo, deleteVideo } from '../services/videoService';
-import LikeDislikeButton from '../components/LikeDislikeButton';
 import FollowButton from '../components/FollowButton';
 import EditChannelModal from '../components/channels/EditChannelModal';
 import { useAuth } from '../context/AuthContext';
@@ -31,18 +30,18 @@ export default function ChannelPage() {
   const isChannelOwner = Boolean(user && ownerId && String(user._id) === String(ownerId));
   const isOwner = Boolean(isChannelOwner || (user && isAdmin));
   const ownerUsername =
-  typeof channel?.ownerId === 'object' ? channel.ownerId?.username : null;
-const fallbackCurrentUserUsername =
-  isChannelOwner && user?.username ? user.username : null;
+    typeof channel?.ownerId === 'object' ? channel.ownerId?.username : null;
+  const fallbackCurrentUserUsername =
+    isChannelOwner && user?.username ? user.username : null;
 
-const rawHandle =
-  channel?.handle ||
-  channel?.slug ||
-  ownerUsername ||
-  fallbackCurrentUserUsername ||
-  '';
+  const rawHandle =
+    channel?.handle ||
+    channel?.slug ||
+    ownerUsername ||
+    fallbackCurrentUserUsername ||
+    '';
 
-const formattedHandle = String(rawHandle).trim().replace(/^@+/, ''); 
+  const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
 
   useEffect(() => {
     if (authLoading) return;
@@ -72,24 +71,6 @@ const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
       isMounted = false;
     };
   }, [id, authLoading]);
-
-  const handleVideoReactionToggle = (videoId, { liked, disliked, likesCount, dislikesCount }) => {
-    setVideos((prev) =>
-      prev.map((video) =>
-        video._id === videoId
-          ? {
-              ...video,
-              isLiked: liked,
-              liked,
-              isDisliked: disliked,
-              disliked,
-              likesCount,
-              ...(typeof dislikesCount === 'number' ? { dislikesCount } : {}),
-            }
-          : video
-      )
-    );
-  };
 
   const handleSubscriptionToggle = ({ isSubscribed, followersCount }) => {
     setChannel((prev) =>
@@ -204,7 +185,6 @@ const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
     );
   }
 
-  const handleText = channel.handle || channel.slug || channel.username;
   const hasLongDescription = Boolean(channel.description && channel.description.length > 90);
 
   return (
@@ -230,12 +210,11 @@ const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
           className="h-28 w-28 shrink-0 rounded-full bg-slate-200 object-cover dark:bg-slate-800 sm:h-36 sm:w-36 md:h-40 md:w-40"
         />
 
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            {channel.name}
+          </h1>
 
-          <div className="min-w-0 flex-1 space-y-1.5">
-           <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-             {channel.name}
-           </h1>
-          
           {formattedHandle && (
             <p className="text-right text-sm font-medium text-slate-500 dark:text-slate-400">
               <span dir="ltr" className="inline-block">
@@ -243,13 +222,12 @@ const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
               </span>
             </p>
           )}
-           
-          
-           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-sm text-slate-500 dark:text-slate-400">
-             <span>{channel.followersCount} עוקבים</span>
-             <span>•</span>
-             <span>{videos.length} סרטונים</span>
-           </div>
+
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            <span>{channel.followersCount} עוקבים</span>
+            <span>•</span>
+            <span>{videos.length} סרטונים</span>
+          </div>
 
           {channel.description && (
             <div className="max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
@@ -273,7 +251,6 @@ const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
             <FollowButton
               channelId={channel._id}
               initialIsSubscribed={Boolean(channel.isSubscribed)}
-              // initialFollowersCount={channel.followersCount ?? 0}
               isOwner={isChannelOwner}
               onToggle={handleSubscriptionToggle}
             />
@@ -281,7 +258,8 @@ const formattedHandle = String(rawHandle).trim().replace(/^@+/, '');
               <button
                 type="button"
                 onClick={() => setIsEditOpen(true)}
-className="inline-flex items-center gap-2 rounded-full border border-slate-900 bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"              >
+                className="inline-flex items-center gap-2 rounded-full border border-slate-900 bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+              >
                 ערוך ערוץ
               </button>
             )}
@@ -334,16 +312,6 @@ className="inline-flex items-center gap-2 rounded-full border border-slate-900 b
                     <span className="text-xs text-slate-500 dark:text-slate-400">
                       {video.viewsCount} צפיות
                     </span>
-                    <LikeDislikeButton
-                      targetType="video"
-                      targetId={video._id}
-                      initialLiked={Boolean(video.isLiked ?? video.liked)}
-                      initialDisliked={Boolean(video.isDisliked ?? video.disliked)}
-                      initialCount={video.likesCount ?? 0}
-                      initialDislikesCount={video.dislikesCount ?? 0}
-                      canViewDislikes={isOwner}
-                      onToggle={(nextState) => handleVideoReactionToggle(video._id, nextState)}
-                    />
                   </div>
 
                   {/* כפתורי ניהול סרטון לבעל הערוץ */}
@@ -459,7 +427,8 @@ className="inline-flex items-center gap-2 rounded-full border border-slate-900 b
                 <button
                   type="submit"
                   disabled={videoSaving}
-className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"                >
+                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                >
                   {videoSaving ? 'שומר...' : 'שמור שינויים'}
                 </button>
               </div>
