@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
+import { getReactionState } from '../services/reactionService';
 import { ensureSocketConnected, socket } from '../socket/socketClient';
+import LikeDislikeButton from './LikeDislikeButton';
 
 function renderTextWithMentions(text = '') {
   const parts = text.split(/((?:^|\s)@[a-zA-Z0-9_.-]{2,30})/g);
@@ -92,6 +94,126 @@ function removeCommentFromTree(prevComments, targetId) {
         ? root.replies.filter((r) => String(r._id) !== idStr)
         : [],
     }));
+}
+
+function CommentReactionActions({
+  commentItem,
+  videoId,
+  currentUserId,
+  isAuthenticated,
+  isOwner,
+  isEditing,
+  deletingCommentId,
+  onOpenReply,
+  onStartEdit,
+  onDeleteComment,
+}) {
+  const { user } = useAuth();
+  const [reactionState, setReactionState] = useState(null);
+
+  const isAdmin =
+    (Array.isArray(user?.roles) && user.roles.includes('admin')) ||
+    user?.role === 'admin';
+  const canViewDislikes = Boolean(isOwner || isAdmin);
+
+  useEffect(() => {
+    if (!isAuthenticated || !currentUserId || !commentItem?._id) {
+      setReactionState(null);
+      return undefined;
+    }
+
+    let isActive = true;
+
+    const loadReaction = async () => {
+      try {
+        const state = await getReactionState({
+          targetType: 'comment',
+          targetId: commentItem._id,
+          videoId,
+        });
+        if (isActive && state) {
+          setReactionState(state);
+        }
+      } catch {
+        if (isActive) {
+          setReactionState(null);
+        }
+      }
+    };
+
+    loadReaction();
+    return () => {
+      isActive = false;
+    };
+  }, [isAuthenticated, currentUserId, commentItem?._id, videoId]);
+
+  const initialLikesCount =
+    typeof reactionState?.likesCount === 'number'
+      ? reactionState.likesCount
+      : typeof commentItem.likesCount === 'number'
+        ? commentItem.likesCount
+        : 0;
+
+  const initialDislikesCount =
+    typeof reactionState?.dislikesCount === 'number'
+      ? reactionState.dislikesCount
+      : typeof commentItem.dislikesCount === 'number'
+        ? commentItem.dislikesCount
+        : 0;
+
+  const initialLiked = reactionState
+    ? Boolean(reactionState.liked)
+    : Boolean(commentItem.userReaction === 'like' || commentItem.isLiked);
+
+  const initialDisliked = reactionState
+    ? Boolean(reactionState.disliked)
+    : Boolean(commentItem.userReaction === 'dislike' || commentItem.isDisliked);
+
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-4">
+      <LikeDislikeButton
+        targetType="comment"
+        targetId={commentItem._id}
+        videoId={videoId}
+        initialLiked={initialLiked}
+        initialDisliked={initialDisliked}
+        initialCount={initialLikesCount}
+        initialDislikesCount={initialDislikesCount}
+        canViewDislikes={canViewDislikes}
+        onToggle={(nextState) => setReactionState(nextState)}
+      />
+
+      {isAuthenticated && (
+        <button
+          type="button"
+          onClick={() => onOpenReply(commentItem)}
+          className="text-xs font-semibold text-slate-200 transition hover:text-white hover:underline"
+        >
+          הגב
+        </button>
+      )}
+
+      {isOwner && !isEditing && (
+        <>
+          <button
+            type="button"
+            onClick={() => onStartEdit(commentItem)}
+            className="text-xs font-semibold text-slate-300 transition hover:text-white hover:underline"
+          >
+            עריכה
+          </button>
+          <button
+            type="button"
+            disabled={deletingCommentId === commentItem._id}
+            onClick={() => onDeleteComment(commentItem)}
+            className="text-xs font-semibold text-red-400 transition hover:text-red-300 hover:underline disabled:opacity-50"
+          >
+            {deletingCommentId === commentItem._id ? 'מוחק...' : 'מחיקה'}
+          </button>
+        </>
+      )}
+    </div>
+  );
 }
 
 export default function CommentSection({ videoId }) {
@@ -442,37 +564,18 @@ export default function CommentSection({ videoId }) {
                   </div>
                 </div>
 
-                <div className="mt-2.5 flex items-center gap-4">
-                  {isAuthenticated && (
-                    <button
-                      type="button"
-                      onClick={() => handleOpenReply(comment)}
-                      className="text-xs font-semibold text-slate-600 transition hover:text-slate-900 hover:underline dark:text-slate-200 dark:hover:text-white"
-                    >
-                      הגב
-                    </button>
-                  )}
-
-                  {isOwner && !isEditingThis && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => handleStartEdit(comment)}
-                        className="text-xs font-semibold text-slate-500 transition hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-white"
-                      >
-                        עריכה
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingCommentId === comment._id}
-                        onClick={() => handleDeleteComment(comment)}
-                        className="text-xs font-semibold text-red-600 transition hover:text-red-700 hover:underline disabled:opacity-50 dark:text-red-400 dark:hover:text-red-300"
-                      >
-                        {deletingCommentId === comment._id ? 'מוחק...' : 'מחיקה'}
-                      </button>
-                    </>
-                  )}
-                </div>
+                <CommentReactionActions
+                  commentItem={comment}
+                  videoId={videoId}
+                  currentUserId={currentUserId}
+                  isAuthenticated={isAuthenticated}
+                  isOwner={isOwner}
+                  isEditing={isEditingThis}
+                  deletingCommentId={deletingCommentId}
+                  onOpenReply={handleOpenReply}
+                  onStartEdit={handleStartEdit}
+                  onDeleteComment={handleDeleteComment}
+                />
 
                 {replyingToId === comment._id && (
                   <form
@@ -573,37 +676,18 @@ export default function CommentSection({ videoId }) {
                             </p>
                           )}
 
-                          <div className="mt-2 flex items-center gap-4">
-                            {isAuthenticated && (
-                              <button
-                                type="button"
-                                onClick={() => handleOpenReply(reply)}
-                                className="text-xs font-semibold text-slate-600 transition hover:text-slate-900 hover:underline dark:text-slate-200 dark:hover:text-white"
-                              >
-                                הגב
-                              </button>
-                            )}
-
-                            {isReplyOwner && !isEditingReply && (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleStartEdit(reply)}
-                                  className="text-xs font-semibold text-slate-500 transition hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-white"
-                                >
-                                  עריכה
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={deletingCommentId === reply._id}
-                                  onClick={() => handleDeleteComment(reply)}
-                                  className="text-xs font-semibold text-red-600 transition hover:text-red-700 hover:underline disabled:opacity-50 dark:text-red-400 dark:hover:text-red-300"
-                                >
-                                  {deletingCommentId === reply._id ? 'מוחק...' : 'מחיקה'}
-                                </button>
-                              </>
-                            )}
-                          </div>
+                          <CommentReactionActions
+                            commentItem={reply}
+                            videoId={videoId}
+                            currentUserId={currentUserId}
+                            isAuthenticated={isAuthenticated}
+                            isOwner={isReplyOwner}
+                            isEditing={isEditingReply}
+                            deletingCommentId={deletingCommentId}
+                            onOpenReply={handleOpenReply}
+                            onStartEdit={handleStartEdit}
+                            onDeleteComment={handleDeleteComment}
+                          />
 
                           {/* טופס מענה לתגובת המשך */}
                           {replyingToId === reply._id && (

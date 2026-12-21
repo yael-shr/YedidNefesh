@@ -41,15 +41,68 @@ async function adjustLikesCount(targetType, targetId, delta) {
   return current ? Math.max(0, current.likesCount) : 0;
 }
 
-function buildReactionResponse({ reactionType, likesCount, targetType, targetId }) {
+function buildReactionResponse({
+  reactionType,
+  likesCount,
+  dislikesCount,
+  targetType,
+  targetId,
+}) {
   return {
     liked: reactionType === 'like',
     disliked: reactionType === 'dislike',
     reactionType, // 'like' | 'dislike' | null
     likesCount,
+    ...(typeof dislikesCount === 'number' ? { dislikesCount } : {}),
     targetType,
     targetId,
   };
+}
+
+export async function getReactionState({
+  userId,
+  targetType = 'video',
+  targetId,
+  includeDislikesCount = false,
+}) {
+  if (!['video', 'comment'].includes(targetType)) {
+    throw new AppError(
+      'סוג היעד (targetType) חייב להיות video או comment',
+      400,
+      'VALIDATION_ERROR'
+    );
+  }
+
+  if (!targetId || !mongoose.Types.ObjectId.isValid(targetId)) {
+    throw new AppError('מזהה יעד (targetId) אינו תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const TargetModel = TARGET_MODELS[targetType];
+  const targetDoc = await TargetModel.findOne({ _id: targetId, deletedAt: null }).select(
+    '_id likesCount'
+  );
+
+  if (!targetDoc) {
+    throw new AppError('הפריט המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  let reactionType = null;
+  if (userId && mongoose.Types.ObjectId.isValid(userId)) {
+    const existing = await Reaction.findOne({ userId, targetType, targetId }).select('type');
+    reactionType = existing?.type ?? null;
+  }
+
+  const dislikesCount = includeDislikesCount
+    ? await Reaction.countDocuments({ targetType, targetId, type: 'dislike' })
+    : undefined;
+
+  return buildReactionResponse({
+    reactionType,
+    likesCount: Math.max(0, targetDoc.likesCount || 0),
+    dislikesCount,
+    targetType,
+    targetId,
+  });
 }
 
 export async function toggleReaction({ userId, targetType, targetId, type = 'like' }) {
@@ -153,5 +206,4 @@ export async function toggleReaction({ userId, targetType, targetId, type = 'lik
   });
 }
 
-// שומרים alias לשם הקודם אם משהו עדיין מייבא toggleLike
 export const toggleLike = toggleReaction;

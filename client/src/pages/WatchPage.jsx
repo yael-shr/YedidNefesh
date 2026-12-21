@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import api from '../services/api';
 import { getVideoById, recordVideoView } from '../services/videoService';
+import { getReactionState } from '../services/reactionService';
 import {
   getFavoriteErrorMessage,
   getFavorites,
 } from '../services/favoriteService';
 import { useAuth } from '../context/AuthContext';
 import FavoriteButton from '../components/FavoriteButton';
+import LikeDislikeButton from '../components/LikeDislikeButton';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
 import ScheduledForumSection from '../components/ScheduledForumSection';
@@ -21,6 +23,7 @@ const WatchPage = () => {
   const [loading, setLoading] = useState(!location.state?.video);
   const [error, setError] = useState('');
   const [viewError, setViewError] = useState('');
+  const [reactionState, setReactionState] = useState(null);
   const [favoriteStatus, setFavoriteStatus] = useState({
     videoId: '',
     userId: '',
@@ -111,6 +114,38 @@ const WatchPage = () => {
   }, [videoId, location.state?.video]);
 
   useEffect(() => {
+    const activeId = video?._id || videoId;
+    if (authLoading || !isAuthenticated || !user?._id || !activeId) {
+      setReactionState(null);
+      return undefined;
+    }
+
+    let isActive = true;
+
+    const loadReaction = async () => {
+      try {
+        const state = await getReactionState({
+          targetType: 'video',
+          targetId: activeId,
+          videoId: activeId,
+        });
+        if (isActive && state) {
+          setReactionState(state);
+        }
+      } catch {
+        if (isActive) {
+          setReactionState(null);
+        }
+      }
+    };
+
+    loadReaction();
+    return () => {
+      isActive = false;
+    };
+  }, [authLoading, isAuthenticated, user?._id, video?._id, videoId]);
+
+  useEffect(() => {
     if (authLoading || !isAuthenticated || !user?._id || !videoId) {
       return undefined;
     }
@@ -133,16 +168,14 @@ const WatchPage = () => {
         }
       } catch (err) {
         if (isActive) {
-          setFavoritesError(
-            {
-              videoId: String(videoId),
-              userId,
-              message: getFavoriteErrorMessage(
-                err,
-                'לא ניתן לטעון את מצב המועדפים'
-              ),
-            }
-          );
+          setFavoritesError({
+            videoId: String(videoId),
+            userId,
+            message: getFavoriteErrorMessage(
+              err,
+              'לא ניתן לטעון את מצב המועדפים'
+            ),
+          });
           setFavoriteStatus({ videoId: String(videoId), userId, isFavorite: false });
         }
       }
@@ -244,6 +277,20 @@ const WatchPage = () => {
 
   const activeVideoId = video?._id || videoId;
   const currentUserId = String(user?._id || '');
+  const isAdmin = user?.roles?.includes('admin') || user?.role === 'admin';
+  const rawOwnerId =
+    video.channelId?.ownerId?._id ||
+    video.channelId?.ownerId ||
+    video.channel?.ownerId?._id ||
+    video.channel?.ownerId ||
+    video.ownerId?._id ||
+    video.ownerId ||
+    null;
+  const isChannelOwner = Boolean(
+    currentUserId && rawOwnerId && String(rawOwnerId) === currentUserId
+  );
+  const canViewDislikes = Boolean(isChannelOwner || isAdmin);
+
   const isCurrentVideoFavorite =
     isAuthenticated &&
     favoriteStatus.videoId === String(activeVideoId) &&
@@ -270,6 +317,30 @@ const WatchPage = () => {
       : typeof video.views === 'number'
         ? video.views
         : null;
+  const initialLikesCount =
+    typeof reactionState?.likesCount === 'number'
+      ? reactionState.likesCount
+      : typeof video.likesCount === 'number'
+        ? video.likesCount
+        : typeof video.likes === 'number'
+          ? video.likes
+          : 0;
+  const initialDislikesCount =
+    typeof reactionState?.dislikesCount === 'number'
+      ? reactionState.dislikesCount
+      : typeof video.dislikesCount === 'number'
+        ? video.dislikesCount
+        : typeof video.dislikes === 'number'
+          ? video.dislikes
+          : 0;
+  const initialLiked = reactionState
+    ? Boolean(reactionState.liked)
+    : Boolean(video.userReaction === 'like' || video.isLiked || video.liked);
+  const initialDisliked = reactionState
+    ? Boolean(reactionState.disliked)
+    : Boolean(
+        video.userReaction === 'dislike' || video.isDisliked || video.disliked
+      );
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-12">
@@ -282,7 +353,7 @@ const WatchPage = () => {
         />
       </div>
 
-      {/* כותרת, מטא-דאטה וכפתור שיתוף */}
+      {/* כותרת, מטא-דאטה, תגובות וכפתור שיתוף */}
       <section className="space-y-3 border-b border-slate-200 pb-5 dark:border-slate-800">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-xl font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">
@@ -291,6 +362,17 @@ const WatchPage = () => {
 
           {activeVideoId && (
             <div className="flex flex-wrap items-center gap-2">
+              <LikeDislikeButton
+                targetType="video"
+                targetId={activeVideoId}
+                videoId={activeVideoId}
+                initialLiked={initialLiked}
+                initialDisliked={initialDisliked}
+                initialCount={initialLikesCount}
+                initialDislikesCount={initialDislikesCount}
+                canViewDislikes={canViewDislikes}
+                onToggle={(nextState) => setReactionState(nextState)}
+              />
               <FavoriteButton
                 videoId={activeVideoId}
                 isFavorite={isCurrentVideoFavorite}
