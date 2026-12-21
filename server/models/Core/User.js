@@ -13,6 +13,8 @@ const userSchema = new Schema({
     type: [{ type: String, enum: ['user', 'admin'] }],
     default: ['user']
   },
+  resetPasswordToken: { type: String, default: null },
+  resetPasswordExpires: { type: Date, default: null },
   hasBusinessProfile: { type: Boolean, default: false },
   preferredCategories: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
   lastVideoDeletedAt: { type: Date, default: null },
@@ -22,6 +24,7 @@ const userSchema = new Schema({
   blockReasonDetails: { type: String, default: null },
   blockedTimestamp: { type: Date, default: null },
   deletedAt: { type: Date, default: null, index: true }
+  
 }, { timestamps: true });
 
 export default model('User', userSchema);

@@ -439,15 +439,18 @@ const WatchPage = () => {
       </section>
 
       {/* תיאור הסרטון */}
-      <div className="rounded-2xl border border-slate-500/70 bg-slate-700 p-4 text-slate-100 shadow-sm dark:border-slate-600/80 dark:bg-slate-800">
-        {video.description ? (
-          <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">
-            {video.description}
-          </p>
-        ) : (
-          <p className="text-sm text-slate-300">אין תיאור לסרטון זה.</p>
-        )}
-      </div>
+
+<div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+  {video.description ? (
+    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-100">
+      {video.description}
+    </p>
+  ) : (
+    <p className="text-sm text-slate-500 dark:text-slate-300">
+      אין תיאור לסרטון זה.
+    </p>
+  )}
+</div>
 
       {/* חלון שיתוף סרטון למשתמש */}
       {isShareOpen && (
