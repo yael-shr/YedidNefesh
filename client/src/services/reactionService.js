@@ -12,6 +12,18 @@ export async function toggleReaction({ targetType, targetId, type = 'like', vide
   return response.data.data;
 }
 
+export async function getReactionState({ targetType = 'video', targetId, videoId }) {
+  const response = await api.get('/reactions', {
+    params: {
+      targetType,
+      targetId,
+      ...(videoId ? { videoId } : {}),
+    },
+  });
+
+  return response.data?.data ?? response.data ?? null;
+}
+
 export const toggleLike = ({ targetType, targetId, videoId }) =>
   toggleReaction({ targetType, targetId, type: 'like', videoId });
 

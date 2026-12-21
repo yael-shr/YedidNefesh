@@ -97,7 +97,14 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
               onChange={(e) => setPassword(e.target.value)}
             />
           </div>
-
+        <div className="text-left">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-medium text-sky-700 hover:underline dark:text-sky-400"
+          >
+            שכחתי סיסמה?
+          </Link>
+        </div>
           <button
             type="submit"
             disabled={submitting}
@@ -106,6 +113,7 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
             {submitting ? 'מתחבר...' : 'התחברות'}
           </button>
         </form>
+         
 
         <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
           עדיין אין לך חשבון?{' '}

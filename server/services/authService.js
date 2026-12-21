@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
-import bcrypt from 'bcrypt';
+import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
+import { sendEmail } from '../utils/sendEmail.js';
 import User from '../models/Core/User.js';
 import Channel from '../models/Core/Channel.js';
 import { AppError } from '../utils/responseEnvelope.js';
@@ -99,7 +101,55 @@ const userData = {
 
   return { user: userData, accessToken, refreshToken };
 };
+export const forgotPassword = async (email) => {
+  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  if (!user) return;
 
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const hashedToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+
+  user.resetPasswordToken = hashedToken;
+  user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // תוקף ל-15 דקות
+  await user.save({ validateBeforeSave: false });
+
+  const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
+
+  await sendEmail({
+    to: user.email,
+    subject: 'איפוס סיסמה - Yedid Nefesh',
+    html: `
+      <div dir="rtl" style="font-family: Arial, sans-serif; line-height: 1.6;">
+        <h2>בקשה לאיפוס סיסמה</h2>
+        <p>היי ${user.displayName || user.username},</p>
+        <p>קיבלנו בקשה לאיפוס הסיסמה שלך. לחצי על הכפתור למטה כדי לבחור סיסמה חדשה (הקישור תקף ל-15 דקות):</p>
+        <a href="${resetUrl}" style="display:inline-block;padding:10px 20px;background:#0284C7;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">
+          איפוס סיסמה
+        </a>
+        <p style="font-size:12px;color:#64748B;margin-top:16px;">אם לא ביקשת לאפס סיסמה, אפשר להתעלם מהמייל הזה.</p>
+      </div>
+    `,
+  });
+};
+
+export const resetPassword = async (token, newPassword) => {
+  const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+  const user = await User.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpires: { $gt: Date.now() },
+  });
+
+  if (!user) {
+    const err = new Error('קישור האיפוס לא תקין או שפג תוקפו');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.resetPasswordToken = null;
+  user.resetPasswordExpires = null;
+  await user.save();
+};
 export const refreshUserToken = async (token) => {
   if (!token) {
     throw new AppError('לא נמצא טוקן רענון בעוגייה', 401, 'TOKEN_EXPIRED');
@@ -118,4 +168,6 @@ export const refreshUserToken = async (token) => {
   } catch (error) {
     throw new AppError('טוקן הרענון פג תוקף או אינו תקין', 401, 'TOKEN_EXPIRED');
   }
+ 
+  
 };

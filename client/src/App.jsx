@@ -16,6 +16,9 @@ import WatchPage from './pages/WatchPage';
 import NotificationsPage from './pages/NotificationsPage';
 import HistoryPage from './pages/HistoryPage';
 import FavoritesPage from './pages/FavoritesPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
@@ -185,6 +188,9 @@ function App() {
               <Route path="/watch/:videoId" element={<WatchPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+
 
               {/* נתיבים מוגנים */}
               <Route
