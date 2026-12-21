@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthModal } from './components/auth/AuthModal.jsx';
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 import { RoleGuard } from './components/Guards/RoleGuard';
 import NotificationBell from './components/NotificationBell';
@@ -35,6 +36,7 @@ const Navigation = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
+
     if (trimmed) {
       navigate(`/?search=${encodeURIComponent(trimmed)}`);
     } else {
@@ -45,6 +47,7 @@ const Navigation = () => {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
       <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
+
         {/* צד ימין: לוגו בלבד כקישור לבית */}
         <div className="flex shrink-0 items-center">
           <Logo />
@@ -107,7 +110,7 @@ const Navigation = () => {
                 </Link>
               )}
 
-              {/* פרופיל + תפריט נפתח במעבר עכבר (הערוץ שלי + התנתק) */}
+              {/* פרופיל + תפריט נפתח */}
               <div className="group relative">
                 <Link
                   to="/profile"
@@ -149,6 +152,7 @@ const Navigation = () => {
               >
                 התחברות
               </Link>
+
               <Link
                 to="/register"
                 className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
@@ -172,6 +176,7 @@ function App() {
           className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100"
         >
           <Navigation />
+
           <main className="mx-auto max-w-7xl px-4 py-6">
             <Routes>
               {/* נתיבים ציבוריים */}
@@ -181,7 +186,7 @@ function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
 
-              {/* נתיבים מוגנים (נדרשת התחברות) */}
+              {/* נתיבים מוגנים */}
               <Route
                 path="/notifications"
                 element={
@@ -190,6 +195,7 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/history"
                 element={
@@ -198,6 +204,7 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/favorites"
                 element={
@@ -206,6 +213,7 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/profile"
                 element={
@@ -214,6 +222,7 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/publish"
                 element={
@@ -226,6 +235,9 @@ function App() {
           </main>
         </div>
       </BrowserRouter>
+
+      {/* חלונית אימות גלובלית */}
+      <AuthModal />
     </AuthProvider>
   );
 }
