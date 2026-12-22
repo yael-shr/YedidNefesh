@@ -44,6 +44,8 @@ app.use('/api/v1/videos/:id/forums', videoForumRouter);
 app.use('/api/v1/forums', forumPostsRouter);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+app.use('/api/v1/feed', feedRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
 
 // 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
 app.use(notFound);

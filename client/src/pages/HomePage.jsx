@@ -40,19 +40,19 @@ export default function HomePage() {
     getCategories()
       .then((data) => {
         if (!active) return;
-       const list =
-     [
-    data,
-    data?.categories,
-    data?.items,
-    data?.data,
-    data?.data?.categories,
-    data?.data?.items,
-  ].find(Array.isArray) || [];
-    setCategories(list);
+        const list =
+          [
+            data,
+            data?.categories,
+            data?.items,
+            data?.data,
+            data?.data?.categories,
+            data?.data?.items,
+          ].find(Array.isArray) || [];
+        setCategories(list);
       })
       .catch(() => {
-        // ממשיכים גם אם ראוט הקטגוריות טרם הוגדר
+        // Continue even if the categories route is not configured yet
       });
 
     return () => {
@@ -76,13 +76,13 @@ export default function HomePage() {
 
         if (!active) return;
 
-        const list = Array.isArray(res.items) ? res.items : res.data?.items || [];
+        const list = Array.isArray(res?.items) ? res.items : res?.data?.items || [];
         setItems((prev) => (page === 1 ? list : [...prev, ...list]));
-        setHasMore(Boolean(res.hasMore ?? res.data?.hasMore));
+        setHasMore(Boolean(res?.hasMore ?? res?.data?.hasMore));
       } catch (err) {
         if (active) {
           setError('שגיאה בטעינת הפיד');
-          console.error('שגיאה בטעינת הפיד:', err);
+          console.error('Failed to load feed:', err);
         }
       } finally {
         if (active) {
@@ -98,6 +98,7 @@ export default function HomePage() {
   }, [selectedCategory, page]);
 
   const handleSelectCategory = (categoryId) => {
+    if ((categoryId ?? null) === (selectedCategory ?? null) && page === 1) return;
     setSelectedCategory(categoryId);
     setPage(1);
     setItems([]);
@@ -110,7 +111,7 @@ export default function HomePage() {
         <p className="mt-1 text-xs text-slate-500">סטטוס API: {apiStatus}</p>
       </div>
 
-      {/* סרגל קטגוריות */}
+      {/* Category bar */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
         <button
           type="button"
@@ -144,7 +145,7 @@ export default function HomePage() {
         })}
       </div>
 
-      {/* Skeleton בזמן טעינה */}
+      {/* Loading skeleton */}
       {loading && page === 1 && (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, idx) => (
@@ -160,21 +161,21 @@ export default function HomePage() {
         </div>
       )}
 
-      {/* שגיאה */}
+      {/* Error state */}
       {!loading && error && (
         <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
           {error}
         </div>
       )}
 
-      {/* מצב ריק */}
+      {/* Empty state */}
       {!loading && !error && items.length === 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600">
           אין סרטונים בקטגוריה זו
         </div>
       )}
 
-      {/* גריד סרטונים */}
+      {/* Video grid */}
       {!error && items.length > 0 && (
         <>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -204,14 +205,15 @@ export default function HomePage() {
             })}
           </div>
 
-          {hasMore && !loading && (
+          {hasMore && (
             <div className="mt-8 flex justify-center">
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => setPage((prev) => prev + 1)}
-                className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
               >
-                טען עוד
+                {loading ? 'טוען...' : 'טען עוד'}
               </button>
             </div>
           )}

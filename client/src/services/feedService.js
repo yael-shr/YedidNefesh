@@ -10,7 +10,11 @@ export const getCategories = async () => {
   return response.data;
 };
 
-export const getFeed = async ({ categoryId = null, page = 1, limit = 30 } = {}) => {
+export const getFeed = async ({
+  categoryId = null,
+  page = 1,
+  limit = 30,
+} = {}) => {
   const params = { page, limit };
 
   if (categoryId && categoryId !== 'all') {
