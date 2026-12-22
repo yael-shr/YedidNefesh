@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createVideo,
   getVideoById,
+  listVideos,
   updateVideo,
   deleteVideo,
   recordVideoView,
@@ -11,6 +12,7 @@ import { verifyOwnership } from '../middleware/verifyOwnership.js';
 
 const router = Router();
 
+router.get('/', listVideos);
 router.get('/:id', getVideoById);
 
 // נתיבי ניהול ופרסום סרטונים (משימה #14)

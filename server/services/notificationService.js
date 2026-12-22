@@ -1,6 +1,45 @@
 import mongoose from 'mongoose';
 import Notification from '../models/Social/Notification.js';
+import { getIO } from '../socket.js';
 import { AppError } from '../utils/responseEnvelope.js';
+
+export async function createNotification({
+  recipientId,
+  senderId,
+  type,
+  videoId = null,
+  commentId = null,
+  message,
+}) {
+  if (!recipientId || !senderId || !type || !message) {
+    throw new AppError('חסרים שדות חובה ליצירת התראה', 400, 'INVALID_NOTIFICATION');
+  }
+
+  const created = await Notification.create({
+    recipientId,
+    senderId,
+    type,
+    videoId,
+    commentId,
+    message,
+  });
+
+  const populated = await Notification.findById(created._id)
+    .populate('senderId', 'username displayName avatarUrl')
+    .populate('videoId', 'title')
+    .lean();
+
+  const notification = populated || created.toObject();
+
+  const io = getIO();
+  if (io) {
+    io.to(`user:${String(recipientId)}`).emit('notification:new', {
+      notification,
+    });
+  }
+
+  return notification;
+}
 
 export async function getUserNotifications(userId) {
   const notifications = await Notification.find({ recipientId: userId })

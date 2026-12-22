@@ -30,3 +30,30 @@ export const updateMe = async (req, res, next) => {
     next(error);
   }
 };
+
+export const getMyFavorites = async (req, res, next) => {
+  try {
+    const favorites = await userService.getFavorites(req.user._id);
+    return sendSuccess(res, { favorites }, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addFavorite = async (req, res, next) => {
+  try {
+    const result = await userService.addFavorite(req.user._id, req.params.videoId);
+    return sendSuccess(res, result, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeFavorite = async (req, res, next) => {
+  try {
+    const result = await userService.removeFavorite(req.user._id, req.params.videoId);
+    return sendSuccess(res, result, 200);
+  } catch (error) {
+    next(error);
+  }
+};

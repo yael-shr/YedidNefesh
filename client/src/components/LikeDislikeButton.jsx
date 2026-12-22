@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toggleReaction } from '../services/reactionService';
+import { ensureSocketConnected, socket } from '../socket/socketClient';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function ThumbIcon({ direction = 'up', filled = false }) {
   const isDown = direction === 'down';
@@ -86,6 +88,7 @@ function parseReactionResponse(
 export default function LikeDislikeButton({
   targetType = 'video',
   targetId,
+  videoId = null,
   initialLiked = false,
   initialDisliked = false,
   initialCount = 0,
@@ -93,6 +96,8 @@ export default function LikeDislikeButton({
   canViewDislikes = false,
   onToggle,
 }) {
+  const { isAuthenticated, openAuthModal } = useAuth();
+
   const [liked, setLiked] = useState(Boolean(initialLiked));
   const [disliked, setDisliked] = useState(Boolean(initialDisliked));
   const [likesCount, setLikesCount] = useState(Number(initialCount) || 0);
@@ -113,14 +118,62 @@ export default function LikeDislikeButton({
     setDislikesCount(Number(initialDislikesCount) || 0);
   }, [initialDislikesCount, targetId]);
 
+  useEffect(() => {
+    if (!targetId) return;
+
+    const resolvedRoomVideoId = videoId || (targetType === 'video' ? targetId : null);
+    ensureSocketConnected();
+
+    const joinRoom = () => {
+      if (resolvedRoomVideoId) {
+        socket.emit('join:video', String(resolvedRoomVideoId));
+      }
+    };
+
+    if (socket.connected) {
+      joinRoom();
+    }
+    socket.on('connect', joinRoom);
+
+    const handleReactionUpdated = (payload) => {
+      if (
+        payload?.targetType === targetType &&
+        String(payload?.targetId) === String(targetId) &&
+        typeof payload?.likesCount === 'number'
+      ) {
+        setLikesCount(payload.likesCount);
+      }
+    };
+
+    socket.on('reaction:updated', handleReactionUpdated);
+
+    return () => {
+      socket.off('connect', joinRoom);
+      socket.off('reaction:updated', handleReactionUpdated);
+    };
+  }, [targetType, targetId, videoId]);
+
   const handleReaction = async (type) => {
+    // אם המשתמש לא מחובר - מקפיצים את חלונית ההתחברות מיד
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
+
     if (!targetId || loading) return;
 
     setLoading(true);
     setErrorMsg('');
 
+    const payloadVideoId = videoId || (targetType === 'video' ? targetId : undefined);
+
     try {
-      const data = await toggleReaction({ targetType, targetId, type });
+      const data = await toggleReaction({
+        targetType,
+        targetId,
+        type,
+        ...(payloadVideoId ? { videoId: payloadVideoId } : {}),
+      });
       const { nextLiked, nextDisliked, nextCount, nextDislikesCount } = parseReactionResponse(
         data,
         type,
@@ -143,7 +196,7 @@ export default function LikeDislikeButton({
       });
     } catch (err) {
       if (err.response?.status === 401) {
-        setErrorMsg('יש להתחבר כדי לסמן תגובה');
+        openAuthModal();
       } else {
         setErrorMsg(err.response?.data?.error?.message || 'שגיאה בעדכון התגובה');
       }
@@ -166,7 +219,7 @@ export default function LikeDislikeButton({
           aria-label="לייק"
           className={`inline-flex h-full items-center gap-2 px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             liked
-              ? 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+              ? 'bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white'
               : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'
           }`}
         >

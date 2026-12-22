@@ -1,123 +1,263 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { getHealthStatus, getCategories, getFeed } from '../services/feedService';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import FavoriteButton from '../components/FavoriteButton';
+import {
+  getFavoriteErrorMessage,
+  getFavorites,
+} from '../services/favoriteService';
+import { getActiveCategories, getVideos } from '../services/videoService';
+import { getFeed } from '../services/feedService';
+
+const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage() {
-  const navigate = useNavigate();
-
-  const [apiStatus, setApiStatus] = useState('בודק חיבור לשרת...');
-  const [categories, setCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [items, setItems] = useState([]);
-  const [page, setPage] = useState(1);
+  const [categories, setCategories] = useState([]);
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [favoritesForUserId, setFavoritesForUserId] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [categoryInput, setCategoryInput] = useState('');
+  const [filters, setFilters] = useState({ search: '', categoryId: '' });
+  const [pagination, setPagination] = useState({ page: 1, key: '' });
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  const [favoritesError, setFavoritesError] = useState(null);
+  const [favoriteActionError, setFavoriteActionError] = useState('');
+
+  const currentUserId = isAuthenticated && user?._id ? String(user._id) : '';
+  const queryKey = `${currentUserId}|${filters.search}|${filters.categoryId}`;
+  const activePage = pagination.key === queryKey ? pagination.page : 1;
 
   useEffect(() => {
-    let active = true;
+    let isActive = true;
 
-    getHealthStatus()
-      .then((data) => {
-        if (active) {
-          setApiStatus(data?.data?.message || 'מחובר');
+    const loadCategories = async () => {
+      try {
+        const data = await getActiveCategories();
+        const list = data?.categories || data;
+        if (isActive && Array.isArray(list)) {
+          setCategories(list);
         }
-      })
-      .catch(() => {
-        if (active) {
-          setApiStatus('שגיאה בחיבור לשרת');
+      } catch (err) {
+        if (isActive) {
+          setCategoryError(
+            err?.response?.data?.error?.message || 'לא ניתן לטעון את הקטגוריות'
+          );
         }
-      });
+      }
+    };
 
+    loadCategories();
     return () => {
-      active = false;
+      isActive = false;
     };
   }, []);
 
   useEffect(() => {
-    let active = true;
+    if (authLoading || !isAuthenticated || !user?._id) return undefined;
 
-    getCategories()
-      .then((data) => {
-        if (!active) return;
-        const list =
-          [
-            data,
-            data?.categories,
-            data?.items,
-            data?.data,
-            data?.data?.categories,
-            data?.data?.items,
-          ].find(Array.isArray) || [];
-        setCategories(list);
-      })
-      .catch(() => {
-        // Continue even if the categories route is not configured yet
-      });
+    let isActive = true;
+    const userId = String(user._id);
 
-    return () => {
-      active = false;
+    const loadFavorites = async () => {
+      try {
+        const favorites = await getFavorites();
+        if (isActive) {
+          setFavoriteIds(
+            favorites.map((entry) => String(entry.video?._id)).filter(Boolean)
+          );
+          setFavoritesForUserId(userId);
+          setFavoritesError(null);
+        }
+      } catch (err) {
+        if (isActive) {
+          setFavoritesForUserId(userId);
+          setFavoritesError({
+            userId,
+            message: getFavoriteErrorMessage(
+              err,
+              'לא ניתן לטעון את מצב המועדפים'
+            ),
+          });
+        }
+      }
     };
-  }, []);
+
+    loadFavorites();
+    return () => {
+      isActive = false;
+    };
+  }, [authLoading, isAuthenticated, user?._id]);
 
   useEffect(() => {
-    let active = true;
+    if (authLoading) return undefined;
 
-    async function loadFeed() {
+    let isActive = true;
+
+    const loadContent = async () => {
       try {
         setLoading(true);
-        setError(null);
+        setError('');
+
+        if (filters.search) {
+          const result = await getVideos(filters);
+          if (isActive) {
+            setItems(Array.isArray(result) ? result : []);
+            setHasMore(false);
+          }
+          return;
+        }
 
         const res = await getFeed({
-          categoryId: selectedCategory,
-          page,
-          limit: 30,
+          categoryId: filters.categoryId || null,
+          page: activePage,
+          limit: FEED_PAGE_LIMIT,
         });
 
-        if (!active) return;
+        if (!isActive) return;
 
         const list = Array.isArray(res?.items) ? res.items : res?.data?.items || [];
-        setItems((prev) => (page === 1 ? list : [...prev, ...list]));
+        setItems((prev) => {
+          if (activePage === 1) return list;
+          const existingIds = new Set(
+            prev.map((item) => String((item?.video || item)?._id))
+          );
+          const uniqueNew = list.filter(
+            (item) => !existingIds.has(String((item?.video || item)?._id))
+          );
+          return [...prev, ...uniqueNew];
+        });
         setHasMore(Boolean(res?.hasMore ?? res?.data?.hasMore));
       } catch (err) {
-        if (active) {
-          setError('שגיאה בטעינת הפיד');
-          console.error('Failed to load feed:', err);
+        if (isActive) {
+          setError(
+            err?.response?.data?.error?.message || 'לא ניתן לטעון את הסרטונים'
+          );
         }
       } finally {
-        if (active) {
+        if (isActive) {
           setLoading(false);
         }
       }
-    }
-
-    loadFeed();
-    return () => {
-      active = false;
     };
-  }, [selectedCategory, page]);
 
-  const handleSelectCategory = (categoryId) => {
-    if ((categoryId ?? null) === (selectedCategory ?? null) && page === 1) return;
-    setSelectedCategory(categoryId);
-    setPage(1);
-    setItems([]);
+    loadContent();
+    return () => {
+      isActive = false;
+    };
+  }, [authLoading, currentUserId, filters, activePage]);
+
+  const handleSearch = (event) => {
+    event.preventDefault();
+    setFilters({
+      search: searchInput.trim(),
+      categoryId: categoryInput,
+    });
   };
 
+  const handleSelectCategory = (categoryId) => {
+    const nextCategoryId = categoryId ? String(categoryId) : '';
+    setCategoryInput(nextCategoryId);
+    setFilters((prev) => ({
+      ...prev,
+      categoryId: nextCategoryId,
+    }));
+  };
+
+  const clearFilters = () => {
+    setSearchInput('');
+    setCategoryInput('');
+    setFilters({ search: '', categoryId: '' });
+  };
+
+  const handleFavoriteToggle = (videoId, isFavorite) => {
+    setFavoriteIds((current) =>
+      isFavorite
+        ? [...new Set([...current, String(videoId)])]
+        : current.filter((id) => id !== String(videoId))
+    );
+  };
+
+  const handleLoadMore = () => {
+    setPagination({ page: activePage + 1, key: queryKey });
+  };
+
+  const hasFilters = Boolean(filters.search || filters.categoryId);
+  const favoritesMessage =
+    favoriteActionError ||
+    (favoritesError?.userId === String(user?._id)
+      ? favoritesError.message
+      : '');
+
   return (
-    <div dir="rtl" className="min-h-screen p-8 text-right">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-800">YedidNefesh</h1>
-        <p className="mt-1 text-xs text-slate-500">סטטוס API: {apiStatus}</p>
-      </div>
+    <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
+      <header className="mb-6">
+        <h1 className="text-2xl font-bold text-slate-900">סרטונים</h1>
+        <p className="mt-1 text-slate-600">
+          פיד מותאם אישית, חיפוש וסינון שיעורים והרצאות
+        </p>
+      </header>
+
+      <form
+        onSubmit={handleSearch}
+        className="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto_auto]"
+      >
+        <label className="sr-only" htmlFor="video-search">
+          חיפוש סרטונים
+        </label>
+        <input
+          id="video-search"
+          type="search"
+          maxLength={100}
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="חיפוש לפי כותרת, תיאור או תגיות"
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+        />
+        <label className="sr-only" htmlFor="video-category">
+          סינון לפי קטגוריה
+        </label>
+        <select
+          id="video-category"
+          value={categoryInput}
+          onChange={(event) => setCategoryInput(event.target.value)}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+        >
+          <option value="">כל הקטגוריות</option>
+          {categories.map((category) => (
+            <option key={category._id} value={category._id}>
+              {category.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="submit"
+          className="rounded-lg bg-sky-700 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-800"
+        >
+          חיפוש
+        </button>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            ניקוי סינון
+          </button>
+        )}
+      </form>
 
       {/* Category bar */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
         <button
           type="button"
-          onClick={() => handleSelectCategory(null)}
+          onClick={() => handleSelectCategory('')}
           className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-            !selectedCategory
+            !filters.categoryId
               ? 'bg-slate-900 text-white'
               : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
           }`}
@@ -125,9 +265,9 @@ export default function HomePage() {
           הכל
         </button>
 
-        {categories.map((cat) => {
-          const id = String(cat._id || cat.id);
-          const isActive = String(selectedCategory) === id;
+        {categories.map((category) => {
+          const id = String(category._id || category.id);
+          const isActive = String(filters.categoryId) === id;
           return (
             <button
               key={id}
@@ -139,16 +279,26 @@ export default function HomePage() {
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
               }`}
             >
-              {cat.name}
+              {category.name}
             </button>
           );
         })}
       </div>
 
-      {/* Loading skeleton */}
-      {loading && page === 1 && (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, idx) => (
+      {categoryError && (
+        <p role="alert" className="mb-4 text-sm text-red-600">
+          {categoryError}
+        </p>
+      )}
+      {favoritesMessage && (
+        <p role="alert" className="mb-4 text-sm text-red-600">
+          {favoritesMessage}
+        </p>
+      )}
+
+      {loading && activePage === 1 ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
               className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white p-2"
@@ -159,58 +309,96 @@ export default function HomePage() {
             </div>
           ))}
         </div>
-      )}
-
-      {/* Error state */}
-      {!loading && error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-center text-red-700">
+      ) : error && activePage === 1 ? (
+        <p role="alert" className="py-12 text-center text-red-600">
           {error}
-        </div>
-      )}
-
-      {/* Empty state */}
-      {!loading && !error && items.length === 0 && (
+        </p>
+      ) : items.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600">
-          אין סרטונים בקטגוריה זו
+          <p>
+            {hasFilters
+              ? 'לא נמצאו סרטונים התואמים לחיפוש או לקטגוריה שנבחרו.'
+              : 'עדיין לא פורסמו סרטונים.'}
+          </p>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-4 font-semibold text-sky-700 hover:text-sky-900"
+            >
+              הצגת כל הסרטונים
+            </button>
+          )}
         </div>
-      )}
-
-      {/* Video grid */}
-      {!error && items.length > 0 && (
+      ) : (
         <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((entry, idx) => {
-              const video = entry.video || entry;
+              const video = entry?.video || entry;
+              const channelName = video.channel || video.channelId?.name || 'ערוץ';
+              const categoryName = video.category || video.categoryId?.name || '';
+
               return (
-                <div
+                <article
                   key={video._id || idx}
-                  onClick={() => navigate(`/watch/${video._id}`)}
-                  className="cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:shadow-md"
+                  className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
                 >
-                  <img
-                    src={video.thumbnailUrl}
-                    alt={video.title}
-                    className="aspect-video w-full object-cover"
+                  <Link to={`/watch/${video._id}`} className="block">
+                    <img
+                      src={video.thumbnailUrl}
+                      alt=""
+                      className="aspect-video w-full bg-slate-100 object-cover"
+                    />
+                    <div className="p-4">
+                      <h2 className="line-clamp-2 font-semibold text-slate-900">
+                        {video.title}
+                      </h2>
+                      <p className="mt-2 text-sm text-slate-600">{channelName}</p>
+                      {categoryName && (
+                        <p className="mt-1 text-xs text-slate-500">{categoryName}</p>
+                      )}
+                      {typeof video.viewsCount === 'number' && (
+                        <p className="mt-2 text-xs text-slate-500">
+                          {video.viewsCount.toLocaleString('he-IL')} צפיות
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                  <FavoriteButton
+                    videoId={video._id}
+                    isFavorite={
+                      isAuthenticated &&
+                      favoritesForUserId === String(user?._id) &&
+                      favoriteIds.includes(String(video._id))
+                    }
+                    disabled={
+                      authLoading ||
+                      (isAuthenticated &&
+                        favoritesForUserId !== String(user?._id))
+                    }
+                    className="absolute left-2 top-2"
+                    onToggle={(nextIsFavorite) =>
+                      handleFavoriteToggle(video._id, nextIsFavorite)
+                    }
+                    onError={setFavoriteActionError}
                   />
-                  <div className="p-3">
-                    <h3 className="line-clamp-2 text-sm font-semibold text-slate-900">
-                      {video.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {video.channel || 'ערוץ'} • {video.viewsCount ?? 0} צפיות
-                    </p>
-                  </div>
-                </div>
+                </article>
               );
             })}
           </div>
+
+          {error && activePage > 1 && (
+            <p role="alert" className="mt-6 text-center text-sm text-red-600">
+              {error}
+            </p>
+          )}
 
           {hasMore && (
             <div className="mt-8 flex justify-center">
               <button
                 type="button"
                 disabled={loading}
-                onClick={() => setPage((prev) => prev + 1)}
+                onClick={handleLoadMore}
                 className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
               >
                 {loading ? 'טוען...' : 'טען עוד'}
@@ -219,6 +407,6 @@ export default function HomePage() {
           )}
         </>
       )}
-    </div>
+    </main>
   );
 }

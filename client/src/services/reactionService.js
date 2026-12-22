@@ -1,16 +1,31 @@
 import api from './api';
 
-export async function toggleReaction({ targetType, targetId, type = 'like' }) {
-  const response = await api.post('/reactions', {
+export async function toggleReaction({ targetType, targetId, type = 'like', videoId }) {
+  const payload = {
     targetType,
     targetId,
     type,
-  });
+    ...(videoId ? { videoId } : {}),
+  };
+
+  const response = await api.post('/reactions', payload);
   return response.data.data;
 }
 
-export const toggleLike = ({ targetType, targetId }) =>
-  toggleReaction({ targetType, targetId, type: 'like' });
+export async function getReactionState({ targetType = 'video', targetId, videoId }) {
+  const response = await api.get('/reactions', {
+    params: {
+      targetType,
+      targetId,
+      ...(videoId ? { videoId } : {}),
+    },
+  });
 
-export const toggleDislike = ({ targetType, targetId }) =>
-  toggleReaction({ targetType, targetId, type: 'dislike' });
+  return response.data?.data ?? response.data ?? null;
+}
+
+export const toggleLike = ({ targetType, targetId, videoId }) =>
+  toggleReaction({ targetType, targetId, type: 'like', videoId });
+
+export const toggleDislike = ({ targetType, targetId, videoId }) =>
+  toggleReaction({ targetType, targetId, type: 'dislike', videoId });

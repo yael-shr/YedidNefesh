@@ -59,16 +59,6 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
         <p className="max-w-md text-sm text-slate-600 dark:text-slate-400">
           בעל הסרטון הגביל הטמעה באתרים חיצוניים, או שמזהה הווידאו אינו זמין כרגע.
         </p>
-        {youtubeVideoId && (
-          <a
-            href={`https://www.youtube.com/watch?v=${youtubeVideoId}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-2 rounded-full bg-red-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
-          >
-            צפייה ישירה ב-YouTube
-          </a>
-        )}
       </div>
     );
   }
@@ -77,9 +67,10 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
     <div className="aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-sm dark:border-slate-800">
       <iframe
         className="h-full w-full"
-        src={`https://www.youtube.com/embed/${youtubeVideoId}?rel=0`}
+        src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?rel=0&iv_load_policy=3`}
         title={title || 'נגן סרטון'}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        sandbox="allow-scripts allow-same-origin allow-presentation"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
       />
     </div>

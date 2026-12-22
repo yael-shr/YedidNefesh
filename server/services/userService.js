@@ -1,7 +1,82 @@
+import mongoose from 'mongoose';
 import User from '../models/Core/User.js';
 import Channel from '../models/Core/Channel.js';
+import Video from '../models/Content/Video.js';
+import Favorite from '../models/Social/Favorite.js';
 import { AppError } from '../utils/responseEnvelope.js';
-import Category from '../models/Core/Category.js'; 
+import Category from '../models/Core/Category.js';
+
+const validateVideoId = (videoId) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
+  }
+  return videoId;
+};
+
+const getAvailableVideoId = async (videoId) => {
+  validateVideoId(videoId);
+  const video = await Video.findOne({
+    _id: videoId,
+    deletedAt: null,
+    status: 'published',
+  })
+    .select('_id')
+    .lean();
+
+  if (!video) {
+    throw new AppError('הסרטון לא נמצא או אינו זמין', 404, 'NOT_FOUND');
+  }
+
+  return video._id;
+};
+
+export const getFavorites = async (userId) => {
+  const favorites = await Favorite.find({ userId })
+    .sort({ createdAt: -1 })
+    .populate({
+      path: 'videoId',
+      match: { deletedAt: null, status: 'published' },
+      populate: [
+        { path: 'channelId', select: 'name avatarUrl' },
+        { path: 'categoryId', select: 'name slug' },
+      ],
+    })
+    .lean();
+
+  return favorites
+    .filter((favorite) => Boolean(favorite.videoId))
+    .map((favorite) => ({
+      _id: favorite._id,
+      savedAt: favorite.createdAt,
+      video: favorite.videoId,
+    }));
+};
+
+export const addFavorite = async (userId, videoId) => {
+  const availableVideoId = await getAvailableVideoId(videoId);
+
+  try {
+    await Favorite.create({ userId, videoId: availableVideoId });
+  } catch (err) {
+    if (err?.code !== 11000) {
+      throw err;
+    }
+  }
+
+  return { isFavorite: true };
+};
+
+export const removeFavorite = async (userId, videoId) => {
+  const validVideoId = validateVideoId(videoId);
+  const videoExists = await Video.exists({ _id: validVideoId });
+  if (!videoExists) {
+    throw new AppError('הסרטון לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  await Favorite.deleteOne({ userId, videoId: validVideoId });
+  return { isFavorite: false };
+};
+
 export const getUserProfile = async (userId) => {
   const user = await User.findById(userId)
     .populate('preferredCategories', 'name slug iconName');

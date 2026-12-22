@@ -18,6 +18,40 @@ const buildViewerKey = ({ user, ip, userAgent }) => {
   return `anon:${hash}`;
 };
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const listVideos = async ({ search, categoryId } = {}) => {
+  const filter = { status: 'published', deletedAt: null };
+
+  if (search !== undefined && typeof search !== 'string') {
+    throw new AppError('טקסט החיפוש אינו תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const searchText = search?.trim() || '';
+  if (searchText.length > 100) {
+    throw new AppError('טקסט החיפוש ארוך מדי', 400, 'VALIDATION_ERROR');
+  }
+  if (searchText) {
+    const searchRegex = new RegExp(escapeRegex(searchText), 'i');
+    filter.$or = ['title', 'description', 'tags'].map((field) => ({
+      [field]: searchRegex,
+    }));
+  }
+
+  if (categoryId) {
+    if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+      throw new AppError('מזהה קטגוריה לא תקין', 400, 'VALIDATION_ERROR');
+    }
+    filter.categoryId = categoryId;
+  }
+
+  return Video.find(filter)
+    .sort({ createdAt: -1 })
+    .populate({ path: 'channelId', select: 'name avatarUrl' })
+    .populate({ path: 'categoryId', select: 'name slug' })
+    .lean();
+};
+
 export const recordVideoView = async (
   videoId,
   { user, ip, userAgent, stoppedAtSec } = {}
