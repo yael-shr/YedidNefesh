@@ -5,6 +5,7 @@ import Reaction from '../models/Social/Reaction.js';
 import Subscription from '../models/Social/Subscription.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
+import AuditLog from '../models/Advertising/AuditLog.js';
 
 export const createChannel = async (ownerId, { name, description, avatarUrl, bannerUrl }) => {
   if (!name || name.trim().length < 3) {
@@ -171,4 +172,34 @@ export const updateChannel = async (channelId, updateData) => {
     }
     throw err;
   }
+};
+
+export const toggleChannelBlock = async (channelId, { isBlocked, blockedReason }, adminId) => {
+  if (!mongoose.Types.ObjectId.isValid(channelId)) {
+    throw new AppError('מזהה ערוץ לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const channel = await Channel.findOne({ _id: channelId, deletedAt: null });
+  if (!channel) {
+    throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  await AuditLog.create({
+  actorId: adminId,
+  action: isBlocked ? 'CHANNEL_BLOCKED' : 'CHANNEL_UNBLOCKED',
+  targetType: 'Channel',
+  targetId: channel._id,
+  details: {
+    isBlocked,
+    reason: channel.blockedReason || null,
+  },
+});
+
+  channel.isBlocked = Boolean(isBlocked);
+  channel.blockedReason = channel.isBlocked
+    ? blockedReason?.trim() || 'הפרת כללי הקהילה'
+    : null;
+
+  await channel.save();
+  return channel;
 };

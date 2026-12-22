@@ -28,3 +28,16 @@ export const updateChannel = async (req, res, next) => {
     next(err);
   }
 };
+
+export const blockChannelHandler = async (req, res, next) => {
+  try {
+    const channel = await channelService.toggleChannelBlock(
+      req.params.id,
+      req.body,
+      req.user._id // 👈 הוספת מזהה האדמין
+    );
+    return sendSuccess(res, { channel }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
