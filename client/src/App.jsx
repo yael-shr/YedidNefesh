@@ -18,28 +18,31 @@ import HistoryPage from './pages/HistoryPage';
 import FavoritesPage from './pages/FavoritesPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
-
+import AdminDashboard from './pages/AdminDashboard';
 
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProfilePage } from './pages/ProfilePage';
 
-// סרגל ניווט עליון דינמי בסגנון רשת חברתית
+// סרגל ניווט עליון דינמי
 const Navigation = () => {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated, isAdmin: contextIsAdmin } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
 
-  const canPublish =
-    (user?.hasChannel && user?.channelId) ||
+  // בדיקת הרשאת Admin מקיפה בשרת/לקוח
+  const isAdmin =
+    contextIsAdmin ||
     user?.role === 'admin' ||
-    user?.roles?.includes('admin');
+    (Array.isArray(user?.roles) && user.roles.includes('admin'));
+
+  const canPublish =
+    (user?.hasChannel && user?.channelId) || isAdmin;
 
   const handleSearch = (e) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
-
     if (trimmed) {
       navigate(`/?search=${encodeURIComponent(trimmed)}`);
     } else {
@@ -51,12 +54,12 @@ const Navigation = () => {
     <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
       <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
 
-        {/* צד ימין: לוגו בלבד כקישור לבית */}
+        {/* צד ימין: לוגו */}
         <div className="flex shrink-0 items-center">
           <Logo />
         </div>
 
-        {/* אמצע: שורת חיפוש מעוגלת */}
+        {/* אמצע: שורת חיפוש */}
         <form onSubmit={handleSearch} className="hidden max-w-md flex-1 md:flex">
           <div className="flex w-full items-center overflow-hidden rounded-full border border-slate-300 bg-slate-50 transition focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-slate-400 dark:focus-within:ring-slate-400/15">
             <input
@@ -72,22 +75,29 @@ const Navigation = () => {
               className="flex h-9 items-center justify-center border-r border-slate-200 bg-slate-100 px-4 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-700/60 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"
-                />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
               </svg>
             </button>
           </div>
         </form>
 
-        {/* צד שמאל: פעולות, התראות, מצב כהה/בהיר ומשתמש */}
+        {/* צד שמאל: כפתורי פעולה למשתמש */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle />
 
           {isAuthenticated ? (
             <>
+              {/* 💡 כפתור בולט למנהל מערכת בלבד למעלה! */}
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-900 shadow-sm transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/80 dark:text-amber-200 dark:hover:bg-amber-900"
+                >
+                  <span>🛡️</span>
+                  <span>דשבורד מנהל</span>
+                </Link>
+              )}
+
               <NotificationBell />
 
               <Link
@@ -113,7 +123,7 @@ const Navigation = () => {
                 </Link>
               )}
 
-              {/* פרופיל + תפריט נפתח */}
+              {/* פרופיל משתמש */}
               <div className="group relative">
                 <Link
                   to="/profile"
@@ -191,58 +201,21 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
-
               {/* נתיבים מוגנים */}
-              <Route
-                path="/notifications"
-                element={
-                  <ProtectedRoute>
-                    <NotificationsPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+              <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
+              <Route path="/favorites" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
+              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
-              <Route
-                path="/history"
-                element={
-                  <ProtectedRoute>
-                    <HistoryPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/publish" element={<RoleGuard allowCreatorOrAdmin><PublishVideoPage /></RoleGuard>} />
 
-              <Route
-                path="/favorites"
-                element={
-                  <ProtectedRoute>
-                    <FavoritesPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/profile"
-                element={
-                  <ProtectedRoute>
-                    <ProfilePage />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/publish"
-                element={
-                  <RoleGuard allowCreatorOrAdmin>
-                    <PublishVideoPage />
-                  </RoleGuard>
-                }
-              />
+              {/* 💡 נתיב מוגן של מנהל המערכת */}
+              <Route path="/admin" element={<RoleGuard requireAdmin><AdminDashboard /></RoleGuard>} />
             </Routes>
           </main>
         </div>
       </BrowserRouter>
 
-      {/* חלונית אימות גלובלית */}
       <AuthModal />
     </AuthProvider>
   );
