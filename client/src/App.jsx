@@ -26,7 +26,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ProfilePage } from './pages/ProfilePage';
 
 // סרגל ניווט עליון דינמי
-const Navigation = () => {
+const Navigation = ({ categoryBar }) => {
   const { user, logout, isAuthenticated, isAdmin: contextIsAdmin } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
@@ -51,7 +51,7 @@ const Navigation = () => {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
+    <header className="sticky top-0 z-40 w-full bg-white transition-colors duration-200 dark:bg-slate-950">
       <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
 
         {/* צד ימין: לוגו */}
@@ -176,11 +176,18 @@ const Navigation = () => {
           )}
         </div>
       </div>
+      {categoryBar && (
+        <div className="bg-white dark:bg-slate-950">
+          {categoryBar}
+        </div>
+      )}
     </header>
   );
 };
 
 function App() {
+  const [categoryBar, setCategoryBar] = useState(null);
+
   return (
     <AuthProvider>
       <BrowserRouter>
@@ -188,12 +195,15 @@ function App() {
           dir="rtl"
           className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100"
         >
-          <Navigation />
+          <Navigation categoryBar={categoryBar} />
 
           <main className="mx-auto max-w-7xl px-4 py-6">
             <Routes>
               {/* נתיבים ציבוריים */}
-              <Route path="/" element={<HomePage />} />
+              <Route
+                path="/"
+                element={<HomePage onCategoryBarChange={setCategoryBar} />}
+              />
               <Route path="/channel/:id" element={<ChannelPage />} />
               <Route path="/watch/:videoId" element={<WatchPage />} />
               <Route path="/login" element={<LoginPage />} />

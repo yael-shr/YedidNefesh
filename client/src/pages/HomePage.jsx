@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import VideoCard from '../components/VideoCard';
@@ -16,7 +16,7 @@ import {
 
 const FEED_PAGE_LIMIT = 30;
 
-export default function HomePage() {
+export default function HomePage({ onCategoryBarChange }) {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
 
@@ -129,7 +129,8 @@ export default function HomePage() {
           limit: FEED_PAGE_LIMIT,
         });
         if (!isActive) return;
-        const list = Array.isArray(res?.items) ? res.items : res?.data?.items || [];
+        const list =
+          Array.isArray(res?.items) ? res.items : res?.data?.items || [];
         setItems((prev) => {
           if (activePage === 1) return list;
           const existingIds = new Set(
@@ -159,10 +160,10 @@ export default function HomePage() {
     };
   }, [authLoading, currentUserId, searchQuery, categoryId, activePage]);
 
-  const handleSelectCategory = (selectedCatId) => {
+  const handleSelectCategory = useCallback((selectedCatId) => {
     const nextCategoryId = selectedCatId ? String(selectedCatId) : '';
     setCategoryId(nextCategoryId);
-  };
+  }, []);
 
   const handleFavoriteToggle = (videoId, isFavorite) => {
     setFavoriteIds((current) =>
@@ -185,29 +186,42 @@ export default function HomePage() {
     setIsCategoryModalOpen(true);
   };
 
-  const handleOpenEditCategoryModal = (category, event) => {
+  const handleOpenEditCategoryModal = useCallback((category, event) => {
     event.stopPropagation();
     setEditingCategory(category);
     setCategoryNameInput(category.name);
     setCategoryDescInput(category.description || '');
     setCategoryModalError('');
     setIsCategoryModalOpen(true);
-  };
+  }, []);
 
-  const handleDeleteCategory = async (catId, categoryName, event) => {
-    event.stopPropagation();
-    if (!window.confirm(`האם את בטוחה שברצונך למחוק את הקטגוריה "${categoryName}"?`)) return;
-
-    try {
-      await deleteCategoryApi(catId);
-      setCategories((prev) => prev.filter((c) => String(c._id) !== String(catId)));
-      if (categoryId === String(catId)) {
-        handleSelectCategory('');
+  const handleDeleteCategory = useCallback(
+    async (catId, categoryName, event) => {
+      event.stopPropagation();
+      if (
+        !window.confirm(
+          `האם את בטוחה שברצונך למחוק את הקטגוריה "${categoryName}"?`
+        )
+      ) {
+        return;
       }
-    } catch (err) {
-      alert(err?.response?.data?.error?.message || 'שגיאה במחיקת הקטגוריה');
-    }
-  };
+
+      try {
+        await deleteCategoryApi(catId);
+        setCategories((prev) =>
+          prev.filter((c) => String(c._id) !== String(catId))
+        );
+        if (categoryId === String(catId)) {
+          handleSelectCategory('');
+        }
+      } catch (err) {
+        alert(
+          err?.response?.data?.error?.message || 'שגיאה במחיקת הקטגוריה'
+        );
+      }
+    },
+    [categoryId, handleSelectCategory]
+  );
 
   const handleSaveCategory = async (e) => {
     e.preventDefault();
@@ -246,41 +260,16 @@ export default function HomePage() {
     }
   };
 
-  const hasFilters = Boolean(searchQuery || categoryId);
-  const favoritesMessage =
-    favoriteActionError ||
-    (favoritesError?.userId === String(user?._id)
-      ? favoritesError.message
-      : '');
-
-  return (
-    <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
-      <header className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">סרטונים</h1>
-          <p className="mt-1 text-slate-600">
-            פיד מותאם אישית, חיפוש וסינון שיעורים והרצאות
-          </p>
-        </div>
-
-        {/* 💡 כפתור "+ הוסף קטגוריה" – מוצג למנהל בלבד */}
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={handleOpenAddCategoryModal}
-            className="self-start sm:self-auto rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-700 transition"
-          >
-            + הוסף קטגוריה
-          </button>
-        )}
-      </header>
-
-      {/* 💡 פס הקטגוריות (Category Bar) עם כפתורי עריכה ומחיקה למנהל */}
-      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
+  const categoryBar = useMemo(
+    () => (
+      <div
+        dir="rtl"
+        className="flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
         <button
           type="button"
           onClick={() => handleSelectCategory('')}
-          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition ${
             !categoryId
               ? 'bg-slate-900 text-white'
               : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
@@ -305,7 +294,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => handleSelectCategory(id)}
-                className="outline-none"
+                className="whitespace-nowrap outline-none"
               >
                 {category.name}
               </button>
@@ -317,7 +306,7 @@ export default function HomePage() {
                     type="button"
                     onClick={(e) => handleOpenEditCategoryModal(category, e)}
                     title="ערוך קטגוריה"
-                    className="text-xs hover:text-amber-400 transition"
+                    className="text-xs transition hover:text-amber-400"
                   >
                     ✏️
                   </button>
@@ -325,7 +314,7 @@ export default function HomePage() {
                     type="button"
                     onClick={(e) => handleDeleteCategory(id, category.name, e)}
                     title="מחק קטגוריה"
-                    className="text-xs hover:text-red-400 transition"
+                    className="text-xs transition hover:text-red-400"
                   >
                     🗑️
                   </button>
@@ -334,8 +323,48 @@ export default function HomePage() {
             </div>
           );
         })}
-      </div>
 
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleOpenAddCategoryModal}
+            className="shrink-0 whitespace-nowrap rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
+          >
+            + הוסף קטגוריה
+          </button>
+        )}
+      </div>
+    ),
+    [
+      categories,
+      categoryId,
+      isAdmin,
+      handleSelectCategory,
+      handleOpenEditCategoryModal,
+      handleDeleteCategory,
+    ]
+  );
+
+  useEffect(() => {
+    onCategoryBarChange?.(categoryBar);
+  }, [categoryBar, onCategoryBarChange]);
+
+  useEffect(
+    () => () => {
+      onCategoryBarChange?.(null);
+    },
+    [onCategoryBarChange]
+  );
+
+  const hasFilters = Boolean(searchQuery || categoryId);
+  const favoritesMessage =
+    favoriteActionError ||
+    (favoritesError?.userId === String(user?._id)
+      ? favoritesError.message
+      : '');
+
+  return (
+    <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
       {categoryError && (
         <p role="alert" className="mb-4 text-sm text-red-600">
           {categoryError}
@@ -429,7 +458,7 @@ export default function HomePage() {
       {/* 💡 מודאל להוספה / עריכה של קטגוריה (Admin) */}
       {isCategoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dir-rtl">
+          <div className="dir-rtl w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
             <h3 className="text-xl font-bold text-slate-900">
               {editingCategory ? '✏️ עריכת קטגוריה' : '➕ הוספת קטגוריה חדשה'}
             </h3>
@@ -442,7 +471,7 @@ export default function HomePage() {
 
             <form onSubmit={handleSaveCategory} className="mt-4 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   שם הקטגוריה *
                 </label>
                 <input
@@ -456,7 +485,7 @@ export default function HomePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
+                <label className="mb-1 block text-xs font-bold text-slate-700">
                   תיאור (אופציונלי)
                 </label>
                 <textarea
@@ -479,9 +508,13 @@ export default function HomePage() {
                 <button
                   type="submit"
                   disabled={submittingCategory}
-                  className="rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50 transition"
+                  className="rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
                 >
-                  {submittingCategory ? 'שומר...' : editingCategory ? 'עדכן' : 'צור קטגוריה'}
+                  {submittingCategory
+                    ? 'שומר...'
+                    : editingCategory
+                      ? 'עדכן'
+                      : 'צור קטגוריה'}
                 </button>
               </div>
             </form>
