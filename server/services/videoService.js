@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { createHash } from 'node:crypto';
 import Video from '../models/Content/Video.js';
 import VideoView from '../models/Content/VideoView.js';
+import VideoDailyStat from '../models/Content/VideoDailyStat.js';
 import WatchHistory from '../models/Social/WatchHistory.js';
 import Channel from '../models/Core/Channel.js';
 import User from '../models/Core/User.js';
@@ -61,7 +62,7 @@ export const recordVideoView = async (
   }
 
   const video = await Video.findOne({ _id: videoId, deletedAt: null }).select(
-    '_id viewsCount'
+    '_id viewsCount channelId'
   );
   if (!video) {
     throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
@@ -90,6 +91,16 @@ export const recordVideoView = async (
     if (updatedVideo) {
       viewsCount = updatedVideo.viewsCount;
     }
+
+    const dayKey = new Date().toISOString().slice(0, 10);
+    await VideoDailyStat.findOneAndUpdate(
+      { date: dayKey, videoId: video._id },
+      {
+        $inc: { views: 1 },
+        $setOnInsert: { channelId: video.channelId ?? null },
+      },
+      { upsert: true }
+    );
   }
 
   if (user?._id) {
