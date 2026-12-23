@@ -17,3 +17,70 @@ export const updateUserStatusHandler = async (req, res, next) => {
     next(err);
   }
 };
+
+export const listUsersHandler = async (req, res, next) => {
+  try {
+    const result = await adminService.listUsersForAdmin({
+      email: req.query.email,
+      search: req.query.search,
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+
+    return sendSuccess(res, result, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const listCampaignsHandler = async (req, res, next) => {
+  try {
+    const campaigns = await adminService.listCampaignsForAdmin({
+      status: req.query.status,
+    });
+    return sendSuccess(res, { campaigns }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const reviewCampaignHandler = async (req, res, next) => {
+  try {
+    const campaign = await adminService.reviewCampaign(
+      req.params.id,
+      req.user._id,
+      {
+        status: req.body.status,
+        rejectionReason: req.body.rejectionReason,
+        reason: req.body.reason,
+      }
+    );
+    return sendSuccess(res, { campaign }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const listReportsHandler = async (req, res, next) => {
+  try {
+    const reports = await adminService.listReportsForAdmin({
+      status: req.query.status,
+    });
+    return sendSuccess(res, { reports }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const resolveReportHandler = async (req, res, next) => {
+  try {
+    const report = await adminService.resolveReport(
+      req.params.id,
+      req.user._id,
+      { action: req.body.action }
+    );
+    return sendSuccess(res, { report }, 200);
+  } catch (err) {
+    next(err);
+  }
+};

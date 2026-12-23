@@ -3,6 +3,8 @@ import User from '../models/Core/User.js';
 import Channel from '../models/Core/Channel.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import AuditLog from '../models/Advertising/AuditLog.js';
+import Campaign from '../models/Advertising/Campaign.js';
+import Report from '../models/Advertising/Report.js';
 
 // כללי אכיפה מרכזיים
 export const MODERATION_RULES = {
@@ -77,4 +79,139 @@ export const updateUserBlockStatus = async (
 });
 
   return user;
+};
+
+export const listUsersForAdmin = async ({ email = '', search = '', page = 1, limit = 20 } = {}) => {
+  const filter = { deletedAt: null };
+
+  if (email?.trim()) {
+    filter.email = { $regex: email.trim(), $options: 'i' };
+  } else if (search?.trim()) {
+    const regex = { $regex: search.trim(), $options: 'i' };
+    filter.$or = [{ email: regex }, { username: regex }, { displayName: regex }];
+  }
+
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 20, 1), 100);
+  const skip = (pageNum - 1) * limitNum;
+
+  const [users, total] = await Promise.all([
+    User.find(filter)
+      .select('-passwordHash')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limitNum)
+      .lean(),
+    User.countDocuments(filter),
+  ]);
+
+  return {
+    users,
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+    },
+  };
+};
+
+// שליפת קמפיינים (ברירת מחדל: pending)
+export const listCampaignsForAdmin = async ({ status = 'pending' } = {}) => {
+  const filter = {};
+  if (status && status !== 'all') {
+    filter.status = status;
+  }
+
+  const campaigns = await Campaign.find(filter)
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return campaigns;
+};
+
+// אישור או דחיית קמפיין + תיעוד ב-AuditLog
+export const reviewCampaign = async (campaignId, adminId, { status, rejectionReason = '', reason = '' }) => {
+  if (!mongoose.Types.ObjectId.isValid(campaignId)) {
+    throw new AppError('מזהה קמפיין אינו תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  if (!['approved', 'rejected'].includes(status)) {
+    throw new AppError('סטטוס חייב להיות approved או rejected', 400, 'VALIDATION_ERROR');
+  }
+
+  const finalReason = (rejectionReason || reason || '').trim();
+
+  const updateFields = {
+    status,
+    ...(status === 'rejected' && finalReason ? { rejectionReason: finalReason } : {}),
+  };
+
+  const campaign = await Campaign.findByIdAndUpdate(
+    campaignId,
+    { $set: updateFields },
+    { new: true }
+  );
+
+  if (!campaign) {
+    throw new AppError('הקמפיין המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  await AuditLog.create({
+    actorId: adminId,
+    action: status === 'approved' ? 'CAMPAIGN_APPROVED' : 'CAMPAIGN_REJECTED',
+    targetType: 'Campaign',
+    targetId: campaign._id,
+    details: {
+      status,
+      reason: status === 'rejected' ? finalReason || null : null,
+    },
+  });
+
+  return campaign;
+};
+
+// שליפת דיווחים (ברירת מחדל: pending)
+export const listReportsForAdmin = async ({ status = 'pending' } = {}) => {
+  const filter = {};
+  if (status && status !== 'all') {
+    filter.status = status;
+  }
+
+  const reports = await Report.find(filter)
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return reports;
+};
+
+// טיפול בדיווח (נקיטת פעולה או דחייה) + תיעוד ב-AuditLog
+export const resolveReport = async (reportId, adminId, { action }) => {
+  if (!mongoose.Types.ObjectId.isValid(reportId)) {
+    throw new AppError('מזהה דיווח אינו תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  if (!['actioned', 'dismissed'].includes(action)) {
+    throw new AppError('פעולה חייבת להיות actioned או dismissed', 400, 'VALIDATION_ERROR');
+  }
+
+  const report = await Report.findByIdAndUpdate(
+    reportId,
+    { $set: { status: action } },
+    { new: true }
+  );
+
+  if (!report) {
+    throw new AppError('הדיווח המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  await AuditLog.create({
+    actorId: adminId,
+    action: action === 'actioned' ? 'REPORT_ACTIONED' : 'REPORT_DISMISSED',
+    targetType: 'Report',
+    targetId: report._id,
+    details: { status: action },
+  });
+
+  return report;
 };

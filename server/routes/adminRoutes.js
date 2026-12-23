@@ -1,5 +1,13 @@
 import { Router } from 'express';
-import { updateUserStatusHandler } from '../controllers/adminController.js';
+import {
+  listUsersHandler,
+  updateUserStatusHandler,
+  listCampaignsHandler,
+  reviewCampaignHandler,
+  listReportsHandler,
+  resolveReportHandler,
+} from '../controllers/adminController.js';
+
 import { protect, requireAdmin } from '../middleware/authMiddleware.js';
 
 const router = Router();
@@ -8,6 +16,14 @@ const router = Router();
 router.use(protect, requireAdmin);
 
 // חסימה / שחרור של משתמש
+
+router.get('/users', listUsersHandler);
 router.put('/users/:id/status', updateUserStatusHandler);
+
+router.get('/campaigns', listCampaignsHandler);
+router.put('/campaigns/:id/review', reviewCampaignHandler);
+
+router.get('/reports', listReportsHandler);
+router.put('/reports/:id/resolve', resolveReportHandler);
 
 export default router;
