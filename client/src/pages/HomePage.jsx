@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import VideoCard from '../components/VideoCard';
 import {
@@ -12,13 +13,12 @@ const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const [searchParams] = useSearchParams();
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoritesForUserId, setFavoritesForUserId] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [categoryInput, setCategoryInput] = useState('');
-  const [filters, setFilters] = useState({ search: '', categoryId: '' });
+  const [categoryId, setCategoryId] = useState('');
   const [pagination, setPagination] = useState({ page: 1, key: '' });
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -27,8 +27,9 @@ export default function HomePage() {
   const [favoritesError, setFavoritesError] = useState(null);
   const [favoriteActionError, setFavoriteActionError] = useState('');
 
+  const searchQuery = searchParams.get('search')?.trim() || '';
   const currentUserId = isAuthenticated && user?._id ? String(user._id) : '';
-  const queryKey = `${currentUserId}|${filters.search}|${filters.categoryId}`;
+  const queryKey = `${currentUserId}|${searchQuery}|${categoryId}`;
   const activePage = pagination.key === queryKey ? pagination.page : 1;
 
   useEffect(() => {
@@ -102,8 +103,8 @@ export default function HomePage() {
         setLoading(true);
         setError('');
 
-        if (filters.search) {
-          const result = await getVideos(filters);
+        if (searchQuery) {
+          const result = await getVideos({ search: searchQuery, categoryId });
           if (isActive) {
             setItems(Array.isArray(result) ? result : []);
             setHasMore(false);
@@ -112,7 +113,7 @@ export default function HomePage() {
         }
 
         const res = await getFeed({
-          categoryId: filters.categoryId || null,
+          categoryId: categoryId || null,
           page: activePage,
           limit: FEED_PAGE_LIMIT,
         });
@@ -148,29 +149,11 @@ export default function HomePage() {
     return () => {
       isActive = false;
     };
-  }, [authLoading, currentUserId, filters, activePage]);
-
-  const handleSearch = (event) => {
-    event.preventDefault();
-    setFilters({
-      search: searchInput.trim(),
-      categoryId: categoryInput,
-    });
-  };
+  }, [authLoading, currentUserId, searchQuery, categoryId, activePage]);
 
   const handleSelectCategory = (categoryId) => {
     const nextCategoryId = categoryId ? String(categoryId) : '';
-    setCategoryInput(nextCategoryId);
-    setFilters((prev) => ({
-      ...prev,
-      categoryId: nextCategoryId,
-    }));
-  };
-
-  const clearFilters = () => {
-    setSearchInput('');
-    setCategoryInput('');
-    setFilters({ search: '', categoryId: '' });
+    setCategoryId(nextCategoryId);
   };
 
   const handleFavoriteToggle = (videoId, isFavorite) => {
@@ -185,7 +168,7 @@ export default function HomePage() {
     setPagination({ page: activePage + 1, key: queryKey });
   };
 
-  const hasFilters = Boolean(filters.search || filters.categoryId);
+  const hasFilters = Boolean(searchQuery || categoryId);
   const favoritesMessage =
     favoriteActionError ||
     (favoritesError?.userId === String(user?._id)
@@ -194,69 +177,13 @@ export default function HomePage() {
 
   return (
     <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">סרטונים</h1>
-        <p className="mt-1 text-slate-600">
-          פיד מותאם אישית, חיפוש וסינון שיעורים והרצאות
-        </p>
-      </header>
-
-      <form
-        onSubmit={handleSearch}
-        className="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto_auto]"
-      >
-        <label className="sr-only" htmlFor="video-search">
-          חיפוש סרטונים
-        </label>
-        <input
-          id="video-search"
-          type="search"
-          maxLength={100}
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="חיפוש לפי כותרת, תיאור או תגיות"
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-        />
-        <label className="sr-only" htmlFor="video-category">
-          סינון לפי קטגוריה
-        </label>
-        <select
-          id="video-category"
-          value={categoryInput}
-          onChange={(event) => setCategoryInput(event.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-        >
-          <option value="">כל הקטגוריות</option>
-          {categories.map((category) => (
-            <option key={category._id} value={category._id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-        <button
-          type="submit"
-          className="rounded-lg bg-sky-700 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-800"
-        >
-          חיפוש
-        </button>
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            ניקוי סינון
-          </button>
-        )}
-      </form>
-
       {/* Category bar */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
         <button
           type="button"
           onClick={() => handleSelectCategory('')}
           className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-            !filters.categoryId
+            !categoryId
               ? 'bg-slate-900 text-white'
               : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
           }`}
@@ -266,7 +193,7 @@ export default function HomePage() {
 
         {categories.map((category) => {
           const id = String(category._id || category.id);
-          const isActive = String(filters.categoryId) === id;
+          const isActive = categoryId === id;
           return (
             <button
               key={id}
@@ -319,15 +246,6 @@ export default function HomePage() {
               ? 'לא נמצאו סרטונים התואמים לחיפוש או לקטגוריה שנבחרו.'
               : 'עדיין לא פורסמו סרטונים.'}
           </p>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-4 font-semibold text-sky-700 hover:text-sky-900"
-            >
-              הצגת כל הסרטונים
-            </button>
-          )}
         </div>
       ) : (
         <>
