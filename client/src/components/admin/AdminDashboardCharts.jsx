@@ -17,27 +17,28 @@ import {
 import { fetchAdminAnalytics } from '../../services/adminAnalytics';
 
 // פלטה מיושרת ל-App.jsx: אדום ראשי, סלייט לניטרליות, ירוק/ענבר להדגשות
-const PIE_COLORS = ['#dc2626', '#1e293b', '#475569', '#059669', '#d97706', '#94a3b8'];
+const PIE_COLORS = ['#dc2626', '#334155', '#64748b', '#059669', '#d97706', '#94a3b8'];
 
-const CHART_THEME = {
-  gridStroke: '#e2e8f0',
-  axisTick: { fill: '#64748b', fontSize: 12 },
-  tooltipStyle: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e2e8f0',
-    borderRadius: '12px',
-    color: '#0f172a',
-    fontSize: '12px',
-    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
-  },
-  signupsStroke: '#dc2626',
-  signupsFill: '#dc2626',
-  viewsStroke: '#334155',
-  viewsFill: '#64748b',
-  channelsFill: '#1e293b',
-  impressionsFill: '#334155',
-  clicksFill: '#dc2626',
-};
+function useIsDarkMode() {
+  const [isDark, setIsDark] = useState(() =>
+    typeof document !== 'undefined'
+      ? document.documentElement.classList.contains('dark')
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    const update = () => setIsDark(root.classList.contains('dark'));
+    update();
+
+    const observer = new MutationObserver(update);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  return isDark;
+}
 
 function EmptyChartState({ text }) {
   return (
@@ -48,6 +49,7 @@ function EmptyChartState({ text }) {
 }
 
 export default function AdminDashboardCharts() {
+  const isDark = useIsDarkMode();
   const [days, setDays] = useState(30);
   const [data, setData] = useState({
     trends: [],
@@ -59,6 +61,48 @@ export default function AdminDashboardCharts() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const chartTheme = isDark
+    ? {
+        gridStroke: '#1e293b',
+        axisTick: { fill: '#94a3b8', fontSize: 12 },
+        tooltipStyle: {
+          backgroundColor: '#0f172a',
+          borderColor: '#334155',
+          borderRadius: '12px',
+          color: '#f8fafc',
+          fontSize: '12px',
+          boxShadow: '0 8px 20px rgba(2, 6, 23, 0.55)',
+        },
+        pieStroke: '#0f172a',
+        signupsStroke: '#ef4444',
+        signupsFill: '#ef4444',
+        viewsStroke: '#94a3b8',
+        viewsFill: '#64748b',
+        channelsFill: '#e2e8f0',
+        impressionsFill: '#64748b',
+        clicksFill: '#ef4444',
+      }
+    : {
+        gridStroke: '#e2e8f0',
+        axisTick: { fill: '#64748b', fontSize: 12 },
+        tooltipStyle: {
+          backgroundColor: '#ffffff',
+          borderColor: '#e2e8f0',
+          borderRadius: '12px',
+          color: '#0f172a',
+          fontSize: '12px',
+          boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+        },
+        pieStroke: '#ffffff',
+        signupsStroke: '#dc2626',
+        signupsFill: '#dc2626',
+        viewsStroke: '#334155',
+        viewsFill: '#64748b',
+        channelsFill: '#1e293b',
+        impressionsFill: '#334155',
+        clicksFill: '#dc2626',
+      };
 
   useEffect(() => {
     let active = true;
@@ -146,12 +190,21 @@ export default function AdminDashboardCharts() {
         <select
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
-          className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          style={{ colorScheme: isDark ? 'dark' : 'light' }}
+          className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-900 shadow-sm transition hover:bg-slate-50 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
         >
-          <option value={7}>7 ימים</option>
-          <option value={14}>14 ימים</option>
-          <option value={30}>30 ימים</option>
-          <option value={90}>90 ימים</option>
+          <option value={7} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+            7 ימים
+          </option>
+          <option value={14} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+            14 ימים
+          </option>
+          <option value={30} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+            30 ימים
+          </option>
+          <option value={90} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+            90 ימים
+          </option>
         </select>
       </div>
 
@@ -170,17 +223,17 @@ export default function AdminDashboardCharts() {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.trends}>
-                <CartesianGrid strokeDasharray="3 3" stroke={CHART_THEME.gridStroke} />
-                <XAxis dataKey="date" tick={CHART_THEME.axisTick} />
-                <YAxis allowDecimals={false} tick={CHART_THEME.axisTick} />
-                <Tooltip contentStyle={CHART_THEME.tooltipStyle} />
+                <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                <XAxis dataKey="date" tick={chartTheme.axisTick} />
+                <YAxis allowDecimals={false} tick={chartTheme.axisTick} />
+                <Tooltip contentStyle={chartTheme.tooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Area
                   type="monotone"
                   dataKey="signups"
                   name="הרשמות"
-                  stroke={CHART_THEME.signupsStroke}
-                  fill={CHART_THEME.signupsFill}
+                  stroke={chartTheme.signupsStroke}
+                  fill={chartTheme.signupsFill}
                   fillOpacity={0.14}
                   strokeWidth={2}
                 />
@@ -189,8 +242,8 @@ export default function AdminDashboardCharts() {
                     type="monotone"
                     dataKey="views"
                     name="צפיות"
-                    stroke={CHART_THEME.viewsStroke}
-                    fill={CHART_THEME.viewsFill}
+                    stroke={chartTheme.viewsStroke}
+                    fill={chartTheme.viewsFill}
                     fillOpacity={0.12}
                     strokeWidth={2}
                   />
@@ -231,12 +284,12 @@ export default function AdminDashboardCharts() {
                       <Cell
                         key={entry.categoryId || entry.name}
                         fill={PIE_COLORS[idx % PIE_COLORS.length]}
-                        stroke="#ffffff"
+                        stroke={chartTheme.pieStroke}
                         strokeWidth={1.5}
                       />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={CHART_THEME.tooltipStyle} />
+                  <Tooltip contentStyle={chartTheme.tooltipStyle} />
                   <Legend wrapperStyle={{ fontSize: '12px' }} />
                 </PieChart>
               </ResponsiveContainer>
@@ -254,19 +307,19 @@ export default function AdminDashboardCharts() {
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topChannelsData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART_THEME.gridStroke} />
-                  <XAxis type="number" allowDecimals={false} tick={CHART_THEME.axisTick} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                  <XAxis type="number" allowDecimals={false} tick={chartTheme.axisTick} />
                   <YAxis
                     type="category"
                     dataKey="name"
                     width={185}
-                    tick={CHART_THEME.axisTick}
+                    tick={chartTheme.axisTick}
                   />
-                  <Tooltip contentStyle={CHART_THEME.tooltipStyle} />
+                  <Tooltip contentStyle={chartTheme.tooltipStyle} />
                   <Bar
                     dataKey="viewsValue"
                     name="צפיות"
-                    fill={CHART_THEME.channelsFill}
+                    fill={chartTheme.channelsFill}
                     radius={[0, 6, 6, 0]}
                   />
                 </BarChart>
@@ -285,11 +338,11 @@ export default function AdminDashboardCharts() {
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data.campaigns}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART_THEME.gridStroke} />
-                  <XAxis dataKey="name" tick={CHART_THEME.axisTick} />
-                  <YAxis allowDecimals={false} tick={CHART_THEME.axisTick} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.gridStroke} />
+                  <XAxis dataKey="name" tick={chartTheme.axisTick} />
+                  <YAxis allowDecimals={false} tick={chartTheme.axisTick} />
                   <Tooltip
-                    contentStyle={CHART_THEME.tooltipStyle}
+                    contentStyle={chartTheme.tooltipStyle}
                     formatter={(value, name, props) => {
                       if (name === 'הקלקות' && props?.payload?.ctr != null) {
                         return [`${value} (CTR: ${props.payload.ctr}%)`, name];
@@ -301,13 +354,13 @@ export default function AdminDashboardCharts() {
                   <Bar
                     dataKey="impressions"
                     name="חשיפות"
-                    fill={CHART_THEME.impressionsFill}
+                    fill={chartTheme.impressionsFill}
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="clicks"
                     name="הקלקות"
-                    fill={CHART_THEME.clicksFill}
+                    fill={chartTheme.clicksFill}
                     radius={[6, 6, 0, 0]}
                   />
                 </BarChart>
