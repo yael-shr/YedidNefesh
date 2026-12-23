@@ -10,6 +10,7 @@ import reactionRoutes from './routes/reactionRoutes.js';
 import subscriptionRoutes from './routes/subscriptionRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import commentRoutes from './routes/commentRoutes.js';
+import feedRoutes from './routes/feedRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import shareRoutes from './routes/shareRoutes.js';
 import { videoForumRouter, forumPostsRouter } from './routes/forumRoutes.js';
@@ -43,10 +44,11 @@ app.use('/api/v1/videos/:id/forums', videoForumRouter);
 app.use('/api/v1/forums', forumPostsRouter);
 app.use('/api/v1/reactions', reactionRoutes);
 app.use('/api/v1/subscriptions', subscriptionRoutes);
+app.use('/api/v1/feed', feedRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
-app.use('/api/v1/share', shareRoutes);
 
+// 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
 app.use(notFound);
-app.use(errorHandler);
+app.use(errorHandler)
 
 export default app;
