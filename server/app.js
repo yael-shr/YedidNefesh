@@ -14,6 +14,7 @@ import feedRoutes from './routes/feedRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import shareRoutes from './routes/shareRoutes.js';
 import { videoForumRouter, forumPostsRouter } from './routes/forumRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
 import adminAnalyticsRoutes from './routes/adminAnalyticsRoutes.js';
 
 const app = express();
@@ -52,6 +53,7 @@ app.use('/api/v1/subscriptions', subscriptionRoutes);
 app.use('/api/v1/feed', feedRoutes);
 app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/share', shareRoutes);
+app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/analytics', adminAnalyticsRoutes);
 
 // 🔴 טיפול בשגיאות (חייב להישאר בסוף!)

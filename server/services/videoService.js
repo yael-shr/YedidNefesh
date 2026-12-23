@@ -22,7 +22,20 @@ const buildViewerKey = ({ user, ip, userAgent }) => {
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const listVideos = async ({ search, categoryId } = {}) => {
-  const filter = { status: 'published', deletedAt: null };
+  // 1. איתור ערוצים חסומים או מחוקים
+  const blockedChannels = await Channel.find({
+    $or: [{ isBlocked: true }, { deletedAt: { $ne: null } }],
+  })
+    .select('_id')
+    .lean();
+  const blockedChannelIds = blockedChannels.map((c) => c._id);
+
+  // 2. סינון הסרטונים כך שגם סרטוני ערוץ חסום יוסתרו מהפיד
+  const filter = {
+    status: 'published',
+    deletedAt: null,
+    channelId: { $nin: blockedChannelIds },
+  };
 
   if (search !== undefined && typeof search !== 'string') {
     throw new AppError('טקסט החיפוש אינו תקין', 400, 'VALIDATION_ERROR');
@@ -230,9 +243,15 @@ export const getVideoById = async (videoId) => {
     return null;
   }
 
-  return Video.findOne({ _id: videoId, deletedAt: null })
+  const video = await Video.findOne({ _id: videoId, deletedAt: null })
     .populate('channelId')
     .populate('categoryId');
+
+  if (!video || !video.channelId || video.channelId.isBlocked) {
+    return null;
+  }
+
+  return video;
 };
 
 /**
@@ -315,8 +334,10 @@ export const updateVideo = async (videoId, updateData) => {
   if (Array.isArray(updateData.tags)) {
     allowedFields.tags = updateData.tags.map((t) => String(t).trim()).filter(Boolean);
   }
-  if (['draft', 'published', 'hidden'].includes(updateData.status)) {
+if (['draft', 'published', 'hidden', 'blocked_embed'].includes(updateData.status)) {
     allowedFields.status = updateData.status;
+    allowedFields.isEmbeddable = updateData.status !== 'blocked_embed';
+    allowedFields.lastEmbedCheckAt = new Date();
   }
 
   const updatedVideo = await Video.findOneAndUpdate(
@@ -355,4 +376,87 @@ export const deleteVideo = async (videoId, userId) => {
   });
 
   return deletedVideo;
+};
+
+export const recheckVideoEmbedStatus = async (videoId) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  const video = await Video.findOne({ _id: videoId, deletedAt: null });
+  if (!video) {
+    throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  try {
+    await verifyYoutubeOEmbed(video.youtubeVideoId);
+
+    const nextStatus = video.status === 'blocked_embed' ? 'published' : video.status;
+    const now = new Date();
+
+    video.isEmbeddable = true;
+    video.lastEmbedCheckAt = now;
+    video.status = nextStatus;
+
+    await Video.findByIdAndUpdate(video._id, {
+      $set: {
+        isEmbeddable: true,
+        lastEmbedCheckAt: now,
+        status: nextStatus,
+      },
+    });
+
+    return { video, embeddable: true };
+  } catch (err) {
+    if (err?.code === 'UNEMBEDDABLE_VIDEO') {
+      const now = new Date();
+      video.isEmbeddable = false;
+      video.status = 'blocked_embed';
+      video.lastEmbedCheckAt = now;
+
+      await Video.findByIdAndUpdate(video._id, {
+        $set: {
+          isEmbeddable: false,
+          status: 'blocked_embed',
+          lastEmbedCheckAt: now,
+        },
+      });
+
+      return { video, embeddable: false };
+    }
+    throw err;
+  }
+};
+
+const EMBED_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 שעות
+
+/**
+ * סריקה אוטומטית של סרטונים מפורסמים שלא נבדקו ב-24 השעות האחרונות
+ */
+export const recheckStaleVideos = async (batchSize = 20) => {
+  const staleBefore = new Date(Date.now() - EMBED_CHECK_INTERVAL_MS);
+
+  const videosToCheck = await Video.find({
+    status: 'published',
+    deletedAt: null,
+    $or: [
+      { lastEmbedCheckAt: { $lt: staleBefore } },
+      { lastEmbedCheckAt: null },
+    ],
+  })
+    .select('_id')
+    .limit(batchSize)
+    .lean();
+
+  let blockedCount = 0;
+  for (const v of videosToCheck) {
+    try {
+      const result = await recheckVideoEmbedStatus(v._id);
+      if (!result.embeddable) blockedCount += 1;
+    } catch (err) {
+      console.error(`שגיאה בבדיקת הטמעה לסרטון ${v._id}:`, err?.message || err);
+    }
+  }
+
+  return { checked: videosToCheck.length, blocked: blockedCount };
 };
