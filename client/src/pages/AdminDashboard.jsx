@@ -7,29 +7,33 @@ export const AdminDashboard = () => {
   const { user } = useAuth();
   
   // ניהול לשוניות עבודה
-  const [activeTab, setActiveTab] = useState('campaigns'); // 'campaigns' | 'reports' | 'users'
+  const [activeTab, setActiveTab] = useState('campaigns'); // 'campaigns' | 'reports' | 'users' | 'channels'
   
   // State לנתונים אמיתיים מהשרת
   const [campaigns, setCampaigns] = useState([]);
   const [reports, setReports] = useState([]);
-  const [usersList, setUsersList] = useState([]); // 💡 רשימת כל המשתמשים במערכת
-  const [userSearchQuery, setUserSearchQuery] = useState(''); // חיפוש/סינון מהיר
+  const [usersList, setUsersList] = useState([]);
+  const [channelsList, setChannelsList] = useState([]); // 💡 רשימת כל הערוצים במערכת
+  
+  // תיבות סינון וחיפוש מהיר
+  const [userSearchQuery, setUserSearchQuery] = useState('');
+  const [channelSearchQuery, setChannelSearchQuery] = useState('');
   
   // מצבי טעינה ומשוב
   const [loading, setLoading] = useState(true);
   const [actionMessage, setActionMessage] = useState({ type: '', text: '' });
   const [rejectionReasons, setRejectionReasons] = useState({});
 
-  // 💡 שליפת נתוני אמת מה-Backend בטעינת העמוד (כולל כל המשתמשים!)
+  // 💡 שליפת נתוני אמת מה-Backend (קמפיינים, דיווחים, משתמשים וערוצים)
   const fetchAdminData = async () => {
     try {
       setLoading(true);
       
-      // שליפת קמפיינים, דיווחים וכל המשתמשים במקביל
-      const [campaignsRes, reportsRes, usersRes] = await Promise.allSettled([
+      const [campaignsRes, reportsRes, usersRes, channelsRes] = await Promise.allSettled([
         api.get('/admin/campaigns?status=pending'),
         api.get('/admin/reports?status=pending'),
-        api.get('/admin/users')
+        api.get('/admin/users'),
+        api.get('/admin/channels')
       ]);
 
       if (campaignsRes.status === 'fulfilled') {
@@ -45,6 +49,11 @@ export const AdminDashboard = () => {
       if (usersRes.status === 'fulfilled') {
         const rawUsers = usersRes.value.data?.data?.users || usersRes.value.data?.data || usersRes.value.data || [];
         setUsersList(Array.isArray(rawUsers) ? rawUsers : []);
+      }
+
+      if (channelsRes.status === 'fulfilled') {
+        const rawChannels = channelsRes.value.data?.data?.channels || channelsRes.value.data?.data || channelsRes.value.data || [];
+        setChannelsList(Array.isArray(rawChannels) ? rawChannels : []);
       }
     } catch (err) {
       showMessage('error', 'שגיאה שטעינת נתוני הניהול מהשרת');
@@ -62,7 +71,7 @@ export const AdminDashboard = () => {
     setTimeout(() => setActionMessage({ type: '', text: '' }), 4000);
   };
 
-  // 1️⃣ אישור או דחיית קמפיין מול ה-API
+  // 1️⃣ אישור או דחיית קמפיין
   const handleReviewCampaign = async (campaignId, status) => {
     const reason = rejectionReasons[campaignId] || '';
     if (status === 'rejected' && !reason.trim()) {
@@ -83,7 +92,7 @@ export const AdminDashboard = () => {
     }
   };
 
-  // 2️⃣ טיפול בדיווח מול ה-API
+  // 2️⃣ טיפול בדיווח
   const handleResolveReport = async (reportId, action) => {
     try {
       await api.put(`/admin/reports/${reportId}/resolve`, { action });
@@ -94,7 +103,7 @@ export const AdminDashboard = () => {
     }
   };
 
-  // 3️⃣ חסימה או שחרור משתמש מול ה-API (מעדכן את הרשימה בלייב!)
+  // 3️⃣ חסימה או שחרור משתמש
   const handleToggleUserBlock = async (userId, currentBlockedState) => {
     const nextState = !currentBlockedState;
     try {
@@ -103,7 +112,6 @@ export const AdminDashboard = () => {
         blockReasonDetails: nextState ? 'חסימה יזומה ע"י מנהל המערכת' : null
       });
 
-      // עדכון ה-State של המשתמש ברשימה המקומית בלייב
       setUsersList(prev =>
         prev.map(u => (u._id === userId ? { ...u, isAccountBlocked: nextState } : u))
       );
@@ -114,7 +122,26 @@ export const AdminDashboard = () => {
     }
   };
 
-  // 💡 סינון משתמשים לפי שם או מייל בלייב
+  // 4️⃣ 💡 חסימה או שחרור ערוץ תוכן (Channel)
+  const handleToggleChannelBlock = async (channelId, currentBlockedState) => {
+    const nextState = !currentBlockedState;
+    try {
+      await api.put(`/admin/channels/${channelId}/status`, {
+        isBlocked: nextState,
+        blockedReason: nextState ? 'חסימת ערוץ יזומה ע"י מנהל המערכת בגין הפרת כללים' : null
+      });
+
+      setChannelsList(prev =>
+        prev.map(ch => (ch._id === channelId ? { ...ch, isBlocked: nextState } : ch))
+      );
+
+      showMessage('success', nextState ? '🚫 הערוץ נחסם בהצלחה והורד מפעילות' : '✅ חסימת הערוץ הוסרה והוא הוחזר לפעילות');
+    } catch (err) {
+      showMessage('error', err.response?.data?.error?.message || 'שגיאה בעדכון סטטוס הערוץ');
+    }
+  };
+
+  // סינון משתמשים בלייב
   const filteredUsers = usersList.filter(u => {
     const query = userSearchQuery.toLowerCase().trim();
     if (!query) return true;
@@ -122,6 +149,16 @@ export const AdminDashboard = () => {
       (u.displayName && u.displayName.toLowerCase().includes(query)) ||
       (u.username && u.username.toLowerCase().includes(query)) ||
       (u.email && u.email.toLowerCase().includes(query))
+    );
+  });
+
+  // 💡 סינון ערוצים בלייב
+  const filteredChannels = channelsList.filter(ch => {
+    const query = channelSearchQuery.toLowerCase().trim();
+    if (!query) return true;
+    return (
+      (ch.name && ch.name.toLowerCase().includes(query)) ||
+      (ch.description && ch.description.toLowerCase().includes(query))
     );
   });
 
@@ -157,10 +194,10 @@ export const AdminDashboard = () => {
       )}
 
       {/* לשוניות ניווט (Tabs) */}
-      <div className="flex border-b border-slate-200 dark:border-slate-800">
+      <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-800">
         <button
           onClick={() => setActiveTab('campaigns')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition ${
+          className={`px-5 py-3 text-sm font-bold border-b-2 shrink-0 transition ${
             activeTab === 'campaigns'
               ? 'border-red-600 text-red-600 dark:text-red-400'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -171,7 +208,7 @@ export const AdminDashboard = () => {
 
         <button
           onClick={() => setActiveTab('reports')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition ${
+          className={`px-5 py-3 text-sm font-bold border-b-2 shrink-0 transition ${
             activeTab === 'reports'
               ? 'border-red-600 text-red-600 dark:text-red-400'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
@@ -182,13 +219,24 @@ export const AdminDashboard = () => {
 
         <button
           onClick={() => setActiveTab('users')}
-          className={`px-5 py-3 text-sm font-bold border-b-2 transition ${
+          className={`px-5 py-3 text-sm font-bold border-b-2 shrink-0 transition ${
             activeTab === 'users'
               ? 'border-red-600 text-red-600 dark:text-red-400'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
           }`}
         >
-          🚫 ניהול וחסימת משתמשים ({usersList.length})
+          🚫 ניהול משתמשים ({usersList.length})
+        </button>
+
+        <button
+          onClick={() => setActiveTab('channels')}
+          className={`px-5 py-3 text-sm font-bold border-b-2 shrink-0 transition ${
+            activeTab === 'channels'
+              ? 'border-red-600 text-red-600 dark:text-red-400'
+              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+          }`}
+        >
+          📺 ניהול וחסימת ערוצים ({channelsList.length})
         </button>
       </div>
 
@@ -289,7 +337,7 @@ export const AdminDashboard = () => {
             </div>
           )}
 
-          {/* TAB 3: ניהול וחסימת כל המשתמשים במערכת */}
+          {/* TAB 3: ניהול וחסימת משתמשים */}
           {activeTab === 'users' && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -298,7 +346,6 @@ export const AdminDashboard = () => {
                   <p className="text-xs text-slate-500">סה"כ משתמשים רשומים: {usersList.length}</p>
                 </div>
 
-                {/* תיבת סינון וחיפוש מהיר */}
                 <div className="w-full max-w-xs">
                   <input
                     type="text"
@@ -328,7 +375,7 @@ export const AdminDashboard = () => {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
                           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white dark:bg-slate-200 dark:text-slate-900">
-                            {(u.displayName || u.username || 'U')[0].toUpperCase()}
+                            {(u.displayName || u.username || 'U').toUpperCase()}
                           </span>
                           <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                             u.isAccountBlocked
@@ -344,7 +391,6 @@ export const AdminDashboard = () => {
                           <p className="text-xs text-slate-500 dir-ltr text-right">{u.email}</p>
                         </div>
 
-                        {/* תפקידים */}
                         <div className="flex flex-wrap gap-1 pt-1">
                           {(u.roles || [u.role || 'user']).map((role, idx) => (
                             <span key={idx} className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
@@ -354,7 +400,6 @@ export const AdminDashboard = () => {
                         </div>
                       </div>
 
-                      {/* כפתור חסימה/שחרור */}
                       <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
                         <button
                           onClick={() => handleToggleUserBlock(u._id, u.isAccountBlocked)}
@@ -365,6 +410,90 @@ export const AdminDashboard = () => {
                           }`}
                         >
                           {u.isAccountBlocked ? 'שחרר חסימה' : '🚫 חסום משתמש'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: 💡 ניהול וחסימת ערוצי תוכן (Channels) */}
+          {activeTab === 'channels' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white">רשימת ערוצי התוכן במערכת</h2>
+                  <p className="text-xs text-slate-500">סה"כ ערוצים פעילים: {channelsList.length}</p>
+                </div>
+
+                {/* תיבת סינון ערוצים בלייב */}
+                <div className="w-full max-w-xs">
+                  <input
+                    type="text"
+                    placeholder="סינון לפי שם ערוץ או תיאור..."
+                    value={channelSearchQuery}
+                    onChange={(e) => setChannelSearchQuery(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs text-slate-900 outline-none focus:border-red-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              {filteredChannels.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500 dark:border-slate-800">
+                  {channelSearchQuery ? 'לא נמצאו ערוצים התואמים את החיפוש.' : 'אין ערוצים במערכת.'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {filteredChannels.map((ch) => (
+                    <div
+                      key={ch._id}
+                      className={`flex flex-col justify-between rounded-2xl border p-5 shadow-sm transition ${
+                        ch.isBlocked
+                          ? 'border-red-200 bg-red-50/50 dark:border-red-950 dark:bg-red-950/20'
+                          : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
+                      }`}
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-sm font-bold text-white shadow-sm">
+                              📺
+                            </span>
+                            <div>
+                              <h3 className="font-bold text-slate-900 dark:text-white">{ch.name}</h3>
+                              <p className="text-[11px] text-slate-500">עוקבים: {ch.followersCount || 0} | צפיות: {ch.totalViews || 0}</p>
+                            </div>
+                          </div>
+
+                          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            ch.isBlocked
+                              ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'
+                              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200'
+                          }`}>
+                            {ch.isBlocked ? '🔴 חסום' : '🟢 פעיל'}
+                          </span>
+                        </div>
+
+                        {ch.description && (
+                          <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                            {ch.description}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* כפתור חסימת/שחרור ערוץ */}
+                      <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <button
+                          onClick={() => handleToggleChannelBlock(ch._id, ch.isBlocked)}
+                          className={`w-full rounded-xl py-2 text-xs font-bold text-white transition ${
+                            ch.isBlocked
+                              ? 'bg-emerald-600 hover:bg-emerald-700'
+                              : 'bg-red-600 hover:bg-red-700'
+                          }`}
+                        >
+                          {ch.isBlocked ? 'שחרר חסימת ערוץ' : '🚫 חסום ערוץ תוכן'}
                         </button>
                       </div>
                     </div>
