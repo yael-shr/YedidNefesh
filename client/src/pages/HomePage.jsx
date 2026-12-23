@@ -6,21 +6,30 @@ import {
   getFavorites,
 } from '../services/favoriteService';
 import { getActiveCategories, getVideos } from '../services/videoService';
+import { getFeed } from '../services/feedService';
+
+const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const [videos, setVideos] = useState([]);
+  const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoritesForUserId, setFavoritesForUserId] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [categoryInput, setCategoryInput] = useState('');
   const [filters, setFilters] = useState({ search: '', categoryId: '' });
+  const [pagination, setPagination] = useState({ page: 1, key: '' });
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [categoryError, setCategoryError] = useState('');
   const [favoritesError, setFavoritesError] = useState(null);
   const [favoriteActionError, setFavoriteActionError] = useState('');
+
+  const currentUserId = isAuthenticated && user?._id ? String(user._id) : '';
+  const queryKey = `${currentUserId}|${filters.search}|${filters.categoryId}`;
+  const activePage = pagination.key === queryKey ? pagination.page : 1;
 
   useEffect(() => {
     let isActive = true;
@@ -84,16 +93,44 @@ export default function HomePage() {
   }, [authLoading, isAuthenticated, user?._id]);
 
   useEffect(() => {
+    if (authLoading) return undefined;
+
     let isActive = true;
 
-    const loadVideos = async () => {
+    const loadContent = async () => {
       try {
         setLoading(true);
         setError('');
-        const result = await getVideos(filters);
-        if (isActive) {
-          setVideos(Array.isArray(result) ? result : []);
+
+        if (filters.search) {
+          const result = await getVideos(filters);
+          if (isActive) {
+            setItems(Array.isArray(result) ? result : []);
+            setHasMore(false);
+          }
+          return;
         }
+
+        const res = await getFeed({
+          categoryId: filters.categoryId || null,
+          page: activePage,
+          limit: FEED_PAGE_LIMIT,
+        });
+
+        if (!isActive) return;
+
+        const list = Array.isArray(res?.items) ? res.items : res?.data?.items || [];
+        setItems((prev) => {
+          if (activePage === 1) return list;
+          const existingIds = new Set(
+            prev.map((item) => String((item?.video || item)?._id))
+          );
+          const uniqueNew = list.filter(
+            (item) => !existingIds.has(String((item?.video || item)?._id))
+          );
+          return [...prev, ...uniqueNew];
+        });
+        setHasMore(Boolean(res?.hasMore ?? res?.data?.hasMore));
       } catch (err) {
         if (isActive) {
           setError(
@@ -107,11 +144,11 @@ export default function HomePage() {
       }
     };
 
-    loadVideos();
+    loadContent();
     return () => {
       isActive = false;
     };
-  }, [filters]);
+  }, [authLoading, currentUserId, filters, activePage]);
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -119,6 +156,15 @@ export default function HomePage() {
       search: searchInput.trim(),
       categoryId: categoryInput,
     });
+  };
+
+  const handleSelectCategory = (categoryId) => {
+    const nextCategoryId = categoryId ? String(categoryId) : '';
+    setCategoryInput(nextCategoryId);
+    setFilters((prev) => ({
+      ...prev,
+      categoryId: nextCategoryId,
+    }));
   };
 
   const clearFilters = () => {
@@ -135,6 +181,10 @@ export default function HomePage() {
     );
   };
 
+  const handleLoadMore = () => {
+    setPagination({ page: activePage + 1, key: queryKey });
+  };
+
   const hasFilters = Boolean(filters.search || filters.categoryId);
   const favoritesMessage =
     favoriteActionError ||
@@ -146,12 +196,14 @@ export default function HomePage() {
     <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
       <header className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">סרטונים</h1>
-        <p className="mt-1 text-slate-600">חיפוש וסינון שיעורים והרצאות</p>
+        <p className="mt-1 text-slate-600">
+          פיד מותאם אישית, חיפוש וסינון שיעורים והרצאות
+        </p>
       </header>
 
       <form
         onSubmit={handleSearch}
-        className="mb-8 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto_auto]"
+        className="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto_auto]"
       >
         <label className="sr-only" htmlFor="video-search">
           חיפוש סרטונים
@@ -198,6 +250,40 @@ export default function HomePage() {
         )}
       </form>
 
+      {/* Category bar */}
+      <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
+        <button
+          type="button"
+          onClick={() => handleSelectCategory('')}
+          className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+            !filters.categoryId
+              ? 'bg-slate-900 text-white'
+              : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+          }`}
+        >
+          הכל
+        </button>
+
+        {categories.map((category) => {
+          const id = String(category._id || category.id);
+          const isActive = String(filters.categoryId) === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => handleSelectCategory(id)}
+              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                isActive
+                  ? 'bg-slate-900 text-white'
+                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+              }`}
+            >
+              {category.name}
+            </button>
+          );
+        })}
+      </div>
+
       {categoryError && (
         <p role="alert" className="mb-4 text-sm text-red-600">
           {categoryError}
@@ -209,11 +295,24 @@ export default function HomePage() {
         </p>
       )}
 
-      {loading ? (
-        <p className="py-12 text-center text-slate-600">טוען סרטונים...</p>
-      ) : error ? (
-        <p role="alert" className="py-12 text-center text-red-600">{error}</p>
-      ) : videos.length === 0 ? (
+      {loading && activePage === 1 ? (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white p-2"
+            >
+              <div className="aspect-video w-full rounded-lg bg-slate-200" />
+              <div className="mt-3 h-4 w-4/5 rounded bg-slate-200" />
+              <div className="mt-2 h-3 w-1/2 rounded bg-slate-200" />
+            </div>
+          ))}
+        </div>
+      ) : error && activePage === 1 ? (
+        <p role="alert" className="py-12 text-center text-red-600">
+          {error}
+        </p>
+      ) : items.length === 0 ? (
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600">
           <p>
             {hasFilters
@@ -231,30 +330,56 @@ export default function HomePage() {
           )}
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {videos.map((video) => (
-            <VideoCard
-              key={video._id}
-              video={video}
-              showViews
-              isFavorite={
-                isAuthenticated &&
-                favoritesForUserId === String(user?._id) &&
-                favoriteIds.includes(String(video._id))
-              }
-              favoriteDisabled={
-                authLoading ||
-                (isAuthenticated &&
-                  favoritesForUserId !== String(user?._id))
-              }
-              favoriteClassName="absolute left-2 top-2"
-              onFavoriteToggle={(nextIsFavorite) =>
-                handleFavoriteToggle(video._id, nextIsFavorite)
-              }
-              onFavoriteError={setFavoriteActionError}
-            />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((entry, idx) => {
+              const video = entry?.video || entry;
+              if (!video?._id) return null;
+
+              return (
+                <VideoCard
+                  key={video._id || idx}
+                  video={video}
+                  showViews
+                  isFavorite={
+                    isAuthenticated &&
+                    favoritesForUserId === String(user?._id) &&
+                    favoriteIds.includes(String(video._id))
+                  }
+                  favoriteDisabled={
+                    authLoading ||
+                    (isAuthenticated &&
+                      favoritesForUserId !== String(user?._id))
+                  }
+                  favoriteClassName="absolute left-2 top-2"
+                  onFavoriteToggle={(nextIsFavorite) =>
+                    handleFavoriteToggle(video._id, nextIsFavorite)
+                  }
+                  onFavoriteError={setFavoriteActionError}
+                />
+              );
+            })}
+          </div>
+
+          {error && activePage > 1 && (
+            <p role="alert" className="mt-6 text-center text-sm text-red-600">
+              {error}
+            </p>
+          )}
+
+          {hasMore && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={handleLoadMore}
+                className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {loading ? 'טוען...' : 'טען עוד'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </main>
   );
