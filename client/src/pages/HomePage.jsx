@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import VideoCard from '../components/VideoCard';
 import {
@@ -7,18 +8,18 @@ import {
 } from '../services/favoriteService';
 import { getActiveCategories, getVideos } from '../services/videoService';
 import { getFeed } from '../services/feedService';
-// 💡 ייבוא שירותי הניהול לקטגוריות (הוספה, עריכה, מחיקה)
 import {
   createCategoryApi,
   updateCategoryApi,
-  deleteCategoryApi
+  deleteCategoryApi,
 } from '../services/categoryService';
 
 const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
-  
+  const [searchParams] = useSearchParams();
+
   // 💡 זיהוי הרשאת מנהל מערכת (Admin)
   const isAdmin =
     user?.role === 'admin' ||
@@ -28,9 +29,7 @@ export default function HomePage() {
   const [categories, setCategories] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoritesForUserId, setFavoritesForUserId] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [categoryInput, setCategoryInput] = useState('');
-  const [filters, setFilters] = useState({ search: '', categoryId: '' });
+  const [categoryId, setCategoryId] = useState('');
   const [pagination, setPagination] = useState({ page: 1, key: '' });
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -39,16 +38,18 @@ export default function HomePage() {
   const [favoritesError, setFavoritesError] = useState(null);
   const [favoriteActionError, setFavoriteActionError] = useState('');
 
-  // 💡 State למודאל הוספה / עריכה של קטגוריות
+  // 💡 State למודאל הוספה / עריכה של קטגוריות (Admin)
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState(null); // null = הוספה, object = עריכה
+  const [editingCategory, setEditingCategory] = useState(null);
   const [categoryNameInput, setCategoryNameInput] = useState('');
   const [categoryDescInput, setCategoryDescInput] = useState('');
   const [submittingCategory, setSubmittingCategory] = useState(false);
   const [categoryModalError, setCategoryModalError] = useState('');
 
+  // שליפת מילת החיפוש מה-URL (מ-dev)
+  const searchQuery = searchParams.get('search')?.trim() || '';
   const currentUserId = isAuthenticated && user?._id ? String(user._id) : '';
-  const queryKey = `${currentUserId}|${filters.search}|${filters.categoryId}`;
+  const queryKey = `${currentUserId}|${searchQuery}|${categoryId}`;
   const activePage = pagination.key === queryKey ? pagination.page : 1;
 
   useEffect(() => {
@@ -114,8 +115,8 @@ export default function HomePage() {
       try {
         setLoading(true);
         setError('');
-        if (filters.search) {
-          const result = await getVideos(filters);
+        if (searchQuery) {
+          const result = await getVideos({ search: searchQuery, categoryId });
           if (isActive) {
             setItems(Array.isArray(result) ? result : []);
             setHasMore(false);
@@ -123,7 +124,7 @@ export default function HomePage() {
           return;
         }
         const res = await getFeed({
-          categoryId: filters.categoryId || null,
+          categoryId: categoryId || null,
           page: activePage,
           limit: FEED_PAGE_LIMIT,
         });
@@ -156,29 +157,11 @@ export default function HomePage() {
     return () => {
       isActive = false;
     };
-  }, [authLoading, currentUserId, filters, activePage]);
+  }, [authLoading, currentUserId, searchQuery, categoryId, activePage]);
 
-  const handleSearch = (event) => {
-    event.preventDefault();
-    setFilters({
-      search: searchInput.trim(),
-      categoryId: categoryInput,
-    });
-  };
-
-  const handleSelectCategory = (categoryId) => {
-    const nextCategoryId = categoryId ? String(categoryId) : '';
-    setCategoryInput(nextCategoryId);
-    setFilters((prev) => ({
-      ...prev,
-      categoryId: nextCategoryId,
-    }));
-  };
-
-  const clearFilters = () => {
-    setSearchInput('');
-    setCategoryInput('');
-    setFilters({ search: '', categoryId: '' });
+  const handleSelectCategory = (selectedCatId) => {
+    const nextCategoryId = selectedCatId ? String(selectedCatId) : '';
+    setCategoryId(nextCategoryId);
   };
 
   const handleFavoriteToggle = (videoId, isFavorite) => {
@@ -211,14 +194,14 @@ export default function HomePage() {
     setIsCategoryModalOpen(true);
   };
 
-  const handleDeleteCategory = async (categoryId, categoryName, event) => {
+  const handleDeleteCategory = async (catId, categoryName, event) => {
     event.stopPropagation();
     if (!window.confirm(`האם את בטוחה שברצונך למחוק את הקטגוריה "${categoryName}"?`)) return;
 
     try {
-      await deleteCategoryApi(categoryId);
-      setCategories((prev) => prev.filter((c) => String(c._id) !== String(categoryId)));
-      if (filters.categoryId === String(categoryId)) {
+      await deleteCategoryApi(catId);
+      setCategories((prev) => prev.filter((c) => String(c._id) !== String(catId)));
+      if (categoryId === String(catId)) {
         handleSelectCategory('');
       }
     } catch (err) {
@@ -238,7 +221,6 @@ export default function HomePage() {
       setCategoryModalError('');
 
       if (editingCategory) {
-        // עריכה
         const updated = await updateCategoryApi(editingCategory._id, {
           name: categoryNameInput.trim(),
           description: categoryDescInput.trim(),
@@ -247,7 +229,6 @@ export default function HomePage() {
           prev.map((c) => (c._id === editingCategory._id ? updated : c))
         );
       } else {
-        // הוספה
         const created = await createCategoryApi({
           name: categoryNameInput.trim(),
           description: categoryDescInput.trim(),
@@ -265,7 +246,7 @@ export default function HomePage() {
     }
   };
 
-  const hasFilters = Boolean(filters.search || filters.categoryId);
+  const hasFilters = Boolean(searchQuery || categoryId);
   const favoritesMessage =
     favoriteActionError ||
     (favoritesError?.userId === String(user?._id)
@@ -294,66 +275,13 @@ export default function HomePage() {
         )}
       </header>
 
-      {/* טופס חיפוש וסינון */}
-      <form
-        onSubmit={handleSearch}
-        className="mb-5 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-[minmax(0,1fr)_minmax(12rem,0.6fr)_auto_auto]"
-      >
-        <label className="sr-only" htmlFor="video-search">
-          חיפוש סרטונים
-        </label>
-        <input
-          id="video-search"
-          type="search"
-          maxLength={100}
-          value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="חיפוש לפי כותרת, תיאור או תגיות"
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-        />
-
-        <label className="sr-only" htmlFor="video-category">
-          סינון לפי קטגוריה
-        </label>
-        <select
-          id="video-category"
-          value={categoryInput}
-          onChange={(event) => setCategoryInput(event.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
-        >
-          <option value="">כל הקטגוריות</option>
-          {categories.map((category) => (
-            <option key={category._id} value={category._id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-
-        <button
-          type="submit"
-          className="rounded-lg bg-sky-700 px-5 py-2 text-sm font-semibold text-white hover:bg-sky-800"
-        >
-          חיפוש
-        </button>
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            ניקוי סינון
-          </button>
-        )}
-      </form>
-
-      {/* 💡 פס הקטגוריות (Category Bar) - מעודכן עם כפתורי עריכה/מחיקה למנהל */}
+      {/* 💡 פס הקטגוריות (Category Bar) עם כפתורי עריכה ומחיקה למנהל */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
         <button
           type="button"
           onClick={() => handleSelectCategory('')}
           className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-            !filters.categoryId
+            !categoryId
               ? 'bg-slate-900 text-white'
               : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
           }`}
@@ -363,7 +291,7 @@ export default function HomePage() {
 
         {categories.map((category) => {
           const id = String(category._id || category.id);
-          const isActive = String(filters.categoryId) === id;
+          const isActive = categoryId === id;
 
           return (
             <div
@@ -445,15 +373,6 @@ export default function HomePage() {
               ? 'לא נמצאו סרטונים התואמים לחיפוש או לקטגוריה שנבחרו.'
               : 'עדיין לא פורסמו סרטונים.'}
           </p>
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-4 font-semibold text-sky-700 hover:text-sky-900"
-            >
-              הצגת כל הסרטונים
-            </button>
-          )}
         </div>
       ) : (
         <>
@@ -507,7 +426,7 @@ export default function HomePage() {
         </>
       )}
 
-      {/* 💡 מודאל להוספה / עריכה של קטגוריה */}
+      {/* 💡 מודאל להוספה / עריכה של קטגוריה (Admin) */}
       {isCategoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dir-rtl">
