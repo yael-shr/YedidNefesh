@@ -84,3 +84,28 @@ export const resolveReportHandler = async (req, res, next) => {
     next(err);
   }
 };
+
+export const listChannelsHandler = async (req, res, next) => {
+  try {
+    const channels = await adminService.listChannelsForAdmin();
+    return sendSuccess(res, { channels }, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const updateChannelStatusHandler = async (req, res, next) => {
+  try {
+    const channel = await adminService.updateChannelBlockStatus(
+      req.params.id,
+      req.user._id,
+      {
+        isBlocked: req.body.isBlocked,
+        blockedReason: req.body.blockedReason,
+      }
+    );
+    return sendSuccess(res, { channel }, 200);
+  } catch (err) {
+    next(err);
+  }
+};

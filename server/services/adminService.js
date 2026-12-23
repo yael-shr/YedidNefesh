@@ -215,3 +215,52 @@ export const resolveReport = async (reportId, adminId, { action }) => {
 
   return report;
 };
+
+// שליפת כל הערוצים למנהל (כולל חסומים)
+export const listChannelsForAdmin = async () => {
+  const channels = await Channel.find({ deletedAt: null })
+    .select('name description followersCount totalViews isBlocked blockedReason createdAt')
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return channels;
+};
+
+// חסימה / שחרור ערוץ + תיעוד ב-AuditLog
+export const updateChannelBlockStatus = async (channelId, adminId, { isBlocked, blockedReason = '' }) => {
+  if (!mongoose.Types.ObjectId.isValid(channelId)) {
+    throw new AppError('מזהה ערוץ אינו תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  if (typeof isBlocked !== 'boolean') {
+    throw new AppError('השדה isBlocked חייב להיות true או false', 400, 'VALIDATION_ERROR');
+  }
+
+  const updateFields = {
+    isBlocked,
+    blockedReason: isBlocked ? (blockedReason?.trim() || 'חסימת ערוץ יזומה ע"י מנהל המערכת') : null,
+  };
+
+  const channel = await Channel.findOneAndUpdate(
+    { _id: channelId, deletedAt: null },
+    { $set: updateFields },
+    { new: true }
+  );
+
+  if (!channel) {
+    throw new AppError('הערוץ המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  await AuditLog.create({
+    actorId: adminId,
+    action: isBlocked ? 'CHANNEL_BLOCKED' : 'CHANNEL_UNBLOCKED',
+    targetType: 'Channel',
+    targetId: channel._id,
+    details: {
+      isBlocked,
+      blockedReason: updateFields.blockedReason,
+    },
+  });
+
+  return channel;
+};

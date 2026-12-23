@@ -380,20 +380,36 @@ export const recheckVideoEmbedStatus = async (videoId) => {
   try {
     await verifyYoutubeOEmbed(video.youtubeVideoId);
 
+    const nextStatus = video.status === 'blocked_embed' ? 'published' : video.status;
+    const now = new Date();
+
     video.isEmbeddable = true;
-    video.lastEmbedCheckAt = new Date();
-    if (video.status === 'blocked_embed') {
-      video.status = 'published';
-    }
-    await video.save();
+    video.lastEmbedCheckAt = now;
+    video.status = nextStatus;
+
+    await Video.findByIdAndUpdate(video._id, {
+      $set: {
+        isEmbeddable: true,
+        lastEmbedCheckAt: now,
+        status: nextStatus,
+      },
+    });
 
     return { video, embeddable: true };
   } catch (err) {
     if (err?.code === 'UNEMBEDDABLE_VIDEO') {
+      const now = new Date();
       video.isEmbeddable = false;
       video.status = 'blocked_embed';
-      video.lastEmbedCheckAt = new Date();
-      await video.save();
+      video.lastEmbedCheckAt = now;
+
+      await Video.findByIdAndUpdate(video._id, {
+        $set: {
+          isEmbeddable: false,
+          status: 'blocked_embed',
+          lastEmbedCheckAt: now,
+        },
+      });
 
       return { video, embeddable: false };
     }
