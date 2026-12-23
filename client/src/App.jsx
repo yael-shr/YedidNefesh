@@ -123,7 +123,7 @@ const Navigation = () => {
                 </Link>
               )}
 
-              {/* פרופיל + תפריט נפתח במעבר עכבר (דאשבורד, הערוץ שלי + התנתק) */}
+              {/* פרופיל + תפריט נפתח במעבר עכבר (הערוץ שלי + התנתק) */}
               <div className="group relative">
                 <Link
                   to="/profile"
@@ -137,19 +137,10 @@ const Navigation = () => {
 
                 <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                   <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        className="block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
-                      >
-                        דאשבורד ניהול
-                      </Link>
-                    )}
-
                     {user?.hasChannel && user?.channelId && (
                       <Link
                         to={`/channel/${user.channelId}`}
-                        className="mt-1 block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         הערוץ שלי
                       </Link>
