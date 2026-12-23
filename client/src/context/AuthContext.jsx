@@ -8,15 +8,25 @@ const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
-  // טעינה ראשונית וחידוש טוקן שקט
+  const openAuthModal = () => setIsAuthModalOpen(true);
+  const closeAuthModal = () => setIsAuthModalOpen(false);
+
+  // טעינה ראשונית שקטה - אורח לא מוקפץ בטעינת העמוד
   useEffect(() => {
     const initAuth = async () => {
       try {
-        const { accessToken } = await refreshApi();
-        setAccessToken(accessToken);
-        const userData = await getMeApi();
-        setUser(userData);
+        const res = await refreshApi();
+        const payload = res?.data?.data || res?.data || res;
+        const accessToken = payload?.accessToken;
+
+        if (accessToken) {
+          setAccessToken(accessToken);
+          const meRes = await getMeApi();
+          const userData = meRes?.data?.user || meRes?.data?.data?.user || meRes?.user || meRes?.data || meRes;
+          setUser(userData);
+        }
       } catch (err) {
         setUser(null);
         setAccessToken(null);
@@ -36,16 +46,32 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const login = async (email, password) => {
-    const { accessToken, user: userData } = await loginApi(email, password);
+    const res = await loginApi(email, password);
+    const payload = res?.data?.data || res?.data || res;
+    const accessToken = payload?.accessToken || res?.accessToken;
+    const userData = payload?.user || payload;
+
+    if (!accessToken || !userData) {
+      throw new Error('מבנה תגובת התחברות לא תקין מהשרת');
+    }
+
     setAccessToken(accessToken);
     setUser(userData);
+    setIsAuthModalOpen(false);
     return userData;
   };
 
   const register = async (formData) => {
-    const { accessToken, user: userData } = await registerApi(formData);
-    setAccessToken(accessToken);
-    setUser(userData);
+    const res = await registerApi(formData);
+    const payload = res?.data?.data || res?.data || res;
+    const accessToken = payload?.accessToken || res?.accessToken;
+    const userData = payload?.user || payload;
+
+    if (accessToken && userData) {
+      setAccessToken(accessToken);
+      setUser(userData);
+      setIsAuthModalOpen(false);
+    }
     return userData;
   };
 
@@ -55,10 +81,10 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setAccessToken(null);
       setUser(null);
+      setIsAuthModalOpen(false);
     }
   };
 
-  // 💡 העדכון המלא: שימור דגלי הערוץ והפרופיל העסקי בעת עדכון State
   const updateUserState = (updatedUser) => {
     setUser((prevUser) => {
       if (!prevUser) return updatedUser;
@@ -83,6 +109,9 @@ export const AuthProvider = ({ children }) => {
     hasChannel: Boolean(user?.hasChannel),
     hasBusinessProfile: Boolean(user?.hasBusinessProfile),
     isAdmin: Boolean(user?.roles?.includes('admin')),
+    isAuthModalOpen,
+    openAuthModal,
+    closeAuthModal,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

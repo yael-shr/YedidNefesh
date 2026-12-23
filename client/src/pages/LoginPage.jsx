@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import Logo from '../components/common/Logo';
 
-export const LoginPage = () => {
+export const LoginPage = ({ isModal = false, onSuccess }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -21,7 +21,11 @@ export const LoginPage = () => {
 
     try {
       await login(email, password);
-      navigate(from, { replace: true });
+      if (isModal) {
+        onSuccess?.();
+      } else {
+        navigate(from, { replace: true });
+      }
     } catch (err) {
       setError(err.response?.data?.error?.message || 'שגיאה בהתחברות למערכת');
     } finally {
@@ -30,8 +34,8 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center py-8">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+    <div className={`mx-auto flex w-full items-center justify-center ${isModal ? 'py-4' : 'min-h-[70vh] max-w-md py-8'}`}>
+      <div className={`w-full rounded-2xl bg-white p-6 transition-colors dark:bg-slate-900 ${isModal ? '' : 'border border-slate-200 shadow-sm dark:border-slate-800 sm:p-8'}`}>
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <Logo />
           <div>
@@ -39,7 +43,7 @@ export const LoginPage = () => {
               התחברות לחשבון
             </h1>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              שמחים לראות אותך שוב ב-YedidNefesh
+              {isModal ? 'התחברי כדי לסמן לייק ולהשתתף בקהילה' : 'שמחים לראות אותך שוב ב-YedidNefesh'}
             </p>
           </div>
         </div>
