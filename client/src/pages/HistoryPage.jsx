@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import VideoCard from '../components/VideoCard';
 import { getWatchHistory } from '../services/videoService';
 
 const HistoryPage = () => {
@@ -104,63 +105,15 @@ const HistoryPage = () => {
         <ul className="space-y-4">
           {history.map((entry) => {
             const video = entry.video;
-            if (!video) return null;
+            if (!video?._id) return null;
 
             return (
               <li key={entry._id}>
-                <Link
-                  to={`/watch/${video._id}`}
-                  className="group flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:p-4"
-                >
-                  {video.thumbnailUrl && (
-                    <div className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 sm:w-52">
-                      <img
-                        src={video.thumbnailUrl}
-                        alt={video.title || ''}
-                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                      />
-                    </div>
-                  )}
-
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 transition group-hover:text-sky-600 dark:text-slate-100 dark:group-hover:text-sky-400">
-                      {video.title}
-                    </h2>
-
-                    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600 dark:text-slate-400">
-                      <span className="font-medium text-slate-700 dark:text-slate-300">
-                        {video.channelId?.name || 'ערוץ'}
-                      </span>
-                      {video.categoryId?.name && (
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                          {video.categoryId.name}
-                        </span>
-                      )}
-                    </div>
-
-                    <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      <svg
-                        className="h-3.5 w-3.5 shrink-0"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                        />
-                      </svg>
-                      <span>
-                        נצפה לאחרונה:{' '}
-                        {entry.watchedAt
-                          ? new Date(entry.watchedAt).toLocaleString('he-IL')
-                          : 'לא ידוע'}
-                      </span>
-                    </p>
-                  </div>
-                </Link>
+                <VideoCard
+                  video={video}
+                  variant="horizontal"
+                  watchedAt={entry.watchedAt}
+                />
               </li>
             );
           })}

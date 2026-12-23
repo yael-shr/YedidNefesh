@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
 import { updateVideo, deleteVideo } from '../services/videoService';
 import FollowButton from '../components/FollowButton';
+import VideoCard from '../components/VideoCard';
 import EditChannelModal from '../components/channels/EditChannelModal';
 import { useAuth } from '../context/AuthContext';
 
@@ -283,59 +284,16 @@ export default function ChannelPage() {
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {videos.map((video) => (
-              <article
+              <VideoCard
                 key={video._id}
-                className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700"
-              >
-                <Link to={`/watch/${video._id}`} className="block">
-                  <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
-                    <img
-                      src={video.thumbnailUrl}
-                      alt={video.title}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                    />
-                    {video.status === 'draft' && (
-                      <span className="absolute right-2.5 top-2.5 rounded-full border border-slate-300 bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-slate-900 shadow-xs">
-                        טיוטה
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-4 pb-2">
-                    <h3 className="line-clamp-2 font-semibold leading-snug text-slate-900 transition group-hover:text-slate-700 dark:text-slate-100 dark:group-hover:text-white">
-                      {video.title}
-                    </h3>
-                  </div>
-                </Link>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-2">
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {video.viewsCount} צפיות
-                    </span>
-                  </div>
-
-                  {/* כפתורי ניהול סרטון לבעל הערוץ */}
-                  {isOwner && (
-                    <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50">
-                      <button
-                        type="button"
-                        onClick={() => openEditVideoModal(video)}
-                        className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                      >
-                        עריכה
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingVideoId === video._id}
-                        onClick={() => handleDeleteVideo(video._id)}
-                        className="rounded-lg border border-red-200 bg-white px-3 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900/50 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
-                      >
-                        {deletingVideoId === video._id ? 'מוחק...' : 'מחיקה'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </article>
+                video={video}
+                variant="channel"
+                onEdit={isOwner ? () => openEditVideoModal(video) : undefined}
+                onDelete={
+                  isOwner ? () => handleDeleteVideo(video._id) : undefined
+                }
+                isDeleting={deletingVideoId === video._id}
+              />
             ))}
           </div>
         )}

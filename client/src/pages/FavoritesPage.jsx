@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import FavoriteButton from '../components/FavoriteButton';
+import VideoCard from '../components/VideoCard';
 import {
   getFavoriteErrorMessage,
   getFavorites,
@@ -81,35 +81,15 @@ const FavoritesPage = () => {
             if (!video?._id) return null;
 
             return (
-              <li
-                key={entry._id}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
-              >
-                <Link to={`/watch/${video._id}`} className="block">
-                  <img
-                    src={video.thumbnailUrl}
-                    alt=""
-                    className="aspect-video w-full bg-slate-100 object-cover"
-                  />
-                  <div className="p-4 pb-2">
-                    <h2 className="line-clamp-2 font-semibold text-slate-900">
-                      {video.title}
-                    </h2>
-                    <p className="mt-2 text-sm text-slate-600">
-                      {video.channelId?.name || 'ערוץ'}
-                      {video.categoryId?.name ? ` · ${video.categoryId.name}` : ''}
-                    </p>
-                  </div>
-                </Link>
-                <div className="px-4 pb-4">
-                  <FavoriteButton
-                    videoId={video._id}
-                    isFavorite
-                    onToggle={(nextIsFavorite) =>
-                      handleFavoriteToggle(video._id, nextIsFavorite)
-                    }
-                  />
-                </div>
+              <li key={entry._id}>
+                <VideoCard
+                  video={video}
+                  isFavorite
+                  onFavoriteToggle={(nextIsFavorite) =>
+                    handleFavoriteToggle(video._id, nextIsFavorite)
+                  }
+                  favoriteClassName="px-4 pb-4"
+                />
               </li>
             );
           })}
