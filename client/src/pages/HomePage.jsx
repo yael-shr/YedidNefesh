@@ -8,12 +8,23 @@ import {
 } from '../services/favoriteService';
 import { getActiveCategories, getVideos } from '../services/videoService';
 import { getFeed } from '../services/feedService';
+import {
+  createCategoryApi,
+  updateCategoryApi,
+  deleteCategoryApi,
+} from '../services/categoryService';
 
 const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage() {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
+
+  // 💡 זיהוי הרשאת מנהל מערכת (Admin)
+  const isAdmin =
+    user?.role === 'admin' ||
+    (Array.isArray(user?.roles) && user.roles.includes('admin'));
+
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
@@ -27,6 +38,15 @@ export default function HomePage() {
   const [favoritesError, setFavoritesError] = useState(null);
   const [favoriteActionError, setFavoriteActionError] = useState('');
 
+  // 💡 State למודאל הוספה / עריכה של קטגוריות (Admin)
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState(null);
+  const [categoryNameInput, setCategoryNameInput] = useState('');
+  const [categoryDescInput, setCategoryDescInput] = useState('');
+  const [submittingCategory, setSubmittingCategory] = useState(false);
+  const [categoryModalError, setCategoryModalError] = useState('');
+
+  // שליפת מילת החיפוש מה-URL (מ-dev)
   const searchQuery = searchParams.get('search')?.trim() || '';
   const currentUserId = isAuthenticated && user?._id ? String(user._id) : '';
   const queryKey = `${currentUserId}|${searchQuery}|${categoryId}`;
@@ -34,7 +54,6 @@ export default function HomePage() {
 
   useEffect(() => {
     let isActive = true;
-
     const loadCategories = async () => {
       try {
         const data = await getActiveCategories();
@@ -50,7 +69,6 @@ export default function HomePage() {
         }
       }
     };
-
     loadCategories();
     return () => {
       isActive = false;
@@ -59,10 +77,8 @@ export default function HomePage() {
 
   useEffect(() => {
     if (authLoading || !isAuthenticated || !user?._id) return undefined;
-
     let isActive = true;
     const userId = String(user._id);
-
     const loadFavorites = async () => {
       try {
         const favorites = await getFavorites();
@@ -86,7 +102,6 @@ export default function HomePage() {
         }
       }
     };
-
     loadFavorites();
     return () => {
       isActive = false;
@@ -95,14 +110,11 @@ export default function HomePage() {
 
   useEffect(() => {
     if (authLoading) return undefined;
-
     let isActive = true;
-
     const loadContent = async () => {
       try {
         setLoading(true);
         setError('');
-
         if (searchQuery) {
           const result = await getVideos({ search: searchQuery, categoryId });
           if (isActive) {
@@ -111,15 +123,12 @@ export default function HomePage() {
           }
           return;
         }
-
         const res = await getFeed({
           categoryId: categoryId || null,
           page: activePage,
           limit: FEED_PAGE_LIMIT,
         });
-
         if (!isActive) return;
-
         const list = Array.isArray(res?.items) ? res.items : res?.data?.items || [];
         setItems((prev) => {
           if (activePage === 1) return list;
@@ -144,15 +153,14 @@ export default function HomePage() {
         }
       }
     };
-
     loadContent();
     return () => {
       isActive = false;
     };
   }, [authLoading, currentUserId, searchQuery, categoryId, activePage]);
 
-  const handleSelectCategory = (categoryId) => {
-    const nextCategoryId = categoryId ? String(categoryId) : '';
+  const handleSelectCategory = (selectedCatId) => {
+    const nextCategoryId = selectedCatId ? String(selectedCatId) : '';
     setCategoryId(nextCategoryId);
   };
 
@@ -168,6 +176,76 @@ export default function HomePage() {
     setPagination({ page: activePage + 1, key: queryKey });
   };
 
+  // 💡 פעולות ניהול קטגוריות עבור Admin
+  const handleOpenAddCategoryModal = () => {
+    setEditingCategory(null);
+    setCategoryNameInput('');
+    setCategoryDescInput('');
+    setCategoryModalError('');
+    setIsCategoryModalOpen(true);
+  };
+
+  const handleOpenEditCategoryModal = (category, event) => {
+    event.stopPropagation();
+    setEditingCategory(category);
+    setCategoryNameInput(category.name);
+    setCategoryDescInput(category.description || '');
+    setCategoryModalError('');
+    setIsCategoryModalOpen(true);
+  };
+
+  const handleDeleteCategory = async (catId, categoryName, event) => {
+    event.stopPropagation();
+    if (!window.confirm(`האם את בטוחה שברצונך למחוק את הקטגוריה "${categoryName}"?`)) return;
+
+    try {
+      await deleteCategoryApi(catId);
+      setCategories((prev) => prev.filter((c) => String(c._id) !== String(catId)));
+      if (categoryId === String(catId)) {
+        handleSelectCategory('');
+      }
+    } catch (err) {
+      alert(err?.response?.data?.error?.message || 'שגיאה במחיקת הקטגוריה');
+    }
+  };
+
+  const handleSaveCategory = async (e) => {
+    e.preventDefault();
+    if (!categoryNameInput.trim()) {
+      setCategoryModalError('שם הקטגוריה הוא שדה חובה');
+      return;
+    }
+
+    try {
+      setSubmittingCategory(true);
+      setCategoryModalError('');
+
+      if (editingCategory) {
+        const updated = await updateCategoryApi(editingCategory._id, {
+          name: categoryNameInput.trim(),
+          description: categoryDescInput.trim(),
+        });
+        setCategories((prev) =>
+          prev.map((c) => (c._id === editingCategory._id ? updated : c))
+        );
+      } else {
+        const created = await createCategoryApi({
+          name: categoryNameInput.trim(),
+          description: categoryDescInput.trim(),
+        });
+        setCategories((prev) => [...prev, created]);
+      }
+
+      setIsCategoryModalOpen(false);
+    } catch (err) {
+      setCategoryModalError(
+        err?.response?.data?.error?.message || 'שגיאה בשמירת הקטגוריה'
+      );
+    } finally {
+      setSubmittingCategory(false);
+    }
+  };
+
   const hasFilters = Boolean(searchQuery || categoryId);
   const favoritesMessage =
     favoriteActionError ||
@@ -177,7 +255,27 @@ export default function HomePage() {
 
   return (
     <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
-      {/* Category bar */}
+      <header className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">סרטונים</h1>
+          <p className="mt-1 text-slate-600">
+            פיד מותאם אישית, חיפוש וסינון שיעורים והרצאות
+          </p>
+        </div>
+
+        {/* 💡 כפתור "+ הוסף קטגוריה" – מוצג למנהל בלבד */}
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleOpenAddCategoryModal}
+            className="self-start sm:self-auto rounded-full bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow hover:bg-red-700 transition"
+          >
+            + הוסף קטגוריה
+          </button>
+        )}
+      </header>
+
+      {/* 💡 פס הקטגוריות (Category Bar) עם כפתורי עריכה ומחיקה למנהל */}
       <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2">
         <button
           type="button"
@@ -194,19 +292,46 @@ export default function HomePage() {
         {categories.map((category) => {
           const id = String(category._id || category.id);
           const isActive = categoryId === id;
+
           return (
-            <button
+            <div
               key={id}
-              type="button"
-              onClick={() => handleSelectCategory(id)}
-              className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+              className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium transition ${
                 isActive
                   ? 'bg-slate-900 text-white'
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
               }`}
             >
-              {category.name}
-            </button>
+              <button
+                type="button"
+                onClick={() => handleSelectCategory(id)}
+                className="outline-none"
+              >
+                {category.name}
+              </button>
+
+              {/* 💡 כפתורי עריכה ומחיקה למנהל בלבד */}
+              {isAdmin && (
+                <div className="mr-1.5 flex items-center gap-1 border-r border-slate-400/40 pr-1.5">
+                  <button
+                    type="button"
+                    onClick={(e) => handleOpenEditCategoryModal(category, e)}
+                    title="ערוך קטגוריה"
+                    className="text-xs hover:text-amber-400 transition"
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteCategory(id, category.name, e)}
+                    title="מחק קטגוריה"
+                    className="text-xs hover:text-red-400 transition"
+                  >
+                    🗑️
+                  </button>
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
@@ -216,12 +341,14 @@ export default function HomePage() {
           {categoryError}
         </p>
       )}
+
       {favoritesMessage && (
         <p role="alert" className="mb-4 text-sm text-red-600">
           {favoritesMessage}
         </p>
       )}
 
+      {/* פיד הסרטונים */}
       {loading && activePage === 1 ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, idx) => (
@@ -253,7 +380,6 @@ export default function HomePage() {
             {items.map((entry, idx) => {
               const video = entry?.video || entry;
               if (!video?._id) return null;
-
               return (
                 <VideoCard
                   key={video._id || idx}
@@ -298,6 +424,69 @@ export default function HomePage() {
             </div>
           )}
         </>
+      )}
+
+      {/* 💡 מודאל להוספה / עריכה של קטגוריה (Admin) */}
+      {isCategoryModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dir-rtl">
+            <h3 className="text-xl font-bold text-slate-900">
+              {editingCategory ? '✏️ עריכת קטגוריה' : '➕ הוספת קטגוריה חדשה'}
+            </h3>
+
+            {categoryModalError && (
+              <div className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+                {categoryModalError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveCategory} className="mt-4 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  שם הקטגוריה *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="לדוגמה: שיעורי עיון, מחשבה, הלכה..."
+                  value={categoryNameInput}
+                  onChange={(e) => setCategoryNameInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  תיאור (אופציונלי)
+                </label>
+                <textarea
+                  rows={3}
+                  placeholder="תיאור קצר על סוג התוכן..."
+                  value={categoryDescInput}
+                  onChange={(e) => setCategoryDescInput(e.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryModalOpen(false)}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                >
+                  ביטול
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingCategory}
+                  className="rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50 transition"
+                >
+                  {submittingCategory ? 'שומר...' : editingCategory ? 'עדכן' : 'צור קטגוריה'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </main>
   );
