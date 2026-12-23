@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import FavoriteButton from '../components/FavoriteButton';
+import VideoCard from '../components/VideoCard';
 import {
   getFavoriteErrorMessage,
   getFavorites,
@@ -335,54 +334,29 @@ export default function HomePage() {
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {items.map((entry, idx) => {
               const video = entry?.video || entry;
-              const channelName = video.channel || video.channelId?.name || 'ערוץ';
-              const categoryName = video.category || video.categoryId?.name || '';
+              if (!video?._id) return null;
 
               return (
-                <article
+                <VideoCard
                   key={video._id || idx}
-                  className="relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-                >
-                  <Link to={`/watch/${video._id}`} className="block">
-                    <img
-                      src={video.thumbnailUrl}
-                      alt=""
-                      className="aspect-video w-full bg-slate-100 object-cover"
-                    />
-                    <div className="p-4">
-                      <h2 className="line-clamp-2 font-semibold text-slate-900">
-                        {video.title}
-                      </h2>
-                      <p className="mt-2 text-sm text-slate-600">{channelName}</p>
-                      {categoryName && (
-                        <p className="mt-1 text-xs text-slate-500">{categoryName}</p>
-                      )}
-                      {typeof video.viewsCount === 'number' && (
-                        <p className="mt-2 text-xs text-slate-500">
-                          {video.viewsCount.toLocaleString('he-IL')} צפיות
-                        </p>
-                      )}
-                    </div>
-                  </Link>
-                  <FavoriteButton
-                    videoId={video._id}
-                    isFavorite={
-                      isAuthenticated &&
-                      favoritesForUserId === String(user?._id) &&
-                      favoriteIds.includes(String(video._id))
-                    }
-                    disabled={
-                      authLoading ||
-                      (isAuthenticated &&
-                        favoritesForUserId !== String(user?._id))
-                    }
-                    className="absolute left-2 top-2"
-                    onToggle={(nextIsFavorite) =>
-                      handleFavoriteToggle(video._id, nextIsFavorite)
-                    }
-                    onError={setFavoriteActionError}
-                  />
-                </article>
+                  video={video}
+                  showViews
+                  isFavorite={
+                    isAuthenticated &&
+                    favoritesForUserId === String(user?._id) &&
+                    favoriteIds.includes(String(video._id))
+                  }
+                  favoriteDisabled={
+                    authLoading ||
+                    (isAuthenticated &&
+                      favoritesForUserId !== String(user?._id))
+                  }
+                  favoriteClassName="absolute left-2 top-2"
+                  onFavoriteToggle={(nextIsFavorite) =>
+                    handleFavoriteToggle(video._id, nextIsFavorite)
+                  }
+                  onFavoriteError={setFavoriteActionError}
+                />
               );
             })}
           </div>
