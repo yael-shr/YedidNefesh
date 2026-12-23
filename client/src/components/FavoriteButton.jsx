@@ -67,16 +67,18 @@ const FavoriteButton = ({
               : 'הוספה למועדפים'
             : 'התחברות כדי לשמור למועדפים'
         }
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 dark:disabled:opacity-70 ${
           isFavorite && isAuthenticated
-            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200 dark:hover:bg-rose-900/70 dark:disabled:border-rose-900 dark:disabled:bg-rose-950/40 dark:disabled:text-rose-300'
+            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:border-slate-700 dark:disabled:bg-slate-800/70 dark:disabled:text-slate-400'
         }`}
       >
         <span
           aria-hidden="true"
           className={`text-lg leading-none ${
-            isFavorite && isAuthenticated ? 'text-rose-600' : 'text-slate-400'
+            isFavorite && isAuthenticated
+              ? 'text-rose-600 dark:text-rose-300'
+              : 'text-slate-400 dark:text-slate-400'
           }`}
         >
           {isFavorite && isAuthenticated ? '♥' : '♡'}
@@ -92,7 +94,7 @@ const FavoriteButton = ({
         </span>
       </button>
       {error && (
-        <span role="alert" className="max-w-56 text-xs text-red-600">
+        <span role="alert" className="max-w-56 text-xs text-red-600 dark:text-red-400">
           {error}
         </span>
       )}

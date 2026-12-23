@@ -87,7 +87,7 @@ const Navigation = () => {
 
           {isAuthenticated ? (
             <>
-              {/* 💡 כפתור בולט למנהל מערכת בלבד למעלה! */}
+              {/* כפתור בולט למנהל מערכת בלבד למעלה */}
               {isAdmin && (
                 <Link
                   to="/admin"
@@ -123,7 +123,7 @@ const Navigation = () => {
                 </Link>
               )}
 
-              {/* פרופיל משתמש */}
+              {/* פרופיל + תפריט נפתח במעבר עכבר (דאשבורד, הערוץ שלי + התנתק) */}
               <div className="group relative">
                 <Link
                   to="/profile"
@@ -137,6 +137,15 @@ const Navigation = () => {
 
                 <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
                   <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                    {isAdmin && (
+                      <Link
+                        to="/admin"
+                        className="block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                      >
+                        דאשבורד ניהול
+                      </Link>
+                    )}
+
                     {user?.hasChannel && user?.channelId && (
                       <Link
                         to={`/channel/${user.channelId}`}
@@ -201,16 +210,55 @@ function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
-              {/* נתיבים מוגנים */}
-              <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
-              <Route path="/history" element={<ProtectedRoute><HistoryPage /></ProtectedRoute>} />
-              <Route path="/favorites" element={<ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
-              <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-
-              <Route path="/publish" element={<RoleGuard allowCreatorOrAdmin><PublishVideoPage /></RoleGuard>} />
-
-              {/* 💡 נתיב מוגן של מנהל המערכת */}
-              <Route path="/admin" element={<RoleGuard requireAdmin><AdminDashboard /></RoleGuard>} />
+              {/* נתיבים מוגנים (נדרשת התחברות) */}
+              <Route
+                path="/notifications"
+                element={
+                  <ProtectedRoute>
+                    <NotificationsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/history"
+                element={
+                  <ProtectedRoute>
+                    <HistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/favorites"
+                element={
+                  <ProtectedRoute>
+                    <FavoritesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/profile"
+                element={
+                  <ProtectedRoute>
+                    <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/publish"
+                element={
+                  <RoleGuard allowCreatorOrAdmin>
+                    <PublishVideoPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute roles={['admin']}>
+                    <AdminDashboard />
+                  </ProtectedRoute>
+                }
+              />
             </Routes>
           </main>
         </div>

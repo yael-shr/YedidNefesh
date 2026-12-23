@@ -1,15 +1,13 @@
-
 import axios from 'axios';
 
 let accessToken = null;
+let refreshPromise = null;
 
 export const setAccessToken = (token) => {
   accessToken = token;
 };
 
-export const getAccessToken = () => {
-  return accessToken;
-};
+export const getAccessToken = () => accessToken;
 
 export const clearAccessToken = () => {
   accessToken = null;
@@ -22,9 +20,9 @@ const api = axios.create({
 
 api.interceptors.request.use((config) => {
   if (accessToken) {
+    config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
-
   return config;
 });
 
@@ -32,27 +30,43 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const url = originalRequest?.url || '';
 
     if (
       error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url.includes('/auth/refresh') &&
-      !originalRequest.url.includes('/auth/login')
+      !url.includes('/auth/refresh') &&
+      !url.includes('/auth/login')
     ) {
       originalRequest._retry = true;
 
       try {
-        const res = await api.post('/auth/refresh');
+        if (!refreshPromise) {
+          refreshPromise = api
+            .post('/auth/refresh')
+            .then((res) => {
+              const newToken = res.data?.data?.accessToken ?? res.data?.accessToken ?? null;
+              setAccessToken(newToken);
+              return newToken;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
 
-        const newAccessToken = res.data?.data?.accessToken;
+        const newToken = await refreshPromise;
+        if (!newToken) {
+          clearAccessToken();
+          return Promise.reject(error);
+        }
 
-        setAccessToken(newAccessToken);
-
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
+        originalRequest.headers = originalRequest.headers || {};
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       } catch (refreshError) {
         clearAccessToken();
+        window.dispatchEvent(new Event('auth:logout'));
         return Promise.reject(refreshError);
       }
     }
