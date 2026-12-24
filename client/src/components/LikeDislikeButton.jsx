@@ -209,7 +209,7 @@ export default function LikeDislikeButton({
     <div className="inline-flex flex-col items-start gap-1">
       <div
         dir="ltr"
-        className="inline-flex h-9 items-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-800 select-none transition-colors dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+        className="inline-flex h-9 items-center overflow-hidden rounded-full border border-stone-200/80 bg-white text-[#0F172A] shadow-xs select-none transition-colors dark:border-slate-700/80 dark:bg-[#161F33] dark:text-slate-100"
       >
         <button
           type="button"
@@ -219,8 +219,8 @@ export default function LikeDislikeButton({
           aria-label="לייק"
           className={`inline-flex h-full items-center gap-2 px-3.5 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             liked
-              ? 'bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white'
-              : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'
+              ? 'bg-[#D81B45]/10 text-[#D81B45] dark:bg-[#D81B45]/20 dark:text-rose-300'
+              : 'hover:bg-stone-100 dark:hover:bg-[#1D2840]'
           }`}
         >
           <ThumbIcon direction="up" filled={liked} />
@@ -230,7 +230,7 @@ export default function LikeDislikeButton({
         </button>
 
         <span
-          className="h-5 w-[1px] bg-slate-300 dark:bg-slate-700"
+          className="h-5 w-[1px] bg-stone-200 dark:bg-slate-700/80"
           aria-hidden="true"
         />
 
@@ -242,8 +242,8 @@ export default function LikeDislikeButton({
           aria-label="דיסלייק"
           className={`inline-flex h-full items-center justify-center gap-1.5 px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
             disliked
-              ? 'bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white'
-              : 'hover:bg-slate-200/80 dark:hover:bg-slate-700/70'
+              ? 'bg-stone-200 text-[#0F172A] dark:bg-slate-700 dark:text-white'
+              : 'hover:bg-stone-100 dark:hover:bg-[#1D2840]'
           }`}
         >
           <ThumbIcon direction="down" filled={disliked} />

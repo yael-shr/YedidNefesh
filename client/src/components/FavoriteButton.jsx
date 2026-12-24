@@ -67,18 +67,18 @@ const FavoriteButton = ({
               : 'הוספה למועדפים'
             : 'התחברות כדי לשמור למועדפים'
         }
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 dark:disabled:opacity-70 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium shadow-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D81B45] focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-[#0B1120] dark:disabled:opacity-70 ${
           isFavorite && isAuthenticated
-            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-200 dark:hover:bg-rose-900/70 dark:disabled:border-rose-900 dark:disabled:bg-rose-950/40 dark:disabled:text-rose-300'
-            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 dark:disabled:border-slate-700 dark:disabled:bg-slate-800/70 dark:disabled:text-slate-400'
+            ? 'border-[#D81B45]/30 bg-rose-50 text-[#D81B45] hover:bg-rose-100 dark:border-[#D81B45]/40 dark:bg-[#D81B45]/15 dark:text-rose-300 dark:hover:bg-[#D81B45]/25 dark:disabled:border-[#D81B45]/25 dark:disabled:bg-[#D81B45]/10'
+            : 'border-stone-200/80 bg-white text-[#475569] hover:border-[#D81B45]/30 hover:bg-stone-50 hover:text-[#0F172A] dark:border-slate-700/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:border-[#D81B45]/40 dark:hover:bg-[#1D2840] dark:hover:text-white dark:disabled:border-slate-800 dark:disabled:bg-[#141C2F]'
         }`}
       >
         <span
           aria-hidden="true"
           className={`text-lg leading-none ${
             isFavorite && isAuthenticated
-              ? 'text-rose-600 dark:text-rose-300'
-              : 'text-slate-400 dark:text-slate-400'
+              ? 'text-[#D81B45] dark:text-rose-400'
+              : 'text-[#64748B] dark:text-[#94A3B8]'
           }`}
         >
           {isFavorite && isAuthenticated ? '♥' : '♡'}

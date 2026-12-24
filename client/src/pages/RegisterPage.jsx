@@ -126,24 +126,24 @@ export const RegisterPage = () => {
   };
 
   const getInputClasses = (hasError, isLtr = false) =>
-    `w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 ${
+    `w-full rounded-xl border bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 ${
       isLtr ? 'text-left' : 'text-right'
     } ${
       hasError
-        ? 'border-red-500 focus:border-red-500 focus:ring-2 focus:ring-red-500/20 dark:border-red-500'
-        : 'border-slate-300 focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700'
+        ? 'border-[#D81B45] focus:border-[#D81B45] focus:ring-2 focus:ring-[#D81B45]/20 dark:border-rose-500'
+        : 'border-stone-200 focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]'
     }`;
 
   return (
     <div className="mx-auto flex min-h-[75vh] max-w-md items-center justify-center py-8">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+      <div className="w-full rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33] sm:p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <Logo />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
               יצירת חשבון חדש
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
               הצטרפי לקהילת YedidNefesh
             </p>
           </div>
@@ -153,7 +153,7 @@ export const RegisterPage = () => {
         {serverError && (
           <div
             role="alert"
-            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
           >
             {serverError}
           </div>
@@ -299,17 +299,17 @@ export const RegisterPage = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full rounded-full bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-2 w-full rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? 'יוצר חשבון...' : 'הרשמה למערכת'}
           </button>
         </form>
 
-        <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-600 dark:border-slate-800 dark:text-slate-400">
+        <p className="mt-6 border-t border-stone-200/70 pt-5 text-center text-sm text-[#475569] dark:border-slate-800/60 dark:text-[#94A3B8]">
           כבר יש לך חשבון?{' '}
           <Link
             to="/login"
-            className="font-semibold text-red-600 transition hover:underline dark:text-red-400"
+            className="font-semibold text-[#D81B45] transition hover:underline dark:text-rose-400"
           >
             התחברות כאן
           </Link>

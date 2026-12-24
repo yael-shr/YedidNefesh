@@ -70,19 +70,19 @@ export const ProfilePage = () => {
   const avatarInitial = (user?.displayName || user?.username || 'U')[0].toUpperCase();
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 pb-10">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-10">
       {/* כרטיס כותרת פרופיל */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-900 text-2xl font-bold text-white shadow-sm dark:bg-white dark:text-slate-900">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#D81B45] text-2xl font-bold text-white shadow-sm shadow-[#D81B45]/25">
               {avatarInitial}
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+              <h1 className="text-2xl font-bold text-[#0F172A] dark:text-white">
                 {user?.displayName || user?.username}
               </h1>
-              <p className="text-sm text-slate-500 dark:text-slate-400">
+              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
                 @{user?.username} • {user?.email}
               </p>
               {user?.roles?.length > 0 && (
@@ -90,7 +90,7 @@ export const ProfilePage = () => {
                   {user.roles.map((role) => (
                     <span
                       key={role}
-                      className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300"
                     >
                       {role}
                     </span>
@@ -102,22 +102,22 @@ export const ProfilePage = () => {
         </div>
 
         {/* סטטוסים: ערוץ יוצר ופרופיל עסקי */}
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/60">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">ערוץ יוצר:</span>
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-stone-200/70 pt-4 dark:border-slate-800/60">
+          <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs dark:border-slate-700/80 dark:bg-[#0F1629]">
+            <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">ערוץ יוצר:</span>
             {user?.hasChannel ? (
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">פעיל</span>
             ) : (
-              <span className="text-slate-500 dark:text-slate-400">לא פתוח</span>
+              <span className="text-[#64748B] dark:text-[#94A3B8]">לא פתוח</span>
             )}
           </div>
 
-          <div className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800/60">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">פרופיל עסקי:</span>
+          <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs dark:border-slate-700/80 dark:bg-[#0F1629]">
+            <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">פרופיל עסקי:</span>
             {user?.hasBusinessProfile ? (
               <span className="font-semibold text-emerald-600 dark:text-emerald-400">פעיל</span>
             ) : (
-              <span className="text-slate-500 dark:text-slate-400">לא פתוח</span>
+              <span className="text-[#64748B] dark:text-[#94A3B8]">לא פתוח</span>
             )}
           </div>
         </div>
@@ -126,10 +126,10 @@ export const ProfilePage = () => {
       {/* הודעת הצלחה / שגיאה */}
       {message && (
         <div
-          className={`rounded-xl border p-4 text-sm font-medium ${
+          className={`rounded-2xl border p-4 text-sm font-medium ${
             isError
-              ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-400'
+              ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300'
+              : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300'
           }`}
         >
           {message}
@@ -143,7 +143,7 @@ export const ProfilePage = () => {
             <button
               type="button"
               onClick={() => setIsCreateChannelOpen(true)}
-              className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+              className="rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
             >
               + פתיחת ערוץ יוצר תוכן
             </button>
@@ -153,7 +153,7 @@ export const ProfilePage = () => {
             <button
               type="button"
               onClick={() => setShowBusinessForm(!showBusinessForm)}
-              className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+              className="rounded-full border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]"
             >
               {showBusinessForm ? 'ביטול פתיחת פרופיל עסקי' : 'הפעלת פרופיל עסקי למפרסם'}
             </button>
@@ -179,14 +179,14 @@ export const ProfilePage = () => {
       {showBusinessForm && (
         <form
           onSubmit={handleCreateBusiness}
-          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900"
+          className="space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]"
         >
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
             הגדרת פרופיל עסקי למפרסם
           </h3>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
               שם העסק / העמותה
             </label>
             <input
@@ -194,12 +194,12 @@ export const ProfilePage = () => {
               required
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
               מספר ח.פ / ע.מ
             </label>
             <input
@@ -207,12 +207,12 @@ export const ProfilePage = () => {
               required
               value={businessIdNumber}
               onChange={(e) => setBusinessIdNumber(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
               אימייל ליצירת קשר
             </label>
             <input
@@ -221,7 +221,7 @@ export const ProfilePage = () => {
               dir="ltr"
               value={contactEmail}
               onChange={(e) => setContactEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-left text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-left text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
@@ -229,7 +229,7 @@ export const ProfilePage = () => {
             <button
               type="submit"
               disabled={businessLoading}
-              className="rounded-full bg-slate-900 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+              className="rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
             >
               {businessLoading ? 'מפעיל...' : 'הפעל פרופיל עסקי'}
             </button>
@@ -240,24 +240,24 @@ export const ProfilePage = () => {
       {/* טופס עריכת פרופיל אישי */}
       <form
         onSubmit={handleSave}
-        className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900"
+        className="space-y-5 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]"
       >
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">עריכת פרטי פרופיל</h2>
+        <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">עריכת פרטי פרופיל</h2>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
             שם תצוגה
           </label>
           <input
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:border-slate-400 dark:focus:bg-slate-800"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
             אודות (Bio)
           </label>
           <textarea
@@ -265,15 +265,15 @@ export const ProfilePage = () => {
             value={bio}
             onChange={(e) => setBio(e.target.value)}
             placeholder="ספרו קצת על עצמכם..."
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-slate-500 focus:bg-white focus:ring-2 focus:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500 dark:focus:border-slate-400 dark:focus:bg-slate-800"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
           />
         </div>
 
-        <div className="flex justify-end border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="flex justify-end border-t border-stone-200/70 pt-4 dark:border-slate-800/60">
           <button
             type="submit"
             disabled={saving}
-            className="rounded-full bg-slate-900 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-50 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+            className="rounded-full bg-[#D81B45] px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
           >
             {saving ? 'שומר...' : 'שמור שינויים'}
           </button>

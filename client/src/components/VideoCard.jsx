@@ -31,25 +31,25 @@ const VideoCard = ({
     <Link
       to={`/channel/${channelId}`}
       onClick={stopActionPropagation}
-      className="text-sm text-slate-600 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-400"
+      className="text-sm font-medium text-[#475569] transition hover:text-[#D81B45] dark:text-[#94A3B8] dark:hover:text-rose-400"
     >
       {channelName}
     </Link>
   ) : (
-    <span className="text-sm text-slate-600 dark:text-slate-400">
+    <span className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
       {channelName}
     </span>
   );
 
   if (variant === 'horizontal') {
     return (
-      <article className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:items-center sm:p-4">
+      <article className="flex flex-col gap-4 rounded-2xl border border-stone-200/80 bg-white p-3.5 shadow-sm transition hover:border-[#D81B45]/25 hover:shadow-md dark:border-slate-800/60 dark:bg-[#161F33] dark:hover:border-[#D81B45]/35 sm:flex-row sm:items-center sm:p-4">
         <Link
           to={`/watch/${video._id}`}
           className="group flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center"
         >
           {video.thumbnailUrl && (
-            <div className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 sm:w-52">
+            <div className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-stone-100 dark:bg-[#0F1629] sm:w-52">
               <img
                 src={video.thumbnailUrl}
                 alt={video.title || ''}
@@ -58,15 +58,15 @@ const VideoCard = ({
             </div>
           )}
           <div className="min-w-0 flex-1 space-y-2">
-            <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 transition group-hover:text-sky-600 dark:text-slate-100 dark:group-hover:text-sky-400">
+            <h2 className="line-clamp-2 text-lg font-semibold leading-snug text-[#0F172A] transition group-hover:text-[#D81B45] dark:text-white dark:group-hover:text-rose-400">
               {video.title}
             </h2>
             {categoryName && (
-              <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="inline-block rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
                 {categoryName}
               </span>
             )}
-            <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <p className="flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
               <svg
                 className="h-3.5 w-3.5 shrink-0"
                 fill="none"
@@ -103,42 +103,34 @@ const VideoCard = ({
     <article
       className={
         isChannelVariant
-          ? 'group flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700'
-          : 'relative overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900'
+          ? 'group flex flex-col justify-between overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#D81B45]/30 hover:shadow-md dark:border-slate-800/60 dark:bg-[#161F33] dark:hover:border-[#D81B45]/35 dark:hover:shadow-[0_10px_28px_-14px_rgba(216,27,69,0.3)]'
+          : 'group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#D81B45]/30 hover:shadow-md dark:border-slate-800/60 dark:bg-[#161F33] dark:hover:border-[#D81B45]/35 dark:hover:shadow-[0_10px_28px_-14px_rgba(216,27,69,0.3)]'
       }
     >
       <Link to={`/watch/${video._id}`} className="group block">
-        <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+        <div className="relative aspect-video w-full overflow-hidden bg-stone-100 dark:bg-[#0F1629]">
           <img
             src={video.thumbnailUrl}
             alt={isChannelVariant ? video.title || '' : ''}
-            className={`h-full w-full object-cover ${
-              isChannelVariant ? 'transition duration-300 group-hover:scale-[1.03]' : ''
-            }`}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
           />
           {isChannelVariant && video.status === 'draft' && (
-            <span className="absolute right-2.5 top-2.5 rounded-full border border-slate-300 bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-slate-900 shadow-xs">
+            <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/80 bg-amber-50/95 px-2.5 py-0.5 text-xs font-semibold text-[#92400E] shadow-xs dark:border-amber-500/30 dark:bg-[#0F1629]/90 dark:text-amber-300">
               טיוטה
             </span>
           )}
         </div>
-        <div className={isChannelVariant ? 'p-4 pb-2' : 'p-4'}>
-          <h2
-            className={`line-clamp-2 font-semibold text-slate-900 dark:text-slate-100 ${
-              isChannelVariant
-                ? 'leading-snug transition group-hover:text-slate-700 dark:group-hover:text-white'
-                : ''
-            }`}
-          >
+        <div className={isChannelVariant ? 'p-4 pb-2' : 'p-4 pb-2.5'}>
+          <h2 className="line-clamp-2 font-semibold leading-snug text-[#0F172A] transition group-hover:text-[#D81B45] dark:text-white dark:group-hover:text-rose-400">
             {video.title}
           </h2>
           {!isChannelVariant && categoryName && (
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <span className="mt-2 inline-block rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
               {categoryName}
-            </p>
+            </span>
           )}
           {showViews && typeof video.viewsCount === 'number' && (
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
               {video.viewsCount.toLocaleString('he-IL')} צפיות
             </p>
           )}
@@ -150,7 +142,7 @@ const VideoCard = ({
           <div className="flex items-center justify-between gap-2 px-4 pb-3 pt-2">
             {channelLink}
             {typeof video.viewsCount === 'number' && (
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+              <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                 {video.viewsCount.toLocaleString('he-IL')} צפיות
               </span>
             )}
@@ -158,13 +150,13 @@ const VideoCard = ({
           {(onEdit || onDelete) && (
             <div
               onClick={stopActionPropagation}
-              className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/90 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/50"
+              className="flex items-center justify-end gap-2 border-t border-stone-200/70 bg-stone-50/80 px-4 py-2.5 dark:border-slate-800/60 dark:bg-[#111829]"
             >
               {onEdit && (
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                  className="rounded-full border border-stone-300 bg-white px-3.5 py-1 text-xs font-medium text-[#0F172A] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-slate-200 dark:hover:bg-[#1D2840]"
                 >
                   עריכה
                 </button>
@@ -174,7 +166,7 @@ const VideoCard = ({
                   type="button"
                   disabled={isDeleting}
                   onClick={onDelete}
-                  className="rounded-lg border border-red-200 bg-white px-3 py-1 text-xs font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900/50 dark:bg-slate-800 dark:text-red-400 dark:hover:bg-red-950/50"
+                  className="rounded-full border border-rose-200 bg-white px-3.5 py-1 text-xs font-medium text-[#D81B45] transition hover:bg-rose-50 disabled:opacity-50 dark:border-[#D81B45]/30 dark:bg-[#161F33] dark:text-rose-400 dark:hover:bg-[#D81B45]/15"
                 >
                   {isDeleting ? 'מוחק...' : 'מחיקה'}
                 </button>
@@ -193,7 +185,7 @@ const VideoCard = ({
           onClick={stopActionPropagation}
           className={
             favoriteClassName ||
-            (isChannelVariant ? 'px-4 pb-4' : 'absolute left-2 top-2')
+            (isChannelVariant ? 'px-4 pb-4' : 'absolute left-2.5 top-2.5')
           }
         >
           <FavoriteButton

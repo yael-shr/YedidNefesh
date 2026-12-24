@@ -244,30 +244,38 @@ const WatchPage = () => {
 
   if (loading && !video) {
     return (
-      <div className="mx-auto max-w-5xl space-y-4 animate-pulse pb-10">
-        <div className="aspect-video w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
-        <div className="h-7 w-2/3 rounded-lg bg-slate-200 dark:bg-slate-800" />
-        <div className="flex gap-3">
-          <div className="h-5 w-28 rounded-full bg-slate-200 dark:bg-slate-800" />
-          <div className="h-5 w-24 rounded-full bg-slate-200 dark:bg-slate-800" />
+      <div className="mx-auto w-full max-w-[1700px] animate-pulse pb-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-8 xl:col-span-9">
+            <div className="aspect-video w-full rounded-2xl bg-stone-200/80 dark:bg-[#161F33]" />
+            <div className="h-7 w-2/3 rounded-lg bg-stone-200/80 dark:bg-[#161F33]" />
+            <div className="flex gap-3">
+              <div className="h-5 w-28 rounded-full bg-stone-200/80 dark:bg-[#161F33]" />
+              <div className="h-5 w-24 rounded-full bg-stone-200/80 dark:bg-[#161F33]" />
+            </div>
+            <div className="h-24 w-full rounded-2xl bg-stone-200/80 dark:bg-[#161F33]" />
+          </div>
+          <div className="hidden space-y-3 lg:col-span-4 lg:block xl:col-span-3">
+            <div className="h-48 w-full rounded-2xl bg-stone-200/80 dark:bg-[#161F33]" />
+            <div className="h-32 w-full rounded-2xl bg-stone-200/80 dark:bg-[#161F33]" />
+          </div>
         </div>
-        <div className="h-24 w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
       </div>
     );
   }
 
   if (!video) {
     return (
-      <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+      <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
+        <h1 className="text-xl font-bold text-[#0F172A] dark:text-white">
           {error || 'הסרטון לא נמצא'}
         </h1>
-        <p className="text-sm text-slate-600 dark:text-slate-400">
+        <p className="text-sm text-[#475569] dark:text-[#94A3B8]">
           בדקי שהקישור תקין או שהסרטון זמין לצפייה.
         </p>
         <Link
           to="/"
-          className="mt-2 rounded-full bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-700 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
+          className="mt-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
         >
           חזרה לדף הבית
         </Link>
@@ -343,20 +351,23 @@ const WatchPage = () => {
       );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-12">
-      {/* נגן הסרטון */}
-      <div className="overflow-hidden rounded-2xl bg-black shadow-md">
-        <VideoPlayer
-          youtubeVideoId={video.youtubeVideoId}
-          title={video.title}
-          status={video.status}
-        />
-      </div>
+    <div className="mx-auto w-full max-w-[1700px] pb-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* עמודה ראשית: נגן הסרטון וכל הרכיבים שמתחתיו */}
+        <div className="space-y-6 lg:col-span-8 xl:col-span-9">
+          {/* נגן הסרטון */}
+          <div className="overflow-hidden rounded-2xl bg-black shadow-md shadow-black/15 ring-1 ring-stone-200/80 dark:shadow-black/40 dark:ring-slate-800/80">
+            <VideoPlayer
+              youtubeVideoId={video.youtubeVideoId}
+              title={video.title}
+              status={video.status}
+            />
+          </div>
 
       {/* כותרת, מטא-דאטה, תגובות וכפתור שיתוף */}
-      <section className="space-y-3 border-b border-slate-200 pb-5 dark:border-slate-800">
+      <section className="space-y-3 border-b border-stone-200/80 pb-5 dark:border-slate-800/60">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="text-xl font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">
+          <h1 className="text-xl font-bold leading-snug text-[#0F172A] dark:text-white sm:text-2xl">
             {video.title}
           </h1>
 
@@ -389,9 +400,9 @@ const WatchPage = () => {
                 <button
                   type="button"
                   onClick={handleOpenShareModal}
-                  className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                  className="inline-flex items-center gap-2 rounded-full border border-stone-200/80 bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition hover:border-[#D81B45]/30 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:border-[#D81B45]/40 dark:hover:bg-[#1D2840]"
                 >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <svg className="h-4 w-4 text-[#D81B45]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -405,72 +416,71 @@ const WatchPage = () => {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-sm text-slate-600 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-2.5 text-sm text-[#475569] dark:text-[#94A3B8]">
           {channelName &&
             (channelId ? (
               <Link
                 to={`/channel/${channelId}`}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="rounded-full border border-stone-200/80 bg-white px-3.5 py-1 font-semibold text-[#0F172A] shadow-xs transition hover:border-[#D81B45]/40 hover:text-[#D81B45] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-white dark:hover:border-[#D81B45]/40 dark:hover:text-rose-400"
               >
                 {channelName}
               </Link>
             ) : (
-              <span className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <span className="rounded-full border border-stone-200/80 bg-white px-3.5 py-1 font-semibold text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-white">
                 {channelName}
               </span>
             ))}
 
           {categoryName && (
-            <span className="rounded-full bg-slate-200/70 px-3 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <span className="rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
               {categoryName}
             </span>
           )}
 
           {views !== null && (
-            <span className="text-xs sm:text-sm">
+            <span className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8] sm:text-sm">
               {views.toLocaleString('he-IL')} צפיות
             </span>
           )}
         </div>
-        {viewError && <p className="text-sm text-red-600">{viewError}</p>}
+        {viewError && <p className="text-sm text-red-600 dark:text-rose-400">{viewError}</p>}
         {currentFavoritesError && (
-          <p role="alert" className="text-sm text-red-600">{currentFavoritesError}</p>
+          <p role="alert" className="text-sm text-red-600 dark:text-rose-400">{currentFavoritesError}</p>
         )}
       </section>
 
       {/* תיאור הסרטון */}
-
-<div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-  {video.description ? (
-    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-100">
-      {video.description}
-    </p>
-  ) : (
-    <p className="text-sm text-slate-500 dark:text-slate-300">
-      אין תיאור לסרטון זה.
-    </p>
-  )}
-</div>
+      <div className="rounded-2xl border border-stone-200/80 bg-white p-5 text-sm leading-relaxed text-[#475569] shadow-sm whitespace-pre-line dark:border-slate-800/60 dark:bg-[#161F33] dark:text-slate-200">
+        {video.description ? (
+          <p className="whitespace-pre-line text-sm leading-relaxed text-[#0F172A]/90 dark:text-slate-200">
+            {video.description}
+          </p>
+        ) : (
+          <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+            אין תיאור לסרטון זה.
+          </p>
+        )}
+      </div>
 
       {/* חלון שיתוף סרטון למשתמש */}
       {isShareOpen && (
         <div
           dir="rtl"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
         >
           <form
             onSubmit={handleSendShare}
-            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl transition-colors dark:border-slate-800 dark:bg-slate-900"
+            className="w-full max-w-md rounded-2xl border border-stone-200/80 bg-white p-5 shadow-2xl transition-colors dark:border-slate-800/80 dark:bg-[#161F33]"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
+              <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
                 שיתוף סרטון למשתמש
               </h2>
               <button
                 type="button"
                 onClick={() => setIsShareOpen(false)}
                 aria-label="סגור"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-sm text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-sm text-[#64748B] transition hover:bg-stone-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
               >
                 ✕
               </button>
@@ -482,15 +492,15 @@ const WatchPage = () => {
                 value={searchQuery}
                 onChange={handleSearchChange}
                 placeholder="חיפוש לפי שם משתמש או תצוגה..."
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
               />
             </div>
 
-            <div className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-700">
+            <div className="mt-3 max-h-56 divide-y divide-stone-200/70 overflow-y-auto rounded-xl border border-stone-200/80 dark:divide-slate-800/60 dark:border-slate-800/80">
               {loadingUsers ? (
-                <p className="p-3 text-xs text-slate-500 dark:text-slate-400">טוען משתמשים...</p>
+                <p className="p-3 text-xs text-[#64748B] dark:text-[#94A3B8]">טוען משתמשים...</p>
               ) : users.length === 0 ? (
-                <p className="p-3 text-xs text-slate-500 dark:text-slate-400">לא נמצאו משתמשים</p>
+                <p className="p-3 text-xs text-[#64748B] dark:text-[#94A3B8]">לא נמצאו משתמשים</p>
               ) : (
                 users.map((u) => {
                   const isSelected = String(selectedUserId) === String(u._id);
@@ -501,20 +511,20 @@ const WatchPage = () => {
                       onClick={() => setSelectedUserId(u._id)}
                       className={`flex w-full items-center justify-between px-3.5 py-2.5 text-right text-sm transition ${
                         isSelected
-                          ? 'bg-sky-50 font-semibold text-sky-900 dark:bg-sky-950/60 dark:text-sky-200'
-                          : 'bg-white text-slate-800 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
+                          ? 'bg-[#D81B45]/10 font-semibold text-[#D81B45] dark:bg-[#D81B45]/15 dark:text-rose-300'
+                          : 'bg-white text-[#0F172A] hover:bg-stone-50 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:bg-[#1D2840]'
                       }`}
                     >
                       <div>
                         <div>{u.displayName || u.username}</div>
                         {u.username && (
-                          <div className="text-xs text-slate-400 dark:text-slate-500" dir="ltr">
+                          <div className="text-xs text-[#64748B] dark:text-[#94A3B8]" dir="ltr">
                             @{u.username}
                           </div>
                         )}
                       </div>
                       {isSelected && (
-                        <span className="text-xs font-bold text-sky-700 dark:text-sky-400">
+                        <span className="text-xs font-bold text-[#D81B45] dark:text-rose-400">
                           ✓ נבחר
                         </span>
                       )}
@@ -525,7 +535,7 @@ const WatchPage = () => {
             </div>
 
             {shareError && (
-              <p className="mt-3 text-xs font-medium text-red-600 dark:text-red-400">
+              <p className="mt-3 text-xs font-medium text-red-600 dark:text-rose-400">
                 {shareError}
               </p>
             )}
@@ -535,18 +545,18 @@ const WatchPage = () => {
               </p>
             )}
 
-            <div className="mt-4 flex justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <div className="mt-4 flex justify-end gap-2 border-t border-stone-200/80 pt-3 dark:border-slate-800/60">
               <button
                 type="button"
                 onClick={() => setIsShareOpen(false)}
-                className="rounded-full bg-slate-100 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
               >
                 סגור
               </button>
               <button
                 type="submit"
                 disabled={sendingShare || !selectedUserId}
-                className="rounded-full bg-sky-700 px-5 py-2 text-xs font-bold text-white transition hover:bg-sky-800 disabled:opacity-50 dark:bg-sky-600 dark:hover:bg-sky-700"
+                className="rounded-full bg-[#D81B45] px-5 py-2 text-xs font-bold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
               >
                 {sendingShare ? 'שולח...' : 'שלח'}
               </button>
@@ -557,17 +567,46 @@ const WatchPage = () => {
 
       {/* אזור התגובות */}
       {activeVideoId && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-5">
-          <CommentSection videoId={activeVideoId} />
-        </div>
+        <CommentSection videoId={activeVideoId} />
       )}
 
       {/* אזור הפורום המתוזמן */}
       {activeVideoId && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+        <div className="rounded-2xl border border-[#D81B45]/25 bg-white p-5 shadow-sm shadow-[#D81B45]/5 transition-colors dark:border-[#D81B45]/30 dark:bg-[#161F33] dark:shadow-[0_0_24px_-10px_rgba(216,27,69,0.28)] sm:p-6">
           <ScheduledForumSection videoId={activeVideoId} video={video} />
         </div>
       )}
+        </div>
+
+        {/* עמודת סרטונים נוספים בצד */}
+        <aside className="space-y-4 lg:col-span-4 xl:col-span-3">
+          <div className="sticky top-20 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
+            <div className="flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
+              <h2 className="flex items-center gap-2 text-base font-bold text-[#0F172A] dark:text-white">
+                <span>🎬</span>
+                <span>סרטונים נוספים</span>
+              </h2>
+              <span className="rounded-full bg-[#D81B45]/10 px-2.5 py-0.5 text-xs font-semibold text-[#D81B45] dark:bg-[#D81B45]/20 dark:text-rose-300">
+                מומלצים
+              </span>
+            </div>
+            <div className="mt-4 flex flex-col items-center justify-center py-8 text-center">
+              <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 dark:bg-[#0F1629]">
+                <svg className="h-6 w-6 text-[#D81B45]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <p className="text-sm font-semibold text-[#0F172A] dark:text-slate-200">
+                סרטוני חיזוק מומלצים
+              </p>
+              <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                סרטונים נוספים יוצגו כאן בהתאם לקטגוריה ולנושאי הצפייה
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 };
