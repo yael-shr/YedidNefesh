@@ -53,18 +53,19 @@ export const ProfilePage = () => {
     setMessage('');
     setIsError(false);
 
-    try {
-      await createBusinessProfile({ companyName, businessIdNumber, contactEmail });
-      const freshUser = await getMeApi();
-      updateUserState(freshUser);
-      setShowBusinessForm(false);
-      setMessage('הפרופיל העסקי הופעל בהצלחה! עכשיו יש לך גישה לדשבורד מפרסם.');
-    } catch (err) {
-      setIsError(true);
-      setMessage(err.response?.data?.error?.message || 'שגיאה בהפעלת הפרופיל העסקי');
-    } finally {
-      setBusinessLoading(false);
-    }
+  try {
+  await createBusinessProfile({ companyName, businessIdNumber, contactEmail });
+  const freshUser = await getMeApi();
+  updateUserState(freshUser);
+  setShowBusinessForm(false);
+  setMessage('הפרופיל העסקי הופעל בהצלחה! עכשיו יש לך גישה לדשבורד מפרסם.');
+  navigate('/advertiser');
+} catch (err) {
+  setIsError(true);
+  setMessage(err.response?.data?.error?.message || 'שגיאה בהפעלת הפרופיל העסקי');
+} finally {
+  setBusinessLoading(false);
+}
   };
 
   const avatarInitial = (user?.displayName || user?.username || 'U')[0].toUpperCase();
@@ -136,31 +137,37 @@ export const ProfilePage = () => {
         </div>
       )}
 
-      {/* כפתורי פעולה: פתיחת ערוץ / הפעלת פרופיל עסקי */}
-      {(!user?.hasChannel || !user?.hasBusinessProfile) && (
-        <div className="flex flex-wrap gap-3">
-          {!user?.hasChannel && (
-            <button
-              type="button"
-              onClick={() => setIsCreateChannelOpen(true)}
-              className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
-            >
-              + פתיחת ערוץ יוצר תוכן
-            </button>
-          )}
+      {/* כפתורי פעולה: פתיחת ערוץ / פרופיל עסקי ודשבורד מפרסם */}
+<div className="flex flex-wrap gap-3">
+  {!user?.hasChannel && (
+    <button
+      type="button"
+      onClick={() => setIsCreateChannelOpen(true)}
+      className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+    >
+      + פתיחת ערוץ יוצר תוכן
+    </button>
+  )}
 
-          {!user?.hasBusinessProfile && (
-            <button
-              type="button"
-              onClick={() => setShowBusinessForm(!showBusinessForm)}
-              className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
-            >
-              {showBusinessForm ? 'ביטול פתיחת פרופיל עסקי' : 'הפעלת פרופיל עסקי למפרסם'}
-            </button>
-          )}
-        </div>
-      )}
-
+  {user?.hasBusinessProfile ? (
+    <button
+      type="button"
+      onClick={() => navigate('/advertiser')}
+      className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+    >
+      מעבר לדשבורד מפרסם
+    </button>
+  ) : (
+    <button
+      type="button"
+      onClick={() => setShowBusinessForm(!showBusinessForm)}
+      className="rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800"
+    >
+      {showBusinessForm ? 'ביטול פתיחת פרופיל עסקי' : 'הפעלת פרופיל עסקי למפרסם'}
+    </button>
+  )}
+</div>
+      
       {/* מודאל פתיחת ערוץ */}
       <CreateChannelModal
         isOpen={isCreateChannelOpen}

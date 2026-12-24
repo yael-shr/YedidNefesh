@@ -1,0 +1,233 @@
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { getMyCampaigns, getCategories } from '../services/businessService';
+import BusinessProfileSetup from '../components/advertiser/BusinessProfileSetup';
+import AdvertiserKpiBar from '../components/advertiser/AdvertiserKpiBar';
+import CreateCampaignForm from '../components/advertiser/CreateCampaignForm';
+import CampaignCard from '../components/advertiser/CampaignCard';
+import { CARD_CLASSES, extractErrorMessage } from '../components/advertiser/advertiserUtils';
+
+export default function AdvertiserDashboard() {
+  const { user } = useAuth();
+  const [businessActivatedLocally, setBusinessActivatedLocally] = useState(false);
+  const hasBusinessProfile = Boolean(user?.hasBusinessProfile || businessActivatedLocally);
+
+  const [campaigns, setCampaigns] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loadingData, setLoadingData] = useState(false);
+  const [dataError, setDataError] = useState('');
+  const [categoriesError, setCategoriesError] = useState('');
+
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [feedback, setFeedback] = useState({ text: '', type: '' });
+
+  const loadDashboardData = useCallback(async () => {
+    setLoadingData(true);
+    setDataError('');
+    setCategoriesError('');
+
+    const [campaignsResult, categoriesResult] = await Promise.allSettled([
+      getMyCampaigns(),
+      getCategories(),
+    ]);
+
+    if (campaignsResult.status === 'fulfilled') {
+      const list = Array.isArray(campaignsResult.value) ? campaignsResult.value : [];
+      setCampaigns(list);
+      if (list.length === 0) setShowCreateForm(true);
+    } else {
+      setDataError(
+        extractErrorMessage(campaignsResult.reason, 'לא ניתן לטעון את רשימת הקמפיינים כרגע.')
+      );
+    }
+
+    if (categoriesResult.status === 'fulfilled') {
+      const cats = Array.isArray(categoriesResult.value)
+        ? categoriesResult.value
+        : categoriesResult.value?.categories || [];
+      setCategories(cats);
+    } else {
+      setCategoriesError('לא הצלחנו לטעון את רשימת הקטגוריות (ניתן ליצור קמפיין גם בלעדיהן).');
+    }
+
+    setLoadingData(false);
+  }, []);
+
+  useEffect(() => {
+    if (hasBusinessProfile) loadDashboardData();
+  }, [hasBusinessProfile, loadDashboardData]);
+
+  const categoryNameMap = useMemo(() => {
+    const map = {};
+    categories.forEach((cat) => {
+      const id = cat._id || cat.id;
+      if (id) map[id] = cat.name || cat.title || cat.slug || 'קטגוריה';
+    });
+    return map;
+  }, [categories]);
+
+  const handleBusinessCreated = () => {
+    setBusinessActivatedLocally(true);
+    setFeedback({
+      text: 'הפרופיל העסקי הוקם בהצלחה! כעת ניתן ליצור את הקמפיין הראשון שלך.',
+      type: 'success',
+    });
+  };
+
+  const handleCampaignCreated = (created) => {
+    setShowCreateForm(false);
+    setFeedback({
+      text: 'הקמפיין נוצר בהצלחה בסטטוס pending וממתין לאישור מנהל מערכת.',
+      type: 'pending',
+    });
+    if (created?._id) {
+      setCampaigns((prev) => [created, ...prev]);
+    } else {
+      loadDashboardData();
+    }
+  };
+
+  if (!hasBusinessProfile) {
+    return <BusinessProfileSetup onSuccess={handleBusinessCreated} />;
+  }
+
+  return (
+    <div
+      dir="rtl"
+      className="min-h-[calc(100vh-7rem)] space-y-6 rounded-3xl bg-slate-50 p-4 dark:bg-slate-900 sm:p-6 lg:p-8"
+    >
+      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-700 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            דשבורד מפרסם
+          </h1>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            ניהול קמפיינים, מיקוד קטגוריות ל-AI ומעקב אחר חשיפות, הקלקות וניצול תקציב.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            to="/profile"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            הפרופיל שלי
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-500"
+          >
+            {showCreateForm ? 'סגירת טופס' : '+ קמפיין חדש'}
+          </button>
+        </div>
+      </div>
+
+      {feedback.text && (
+        <div
+          className={`flex items-start justify-between gap-3 rounded-xl border p-4 text-sm font-medium ${
+            feedback.type === 'pending'
+              ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300'
+              : 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span>{feedback.text}</span>
+            {feedback.type === 'pending' && (
+              <span className="rounded-full border border-amber-400 bg-amber-200 px-2.5 py-0.5 text-xs font-bold text-amber-950 dark:border-amber-400/50 dark:bg-amber-500/25 dark:text-amber-200">
+                pending · ממתין לאישור
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setFeedback({ text: '', type: '' })}
+            className="shrink-0 text-xs underline opacity-80 hover:opacity-100"
+          >
+            סגור
+          </button>
+        </div>
+      )}
+
+      <AdvertiserKpiBar campaigns={campaigns} />
+
+      {showCreateForm && (
+        <CreateCampaignForm
+          categories={categories}
+          categoriesError={categoriesError}
+          onCreated={handleCampaignCreated}
+          onCancel={() => setShowCreateForm(false)}
+        />
+      )}
+
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+            הקמפיינים שלי ({campaigns.length})
+          </h2>
+          <button
+            type="button"
+            onClick={loadDashboardData}
+            disabled={loadingData}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            {loadingData ? 'מרענן...' : 'רענן נתונים'}
+          </button>
+        </div>
+
+        {dataError && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300">
+            <span>{dataError}</span>
+            <button
+              type="button"
+              onClick={loadDashboardData}
+              className="rounded-lg bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500"
+            >
+              נסה שוב
+            </button>
+          </div>
+        )}
+
+        {loadingData ? (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {[1, 2].map((key) => (
+              <div
+                key={key}
+                className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800"
+              />
+            ))}
+          </div>
+        ) : campaigns.length === 0 && !dataError ? (
+          <div className={`${CARD_CLASSES} py-12 text-center`}>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+              עדיין אין לך קמפיינים
+            </h3>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              צרו את הקמפיין הראשון למעלה כדי להופיע בפיד ובמודעות Pre-roll לפני סרטונים.
+            </p>
+            {!showCreateForm && (
+              <button
+                type="button"
+                onClick={() => setShowCreateForm(true)}
+                className="mt-5 rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-500"
+              >
+                + צור קמפיין ראשון
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {campaigns.map((campaign) => (
+              <CampaignCard
+                key={campaign._id}
+                campaign={campaign}
+                categoryNameMap={categoryNameMap}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

@@ -1,6 +1,39 @@
 import api from './api';
 
-export const createBusinessProfile = async (payload) => {
-  const response = await api.post('/business-profiles', payload);
+// 1. הקמת פרופיל עסקי למפרסם (BusinessProfile)
+export const createBusinessProfile = async (profileData) => {
+  const response = await api.post('/business-profiles', profileData);
+  return response.data.data;
+};
+
+// 2. יצירת קמפיין פרסומי חדש (נוצר בסטטוס pending)
+export const createCampaign = async (campaignData) => {
+  const response = await api.post('/campaigns', campaignData);
+  return response.data.data;
+};
+
+// 3. שליפת כל הקמפיינים של המפרסם המחובר
+export const getMyCampaigns = async () => {
+  const response = await api.get('/campaigns/my');
+  return response.data.data;
+};
+
+// 4. שליפת קטגוריות זמינות לפילוח קהל יעד (AI)
+export const getCategories = async () => {
+  const response = await api.get('/categories');
+  return response.data?.data ?? response.data;
+};
+
+// 5. דיווח אירוע חשיפה או הקלקה (חיוב אטומי בשרת)
+export const trackAdEvent = async (campaignId, eventType) => {
+  const response = await api.post(`/campaigns/${campaignId}/events`, { eventType });
+  return response.data.data;
+};
+
+// 6. שליפת מודעות Pre-roll מותאמות לסרטון
+export const getPreRollAds = async (videoId, limit = 2) => {
+  const response = await api.get('/ads/preroll', {
+    params: { videoId, limit },
+  });
   return response.data.data;
 };
