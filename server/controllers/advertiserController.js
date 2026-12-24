@@ -1,0 +1,72 @@
+import * as advertisingService from '../services/advertisingService.js';
+
+function handleControllerError(err, res, next) {
+  if (err.statusCode) {
+    return res.status(err.statusCode).json({
+      success: false,
+      message: err.message
+    });
+  }
+  return next(err);
+}
+
+// 1. הקמת פרופיל עסקי
+export async function createBusinessProfile(req, res, next) {
+  try {
+    const { companyName, businessIdNumber, contactEmail } = req.body ?? {};
+    const profile = await advertisingService.createBusinessProfile(req.user._id, {
+      companyName,
+      businessIdNumber,
+      contactEmail
+    });
+
+    return res.status(201).json({ success: true, data: profile });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
+
+// 2. יצירת קמפיין חדש (בסטטוס pending)
+export async function createCampaign(req, res, next) {
+  try {
+    const { name, creative, targetCategories, budgetTotal, startDate, endDate } =
+      req.body ?? {};
+    const campaign = await advertisingService.createCampaign(req.user._id, {
+      name,
+      creative,
+      targetCategories,
+      budgetTotal,
+      startDate,
+      endDate
+    });
+
+    return res.status(201).json({ success: true, data: campaign });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
+
+// 3. שליפת הקמפיינים שלי (כולל חישוב CTR)
+export async function getMyCampaigns(req, res, next) {
+  try {
+    const campaigns = await advertisingService.getMyCampaigns(req.user._id);
+
+    return res.status(200).json({ success: true, data: campaigns });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
+
+// 4. תיעוד אירוע פרסומת (חשיפה / הקלקה) וחיוב אטומי
+export async function trackAdEvent(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { eventType } = req.body ?? {};
+
+    await advertisingService.trackAdEvent(id, eventType, req.user?._id || null);
+
+    return res.status(200).json({ success: true, message: 'Ad event tracked' });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
