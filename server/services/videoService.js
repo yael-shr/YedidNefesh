@@ -502,3 +502,67 @@ export const recheckStaleVideos = async (batchSize = 20) => {
 
   return { checked: videosToCheck.length, blocked: blockedCount };
 };
+/**
+ * שליפת סרטונים מומלצים/קשורים סביב סרטון נוכחי (מאותה קטגוריה או מאותו ערוץ)
+ */
+export const getRelatedVideos = async (videoId, limit = 10) => {
+  if (!mongoose.Types.ObjectId.isValid(videoId)) {
+    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
+  }
+
+  // 1. איתור הסרטון הנוכחי כדי לדעת קטגוריה וערוץ
+  const currentVideo = await Video.findOne({ _id: videoId, deletedAt: null });
+  if (!currentVideo) {
+    throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  // 2. איתור ערוצים חסומים או מחוקים
+  const blockedChannels = await Channel.find({
+    $or: [{ isBlocked: true }, { deletedAt: { $ne: null } }],
+  })
+    .select('_id')
+    .lean();
+  const blockedChannelIds = blockedChannels.map((c) => c._id);
+
+  // 3. שאילתת איתור סרטונים מאותה קטגוריה או מאותו ערוץ
+  const filter = {
+    _id: { $ne: currentVideo._id },
+    status: 'published',
+    deletedAt: null,
+    channelId: { $nin: blockedChannelIds },
+    $or: [
+      { categoryId: currentVideo.categoryId },
+      { channelId: currentVideo.channelId },
+    ],
+  };
+
+  const limitNum = Math.min(Math.max(parseInt(limit, 10) || 10, 1), 20);
+
+  const relatedVideos = await Video.find(filter)
+    .populate({ path: 'channelId', select: 'name avatarUrl' })
+    .populate({ path: 'categoryId', select: 'name slug' })
+    .lean();
+
+  // ערבוב אקראי (Random Shuffle)
+  const shuffled = relatedVideos.sort(() => 0.5 - Math.random());
+
+  // 4. אם אין מספיק סרטונים מאותו ערוץ/קטגוריה - השלמה מסרטונים כלליים מפורסמים
+  if (shuffled.length < limitNum) {
+    const existingIds = [currentVideo._id, ...shuffled.map((v) => v._id)];
+    const fallbackVideos = await Video.find({
+      _id: { $nin: existingIds },
+      status: 'published',
+      deletedAt: null,
+      channelId: { $nin: blockedChannelIds },
+    })
+      .sort({ createdAt: -1 })
+      .limit(limitNum - shuffled.length)
+      .populate({ path: 'channelId', select: 'name avatarUrl' })
+      .populate({ path: 'categoryId', select: 'name slug' })
+      .lean();
+
+    return [...shuffled, ...fallbackVideos];
+  }
+
+  return shuffled.slice(0, limitNum);
+};
