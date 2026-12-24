@@ -24,22 +24,22 @@ function getNotificationBadge(type) {
     case 'direct_share':
       return {
         label: 'שיתוף סרטון',
-        style: 'bg-sky-100 text-sky-800 dark:bg-sky-950/70 dark:text-sky-300',
+        style: 'border border-rose-200 bg-rose-50 text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300',
       };
     case 'comment_tag':
       return {
         label: 'תיוג בתגובה',
-        style: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+        style: 'border border-amber-200 bg-amber-50 text-[#B45309] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
       };
     case 'video_tag':
       return {
         label: 'תיוג בסרטון',
-        style: 'bg-purple-100 text-purple-800 dark:bg-purple-950/70 dark:text-purple-300',
+        style: 'border border-purple-200 bg-purple-50 text-purple-800 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-300',
       };
     default:
       return {
         label: 'התראה',
-        style: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+        style: 'border border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]',
       };
   }
 }
@@ -175,15 +175,15 @@ export default function NotificationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl pb-10">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]">
         {/* כותרת ופעולות */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 px-5 py-4 dark:border-slate-800/60 sm:px-6">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white">
               התראות
             </h1>
             {unreadCount > 0 && (
-              <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold text-red-700 dark:bg-red-950/60 dark:text-red-400">
+              <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300">
                 {unreadCount} חדשות
               </span>
             )}
@@ -195,8 +195,8 @@ export default function NotificationsPage() {
               onClick={() => setFilter('all')}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === 'all'
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                  : 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
+                  ? 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25'
+                  : 'border border-stone-200 bg-stone-50 text-[#475569] hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]'
               }`}
             >
               הכל ({notifications.length})
@@ -206,8 +206,8 @@ export default function NotificationsPage() {
               onClick={() => setFilter('unread')}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                 filter === 'unread'
-                  ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                  : 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
+                  ? 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25'
+                  : 'border border-stone-200 bg-stone-50 text-[#475569] hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]'
               }`}
             >
               לא נקראו ({unreadCount})
@@ -217,7 +217,7 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="mr-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 ring-1 ring-slate-300 transition hover:bg-slate-100 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+                className="mr-1 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:bg-[#1D2840]"
               >
                 סמן הכל כנקרא
               </button>
@@ -229,7 +229,7 @@ export default function NotificationsPage() {
         {error && (
           <div
             role="alert"
-            className="border-b border-red-200 bg-red-50 px-6 py-3 text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
+            className="border-b border-red-200 bg-red-50 px-6 py-3 text-xs font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
           >
             {error}
           </div>
@@ -237,31 +237,31 @@ export default function NotificationsPage() {
 
         {/* תוכן הרשימה */}
         {loading ? (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-stone-200/70 dark:divide-slate-800/60">
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
                 className="flex items-start gap-4 px-5 py-4 animate-pulse sm:px-6"
               >
-                <div className="h-11 w-11 shrink-0 rounded-full bg-slate-200 dark:bg-slate-800" />
+                <div className="h-11 w-11 shrink-0 rounded-full bg-stone-200 dark:bg-slate-800" />
                 <div className="flex-1 space-y-2 py-1">
                   <div className="flex gap-2">
-                    <div className="h-4 w-20 rounded-full bg-slate-200 dark:bg-slate-800" />
-                    <div className="h-4 w-24 rounded bg-slate-200 dark:bg-slate-800" />
+                    <div className="h-4 w-20 rounded-full bg-stone-200 dark:bg-slate-800" />
+                    <div className="h-4 w-24 rounded bg-stone-200 dark:bg-slate-800" />
                   </div>
-                  <div className="h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-800" />
+                  <div className="h-4 w-3/4 rounded bg-stone-200 dark:bg-slate-800" />
                 </div>
               </div>
             ))}
           </div>
         ) : displayedNotifications.length === 0 ? (
           <div className="p-12 text-center">
-            <p className="text-sm font-medium text-slate-600 dark:text-slate-400">
+            <p className="text-sm font-medium text-[#64748B] dark:text-[#94A3B8]">
               {filter === 'unread' ? 'אין התראות שלא נקראו' : 'עדיין אין לך התראות'}
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+          <div className="divide-y divide-stone-200/70 dark:divide-slate-800/60">
             {displayedNotifications.map((item) => {
               const badge = getNotificationBadge(item.type);
               const senderInitial = (
@@ -278,12 +278,12 @@ export default function NotificationsPage() {
                   onClick={() => handleOpenNotification(item)}
                   className={`flex w-full items-start gap-4 px-5 py-4 text-right transition sm:px-6 ${
                     !item.isRead
-                      ? 'bg-slate-100/90 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800'
-                      : 'bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800/60'
+                      ? 'bg-[#D81B45]/[0.04] hover:bg-[#D81B45]/[0.08] dark:bg-[#D81B45]/10 dark:hover:bg-[#D81B45]/15'
+                      : 'bg-white hover:bg-stone-50 dark:bg-[#161F33] dark:hover:bg-[#1D2840]'
                   }`}
                 >
                   {/* אווטאר שולח */}
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-800 text-sm font-bold text-white dark:bg-slate-700">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#D81B45]/10 text-sm font-bold text-[#D81B45] dark:bg-[#D81B45]/20 dark:text-rose-300">
                     {senderInitial}
                   </div>
 
@@ -295,17 +295,17 @@ export default function NotificationsPage() {
                       >
                         {badge.label}
                       </span>
-                      <span className="text-xs text-slate-400 dark:text-slate-500">
+                      <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                         {formatTime(item.createdAt)}
                       </span>
                     </div>
 
-                    <p className="text-sm font-semibold leading-relaxed text-slate-900 dark:text-slate-100">
+                    <p className="text-sm font-semibold leading-relaxed text-[#0F172A] dark:text-white">
                       {item.message}
                     </p>
 
                     {hasTargetVideo && (
-                      <span className="mt-1.5 inline-block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      <span className="mt-1.5 inline-block text-xs font-semibold text-[#D81B45] dark:text-rose-400">
                         לחצי לצפייה בסרטון ←
                       </span>
                     )}
@@ -315,7 +315,7 @@ export default function NotificationsPage() {
                   {!item.isRead && (
                     <span
                       title="לא נקרא"
-                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-slate-900 dark:bg-white"
+                      className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-[#D81B45]"
                     />
                   )}
                 </button>

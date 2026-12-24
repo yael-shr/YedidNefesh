@@ -264,15 +264,15 @@ export default function HomePage({ onCategoryBarChange }) {
     () => (
       <div
         dir="rtl"
-        className="flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         <button
           type="button"
           onClick={() => handleSelectCategory('')}
-          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-medium transition ${
+          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${
             !categoryId
-              ? 'bg-slate-900 text-white'
-              : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+              ? 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25'
+              : 'border border-stone-200/80 bg-white text-[#0F172A] hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:border-slate-700 dark:hover:bg-[#1D2840] dark:hover:text-white'
           }`}
         >
           הכל
@@ -287,8 +287,8 @@ export default function HomePage({ onCategoryBarChange }) {
               key={id}
               className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium transition ${
                 isActive
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                  ? 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25'
+                  : 'border border-stone-200/80 bg-white text-[#0F172A] hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:border-slate-700 dark:hover:bg-[#1D2840] dark:hover:text-white'
               }`}
             >
               <button
@@ -301,7 +301,7 @@ export default function HomePage({ onCategoryBarChange }) {
 
               {/* 💡 כפתורי עריכה ומחיקה למנהל בלבד */}
               {isAdmin && (
-                <div className="mr-1.5 flex items-center gap-1 border-r border-slate-400/40 pr-1.5">
+                <div className="mr-1.5 flex items-center gap-1 border-r border-current/20 pr-1.5">
                   <button
                     type="button"
                     onClick={(e) => handleOpenEditCategoryModal(category, e)}
@@ -314,7 +314,7 @@ export default function HomePage({ onCategoryBarChange }) {
                     type="button"
                     onClick={(e) => handleDeleteCategory(id, category.name, e)}
                     title="מחק קטגוריה"
-                    className="text-xs transition hover:text-red-400"
+                    className="text-xs transition hover:text-rose-300"
                   >
                     🗑️
                   </button>
@@ -328,7 +328,7 @@ export default function HomePage({ onCategoryBarChange }) {
           <button
             type="button"
             onClick={handleOpenAddCategoryModal}
-            className="shrink-0 whitespace-nowrap rounded-full bg-red-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700"
+            className="shrink-0 whitespace-nowrap rounded-full bg-[#D81B45] px-4 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
             + הוסף קטגוריה
           </button>
@@ -364,39 +364,48 @@ export default function HomePage({ onCategoryBarChange }) {
       : '');
 
   return (
-    <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
+    <main dir="rtl" className="mx-auto min-h-screen max-w-[1440px] py-2">
       {categoryError && (
-        <p role="alert" className="mb-4 text-sm text-red-600">
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
+        >
           {categoryError}
         </p>
       )}
 
       {favoritesMessage && (
-        <p role="alert" className="mb-4 text-sm text-red-600">
+        <p
+          role="alert"
+          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
+        >
           {favoritesMessage}
         </p>
       )}
 
       {/* פיד הסרטונים */}
       {loading && activePage === 1 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, idx) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, idx) => (
             <div
               key={idx}
-              className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white p-2"
+              className="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-2.5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]"
             >
-              <div className="aspect-video w-full rounded-lg bg-slate-200" />
-              <div className="mt-3 h-4 w-4/5 rounded bg-slate-200" />
-              <div className="mt-2 h-3 w-1/2 rounded bg-slate-200" />
+              <div className="aspect-video w-full rounded-xl bg-stone-200/80 dark:bg-slate-800/70" />
+              <div className="mt-3 h-4 w-4/5 rounded-full bg-stone-200/80 dark:bg-slate-800/70" />
+              <div className="mt-2 h-3 w-1/2 rounded-full bg-stone-200/80 dark:bg-slate-800/70" />
             </div>
           ))}
         </div>
       ) : error && activePage === 1 ? (
-        <p role="alert" className="py-12 text-center text-red-600">
+        <p
+          role="alert"
+          className="rounded-2xl border border-red-200 bg-red-50 py-12 text-center text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
+        >
           {error}
         </p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600">
+        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center text-[#475569] shadow-sm dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8]">
           <p>
             {hasFilters
               ? 'לא נמצאו סרטונים התואמים לחיפוש או לקטגוריה שנבחרו.'
@@ -405,7 +414,7 @@ export default function HomePage({ onCategoryBarChange }) {
         </div>
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {items.map((entry, idx) => {
               const video = entry?.video || entry;
               if (!video?._id) return null;
@@ -424,7 +433,7 @@ export default function HomePage({ onCategoryBarChange }) {
                     (isAuthenticated &&
                       favoritesForUserId !== String(user?._id))
                   }
-                  favoriteClassName="absolute left-2 top-2"
+                  favoriteClassName="absolute left-2.5 top-2.5"
                   onFavoriteToggle={(nextIsFavorite) =>
                     handleFavoriteToggle(video._id, nextIsFavorite)
                   }
@@ -435,18 +444,18 @@ export default function HomePage({ onCategoryBarChange }) {
           </div>
 
           {error && activePage > 1 && (
-            <p role="alert" className="mt-6 text-center text-sm text-red-600">
+            <p role="alert" className="mt-6 text-center text-sm text-red-600 dark:text-rose-400">
               {error}
             </p>
           )}
 
           {hasMore && (
-            <div className="mt-8 flex justify-center">
+            <div className="mt-10 flex justify-center">
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleLoadMore}
-                className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+                className="rounded-full bg-[#D81B45] px-7 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-60"
               >
                 {loading ? 'טוען...' : 'טען עוד'}
               </button>
@@ -457,21 +466,21 @@ export default function HomePage({ onCategoryBarChange }) {
 
       {/* 💡 מודאל להוספה / עריכה של קטגוריה (Admin) */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="dir-rtl w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <h3 className="text-xl font-bold text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="dir-rtl w-full max-w-md rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl dark:border-slate-800/80 dark:bg-[#161F33]">
+            <h3 className="text-xl font-bold text-[#0F172A] dark:text-white">
               {editingCategory ? '✏️ עריכת קטגוריה' : '➕ הוספת קטגוריה חדשה'}
             </h3>
 
             {categoryModalError && (
-              <div className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700">
+              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
                 {categoryModalError}
               </div>
             )}
 
             <form onSubmit={handleSaveCategory} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1.5 block text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
                   שם הקטגוריה *
                 </label>
                 <input
@@ -480,12 +489,12 @@ export default function HomePage({ onCategoryBarChange }) {
                   placeholder="לדוגמה: שיעורי עיון, מחשבה, הלכה..."
                   value={categoryNameInput}
                   onChange={(e) => setCategoryNameInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">
+                <label className="mb-1.5 block text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
                   תיאור (אופציונלי)
                 </label>
                 <textarea
@@ -493,7 +502,7 @@ export default function HomePage({ onCategoryBarChange }) {
                   placeholder="תיאור קצר על סוג התוכן..."
                   value={categoryDescInput}
                   onChange={(e) => setCategoryDescInput(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
                 />
               </div>
 
@@ -501,14 +510,14 @@ export default function HomePage({ onCategoryBarChange }) {
                 <button
                   type="button"
                   onClick={() => setIsCategoryModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
                 >
                   ביטול
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCategory}
-                  className="rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                  className="rounded-full bg-[#D81B45] px-5 py-2 text-xs font-bold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
                 >
                   {submittingCategory
                     ? 'שומר...'

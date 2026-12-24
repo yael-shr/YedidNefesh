@@ -9,7 +9,7 @@ export default function ThemeToggle() {
       onClick={toggleTheme}
       title={theme === 'dark' ? 'מעבר למצב בהיר' : 'מעבר למצב כהה'}
       aria-label="החלפת ערכת נושא"
-      className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-slate-100 text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-amber-400 dark:hover:bg-slate-700"
+      className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-200/80 bg-white text-[#475569] shadow-xs transition hover:border-stone-300 hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-amber-400 dark:hover:border-slate-700 dark:hover:bg-[#1D2840]"
     >
       {theme === 'dark' ? (
         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

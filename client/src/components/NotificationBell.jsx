@@ -75,10 +75,10 @@ export default function NotificationBell() {
       to="/notifications"
       aria-label={unreadCount > 0 ? `התראות (${unreadCount} חדשות)` : 'התראות'}
       title="התראות"
-      className={`relative flex h-9 w-9 items-center justify-center rounded-full border transition ${
+      className={`relative flex h-9 w-9 items-center justify-center rounded-full border shadow-xs transition ${
         isActive
-          ? 'border-red-600 bg-red-600 text-white shadow-sm'
-          : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
+          ? 'border-[#D81B45] bg-[#D81B45] text-white shadow-[#D81B45]/25'
+          : 'border-stone-200/80 bg-white text-[#475569] hover:border-stone-300 hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:border-slate-700 dark:hover:bg-[#1D2840] dark:hover:text-white'
       }`}
     >
       <svg
@@ -96,7 +96,7 @@ export default function NotificationBell() {
       </svg>
 
       {unreadCount > 0 && (
-        <span className="absolute -top-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-slate-900">
+        <span className="absolute -top-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D81B45] px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#090D1A]">
           {unreadCount > 99 ? '99+' : unreadCount}
         </span>
       )}

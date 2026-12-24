@@ -16,8 +16,8 @@ import {
 } from 'recharts';
 import { fetchAdminAnalytics } from '../../services/adminAnalytics';
 
-// פלטה מיושרת ל-App.jsx: אדום ראשי, סלייט לניטרליות, ירוק/ענבר להדגשות
-const PIE_COLORS = ['#dc2626', '#334155', '#64748b', '#059669', '#d97706', '#94a3b8'];
+// פלטה מיושרת לשפה העיצובית של ידיד נפש: אדום-ארגמן ראשי, נייבי/סלייט, ירוק/ענבר להדגשות
+const PIE_COLORS = ['#D81B45', '#D97706', '#334155', '#059669', '#64748b', '#94a3b8'];
 
 function useIsDarkMode() {
   const [isDark, setIsDark] = useState(() =>
@@ -42,7 +42,7 @@ function useIsDarkMode() {
 
 function EmptyChartState({ text }) {
   return (
-    <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900/50 dark:text-slate-400">
+    <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-stone-200 bg-stone-50/70 text-sm text-[#64748B] dark:border-slate-800/80 dark:bg-[#0F1629]/60 dark:text-[#94A3B8]">
       {text}
     </div>
   );
@@ -64,44 +64,44 @@ export default function AdminDashboardCharts() {
 
   const chartTheme = isDark
     ? {
-        gridStroke: '#1e293b',
-        axisTick: { fill: '#94a3b8', fontSize: 12 },
+        gridStroke: '#1E293B',
+        axisTick: { fill: '#94A3B8', fontSize: 12 },
         tooltipStyle: {
-          backgroundColor: '#0f172a',
+          backgroundColor: '#161F33',
           borderColor: '#334155',
           borderRadius: '12px',
-          color: '#f8fafc',
+          color: '#FFFFFF',
           fontSize: '12px',
-          boxShadow: '0 8px 20px rgba(2, 6, 23, 0.55)',
+          boxShadow: '0 8px 24px rgba(2, 6, 23, 0.55)',
         },
-        pieStroke: '#0f172a',
-        signupsStroke: '#ef4444',
-        signupsFill: '#ef4444',
-        viewsStroke: '#94a3b8',
-        viewsFill: '#64748b',
-        channelsFill: '#e2e8f0',
-        impressionsFill: '#64748b',
-        clicksFill: '#ef4444',
+        pieStroke: '#161F33',
+        signupsStroke: '#D81B45',
+        signupsFill: '#D81B45',
+        viewsStroke: '#D97706',
+        viewsFill: '#D97706',
+        channelsFill: '#E2E8F0',
+        impressionsFill: '#64748B',
+        clicksFill: '#D81B45',
       }
     : {
-        gridStroke: '#e2e8f0',
-        axisTick: { fill: '#64748b', fontSize: 12 },
+        gridStroke: '#E7E5E4',
+        axisTick: { fill: '#64748B', fontSize: 12 },
         tooltipStyle: {
-          backgroundColor: '#ffffff',
-          borderColor: '#e2e8f0',
+          backgroundColor: '#FFFFFF',
+          borderColor: '#E7E5E4',
           borderRadius: '12px',
-          color: '#0f172a',
+          color: '#0F172A',
           fontSize: '12px',
           boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
         },
-        pieStroke: '#ffffff',
-        signupsStroke: '#dc2626',
-        signupsFill: '#dc2626',
-        viewsStroke: '#334155',
-        viewsFill: '#64748b',
-        channelsFill: '#1e293b',
-        impressionsFill: '#334155',
-        clicksFill: '#dc2626',
+        pieStroke: '#FFFFFF',
+        signupsStroke: '#D81B45',
+        signupsFill: '#D81B45',
+        viewsStroke: '#D97706',
+        viewsFill: '#D97706',
+        channelsFill: '#0F172A',
+        impressionsFill: '#475569',
+        clicksFill: '#D81B45',
       };
 
   useEffect(() => {
@@ -140,7 +140,7 @@ export default function AdminDashboardCharts() {
     return (
       <div
         dir="rtl"
-        className="rounded-2xl border border-slate-200 bg-white p-6 text-right text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+        className="rounded-2xl border border-stone-200/80 bg-white p-6 text-right text-sm text-[#475569] shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-[#94A3B8]"
       >
         טוען נתוני אנליטיקה...
       </div>
@@ -151,7 +151,7 @@ export default function AdminDashboardCharts() {
     return (
       <div
         dir="rtl"
-        className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-right text-sm text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300"
+        className="rounded-2xl border border-red-200 bg-red-50 p-4 text-right text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-rose-300"
       >
         {error}
       </div>
@@ -181,8 +181,8 @@ export default function AdminDashboardCharts() {
     <div dir="rtl" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
-          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#D81B45]" />
+          <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
             אנליטיקה וביצועי מערכת
           </h2>
         </div>
@@ -191,27 +191,27 @@ export default function AdminDashboardCharts() {
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
           style={{ colorScheme: isDark ? 'dark' : 'light' }}
-          className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-sm font-medium text-slate-900 shadow-sm transition hover:bg-slate-50 focus:border-slate-400 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+          className="rounded-full border border-stone-200/80 bg-white px-4 py-1.5 text-sm font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-50 focus:border-[#D81B45]/60 focus:outline-none dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]"
         >
-          <option value={7} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+          <option value={7} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
             7 ימים
           </option>
-          <option value={14} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+          <option value={14} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
             14 ימים
           </option>
-          <option value={30} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+          <option value={30} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
             30 ימים
           </option>
-          <option value={90} className="bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100">
+          <option value={90} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
             90 ימים
           </option>
         </select>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="font-semibold text-[#0F172A] dark:text-white">
               מגמת הרשמות ({days} ימים)
             </h3>
             {hasDailyStatsTrends && (
@@ -253,9 +253,9 @@ export default function AdminDashboardCharts() {
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="font-semibold text-[#0F172A] dark:text-white">
               {isCategoryFilteredByPeriod
                 ? `התפלגות צפיות לפי קטגוריה (${days} ימים)`
                 : 'התפלגות צפיות לפי קטגוריה'}
@@ -297,8 +297,8 @@ export default function AdminDashboardCharts() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="mb-3 font-semibold text-slate-900 dark:text-slate-100">
+        <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
+          <h3 className="mb-3 font-semibold text-[#0F172A] dark:text-white">
             5 ערוצים מובילים
           </h3>
           {topChannelsData.length === 0 ? (
@@ -328,8 +328,8 @@ export default function AdminDashboardCharts() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="mb-3 font-semibold text-slate-900 dark:text-slate-100">
+        <section className="rounded-2xl border border-stone-200/80 bg-white p-5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
+          <h3 className="mb-3 font-semibold text-[#0F172A] dark:text-white">
             ביצועי קמפיינים
           </h3>
           {data.campaigns.length === 0 ? (
