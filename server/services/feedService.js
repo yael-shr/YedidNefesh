@@ -375,6 +375,12 @@ export async function getFeed({
           likesCount: video.likesCount,
           category: video.categoryId?.name || null,
           channel: video.channelId?.name || null,
+          channelId: video.channelId
+            ? {
+                _id: video.channelId._id,
+                name: video.channelId.name,
+              }
+            : null,
           createdAt: video.createdAt,
         },
       },

@@ -15,11 +15,17 @@ const VideoCard = ({
   isDeleting = false,
   watchedAt,
 }) => {
+  const isChannelVariant = variant === 'channel';
   const channelId =
     video.channelId?._id ||
     video.channel?._id ||
     (typeof video.channelId === 'string' ? video.channelId : null);
-  const channelName = video.channelId?.name || video.channel?.name || 'ערוץ';
+  const channelName =
+    video.channelId?.name ||
+    video.channel?.name ||
+    (typeof video.channel === 'string' ? video.channel : '') ||
+    (typeof video.channelName === 'string' ? video.channelName : '') ||
+    'ערוץ';
   const categoryName = video.categoryId?.name;
   const hasFavoriteButton = typeof isFavorite === 'boolean';
 
@@ -27,17 +33,25 @@ const VideoCard = ({
     event.stopPropagation();
   };
 
+  const uploaderPrefix = !isChannelVariant ? (
+    <span className="text-xs font-normal text-[#64748B] dark:text-[#94A3B8]">
+      הועלה על ידי{' '}
+    </span>
+  ) : null;
+
   const channelLink = channelId ? (
     <Link
       to={`/channel/${channelId}`}
       onClick={stopActionPropagation}
       className="text-sm font-medium text-[#475569] transition hover:text-[#D81B45] dark:text-[#94A3B8] dark:hover:text-rose-400"
     >
-      {channelName}
+      {uploaderPrefix}
+      <span>{channelName}</span>
     </Link>
   ) : (
     <span className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-      {channelName}
+      {uploaderPrefix}
+      <span>{channelName}</span>
     </span>
   );
 
@@ -96,8 +110,6 @@ const VideoCard = ({
       </article>
     );
   }
-
-  const isChannelVariant = variant === 'channel';
 
   return (
     <article
