@@ -80,6 +80,35 @@ export const getWatchHistory = async (req, res, next) => {
     next(err);
   }
 };
+
+// 💡 פונקציות מ-dev (ניהול היסטוריה)
+export const removeFromHistory = async (req, res, next) => {
+  try {
+    const result = await videoService.removeFromHistory(
+      req.user._id,
+      req.params.videoId
+    );
+    return sendSuccess(res, result, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const clearWatchHistory = async (req, res, next) => {
+  try {
+    const videoIds = req.body?.videoIds;
+    if (Array.isArray(videoIds) && videoIds.length > 0) {
+      const result = await videoService.removeMultipleFromHistory(req.user._id, videoIds);
+      return sendSuccess(res, result, 200);
+    }
+    const result = await videoService.clearWatchHistory(req.user._id);
+    return sendSuccess(res, result, 200);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// 💡 פונקציה מ-feature/related-videos-sidebar (סרטונים מומלצים)
 export const getRelatedVideos = async (req, res, next) => {
   try {
     const { id } = req.params;

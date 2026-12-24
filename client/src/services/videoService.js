@@ -34,6 +34,21 @@ export const getWatchHistory = async () => {
   return response.data.data.history;
 };
 
+export const removeFromHistory = async (videoId) => {
+  const response = await api.delete(`/users/me/history/${videoId}`);
+  return response.data.data;
+};
+
+export const clearWatchHistory = async () => {
+  const response = await api.delete('/users/me/history');
+  return response.data.data;
+};
+
+export const removeSelectedFromHistory = async (videoIds) => {
+  const response = await api.delete('/users/me/history', { data: { videoIds } });
+  return response.data.data;
+};
+
 export const getVideoById = async (videoId) => {
   const response = await api.get(`/videos/${videoId}`);
   return response.data.data;

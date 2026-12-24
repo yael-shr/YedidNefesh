@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import VideoCard from '../components/VideoCard';
-import { getWatchHistory } from '../services/videoService';
+import {
+  clearWatchHistory,
+  getWatchHistory,
+  removeSelectedFromHistory,
+} from '../services/videoService';
 
 const HistoryPage = () => {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedIds, setSelectedIds] = useState(new Set());
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     let isActive = true;
@@ -37,6 +44,71 @@ const HistoryPage = () => {
       isActive = false;
     };
   }, []);
+
+  const validVideos = history.map((entry) => entry.video).filter((v) => v?._id);
+  const allVideoIds = validVideos.map((v) => String(v._id));
+  const isAllSelected =
+    allVideoIds.length > 0 && allVideoIds.every((id) => selectedIds.has(id));
+
+  const toggleSelect = (videoId) => {
+    if (isDeleting) return;
+    const strId = String(videoId);
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(strId)) {
+        next.delete(strId);
+      } else {
+        next.add(strId);
+      }
+      return next;
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (isDeleting) return;
+    if (isAllSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(allVideoIds));
+    }
+  };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.size === 0 || isDeleting) return;
+
+    const count = selectedIds.size;
+    const isFullClear = count === history.length;
+    const confirmed = window.confirm(
+      isFullClear
+        ? 'האם את/ה בטוח/ה שברצונך למחוק את כל היסטוריית הצפייה?'
+        : `האם את/ה בטוח/ה שברצונך למחוק ${count} סרטונים שנבחרו מההיסטוריה?`
+    );
+    if (!confirmed) return;
+
+    setIsDeleting(true);
+    setActionError('');
+    try {
+      const idsArray = Array.from(selectedIds);
+      if (isFullClear) {
+        await clearWatchHistory();
+        setHistory([]);
+      } else {
+        await removeSelectedFromHistory(idsArray);
+        setHistory((prev) =>
+          prev.filter((entry) => !selectedIds.has(String(entry.video?._id)))
+        );
+      }
+      setSelectedIds(new Set());
+    } catch (err) {
+      setActionError(
+        err?.response?.data?.error?.message ||
+          err?.message ||
+          'שגיאה במחיקת הסרטונים שנבחרו'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -80,17 +152,80 @@ const HistoryPage = () => {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-10">
-      <div className="flex items-center justify-between border-b border-stone-200/80 pb-4 dark:border-slate-800/60">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-stone-200/80 pb-4 dark:border-slate-800/60">
         <div className="flex items-center gap-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#D81B45]" />
           <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
             היסטוריית צפייה
           </h1>
+          <span className="rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
+            {history.length} סרטונים
+          </span>
         </div>
-        <span className="rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
-          {history.length} סרטונים
-        </span>
+
+        {history.length > 0 && (
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleSelectAll}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#161F33] dark:text-slate-200 dark:hover:bg-[#1D2840]"
+            >
+              <input
+                type="checkbox"
+                readOnly
+                checked={isAllSelected}
+                className="h-4 w-4 rounded border-stone-300 text-[#D81B45] accent-[#D81B45] pointer-events-none"
+              />
+              <span>{isAllSelected ? 'בטל בחירת הכל' : 'בחר הכל'}</span>
+            </button>
+
+            {selectedIds.size > 0 && (
+              <button
+                type="button"
+                onClick={handleDeleteSelected}
+                disabled={isDeleting}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#D81B45] px-4 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <svg
+                  className="h-3.5 w-3.5 shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                  />
+                </svg>
+                <span>
+                  {isDeleting
+                    ? 'מוחק...'
+                    : `מחק נבחרים (${selectedIds.size})`}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50/90 p-3 text-sm text-[#D81B45] dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError('')}
+            className="text-xs font-semibold underline hover:no-underline"
+          >
+            סגור
+          </button>
+        </div>
+      )}
 
       {history.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center shadow-sm dark:border-slate-800/80 dark:bg-[#161F33]">
@@ -110,13 +245,35 @@ const HistoryPage = () => {
             const video = entry.video;
             if (!video?._id) return null;
 
+            const isSelected = selectedIds.has(String(video._id));
+
             return (
-              <li key={entry._id}>
-                <VideoCard
-                  video={video}
-                  variant="horizontal"
-                  watchedAt={entry.watchedAt}
-                />
+              <li
+                key={entry._id}
+                className={`relative flex items-center gap-3 rounded-2xl transition duration-150 ${
+                  isSelected
+                    ? 'ring-2 ring-[#D81B45] ring-offset-2 dark:ring-offset-[#0B1120]'
+                    : ''
+                }`}
+              >
+                <div className="flex shrink-0 items-center justify-center pr-1 sm:pr-2">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleSelect(video._id)}
+                    disabled={isDeleting}
+                    aria-label={`בחר ${video.title || 'סרטון'}`}
+                    className="h-5 w-5 rounded border-stone-300 text-[#D81B45] accent-[#D81B45] focus:ring-[#D81B45] cursor-pointer disabled:cursor-not-allowed"
+                  />
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <VideoCard
+                    video={video}
+                    variant="horizontal"
+                    watchedAt={entry.watchedAt}
+                  />
+                </div>
               </li>
             );
           })}

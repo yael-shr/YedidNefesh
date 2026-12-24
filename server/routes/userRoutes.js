@@ -6,7 +6,11 @@ import {
   removeFavorite,
   updateMe,
 } from '../controllers/userController.js';
-import { getWatchHistory } from '../controllers/videoController.js';
+import {
+  clearWatchHistory,
+  getWatchHistory,
+  removeFromHistory,
+} from '../controllers/videoController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -15,6 +19,8 @@ router.get('/me/favorites', protect, getMyFavorites);
 router.put('/me/favorites/:videoId', protect, addFavorite);
 router.delete('/me/favorites/:videoId', protect, removeFavorite);
 router.get('/me/history', protect, getWatchHistory);
+router.delete('/me/history/:videoId', protect, removeFromHistory);
+router.delete('/me/history', protect, clearWatchHistory);
 router.get('/me', protect, getMe);
 router.put('/me', protect, updateMe);
 
