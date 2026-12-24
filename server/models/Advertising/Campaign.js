@@ -2,11 +2,12 @@ import mongoose from 'mongoose';
 const campaignSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   name: { type: String, required: true, trim: true },
-  creative: {
-    title: { type: String, required: true },
-    youtubeUrl: { type: String, default: '' },
-    targetUrl: { type: String, required: true }
-  },
+creative: {
+  title: { type: String, required: true },
+  description: { type: String, default: '' }, // 👈 הוספת השדה האופציונלי
+  youtubeUrl: { type: String, default: '' },
+  targetUrl: { type: String, required: true }
+ },
   targetCategories: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category' }],
   budgetTotal: { type: Number, required: true, min: 0 },
   costPerImpression: { type: Number, default: 0.05 },

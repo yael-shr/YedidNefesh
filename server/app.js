@@ -16,7 +16,7 @@ import shareRoutes from './routes/shareRoutes.js';
 import { videoForumRouter, forumPostsRouter } from './routes/forumRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import adminAnalyticsRoutes from './routes/adminAnalyticsRoutes.js';
-
+import advertiserRoutes from './routes/advertiserRoutes.js';
 const app = express();
 
 const allowedOrigins = process.env.CLIENT_URL
@@ -55,7 +55,7 @@ app.use('/api/v1/notifications', notificationRoutes);
 app.use('/api/v1/share', shareRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/admin/analytics', adminAnalyticsRoutes);
-
+app.use('/api/v1', advertiserRoutes)
 // 🔴 טיפול בשגיאות (חייב להישאר בסוף!)
 app.use(notFound);
 app.use(errorHandler);

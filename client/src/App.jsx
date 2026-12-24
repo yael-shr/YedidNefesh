@@ -19,7 +19,7 @@ import FavoritesPage from './pages/FavoritesPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import AdminDashboard from './pages/AdminDashboard';
-
+import AdvertiserDashboard from './pages/AdvertiserDashboard';
 // עמודי אימות ופרופיל
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -260,6 +260,14 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+  path="/advertiser"
+  element={
+    <RoleGuard requireBusinessProfile>
+      <AdvertiserDashboard />
+    </RoleGuard>
+  }
+/>
             </Routes>
           </main>
         </div>
