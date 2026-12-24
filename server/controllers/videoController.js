@@ -80,3 +80,13 @@ export const getWatchHistory = async (req, res, next) => {
     next(err);
   }
 };
+export const getRelatedVideos = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { limit } = req.query;
+    const videos = await videoService.getRelatedVideos(id, limit);
+    return sendSuccess(res, { videos }, 200);
+  } catch (err) {
+    next(err);
+  }
+};

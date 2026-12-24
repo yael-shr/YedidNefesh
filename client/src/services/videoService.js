@@ -43,3 +43,11 @@ export const getActiveCategories = async () => {
   const response = await api.get('/categories');
   return response.data.data;
 };
+
+/**
+ * שליפת סרטונים מומלצים/קשורים עבור עמוד הצפייה
+ */
+export const getRelatedVideosApi = async (videoId, limit = 10) => {
+  const res = await api.get(`/videos/${videoId}/related?limit=${limit}`);
+  return res.data?.data?.videos || res.data?.videos || [];
+};
