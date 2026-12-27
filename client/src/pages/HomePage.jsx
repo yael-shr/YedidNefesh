@@ -316,9 +316,12 @@ function FeedLoading() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="animate-pulse rounded-2xl border p-2.5">
-          <div className="aspect-video rounded-xl bg-stone-200" />
-          <div className="mt-3 h-4 w-4/5 rounded-full bg-stone-200" />
+        <div
+          key={index}
+          className="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-2.5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]"
+        >
+          <div className="aspect-video rounded-xl bg-stone-100 dark:bg-[#0F1629]" />
+          <div className="mt-3 h-4 w-4/5 rounded-full bg-stone-200 dark:bg-[#1E293B]" />
         </div>
       ))}
     </div>
