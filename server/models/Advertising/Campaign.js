@@ -4,7 +4,7 @@ const campaignSchema = new mongoose.Schema({
   name: { type: String, required: true, trim: true },
 creative: {
   title: { type: String, required: true },
-  description: { type: String, default: '' }, // 👈 הוספת השדה האופציונלי
+  description: { type: String, default: '' },
   youtubeUrl: { type: String, default: '' },
   targetUrl: { type: String, required: true }
  },
@@ -18,6 +18,13 @@ creative: {
   status: { type: String, enum: ['draft', 'pending', 'approved', 'rejected', 'active', 'paused', 'ended'], default: 'pending', index: true },
   rejectionReason: { type: String, default: null },
   startDate: { type: Date, required: true },
-  endDate: { type: Date, required: true }
+  endDate: { type: Date, required: true },
+  frequencyCapPerUserPerDay: {
+  type: Number,
+  default: 3,
+  min: 1,
+  max: 5,
+}
+
 }, { timestamps: true });
 export default mongoose.model('Campaign', campaignSchema);

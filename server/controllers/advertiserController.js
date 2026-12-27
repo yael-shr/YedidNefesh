@@ -4,7 +4,7 @@ function handleControllerError(err, res, next) {
   if (err.statusCode) {
     return res.status(err.statusCode).json({
       success: false,
-      message: err.message
+      error: { message: err.message },
     });
   }
   return next(err);
@@ -17,7 +17,7 @@ export async function createBusinessProfile(req, res, next) {
     const profile = await advertisingService.createBusinessProfile(req.user._id, {
       companyName,
       businessIdNumber,
-      contactEmail
+      contactEmail,
     });
 
     return res.status(201).json({ success: true, data: profile });
@@ -37,7 +37,7 @@ export async function createCampaign(req, res, next) {
       targetCategories,
       budgetTotal,
       startDate,
-      endDate
+      endDate,
     });
 
     return res.status(201).json({ success: true, data: campaign });
@@ -63,9 +63,30 @@ export async function trackAdEvent(req, res, next) {
     const { id } = req.params;
     const { eventType } = req.body ?? {};
 
-    await advertisingService.trackAdEvent(id, eventType, req.user?._id || null);
+    const result = await advertisingService.trackAdEvent(
+      id,
+      eventType,
+      req.user?._id || null
+    );
 
-    return res.status(200).json({ success: true, message: 'Ad event tracked' });
+    return res.status(200).json({ success: true, data: result });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
+
+// 5. שליפת מודעות Pre-roll (מערך של עד 2 מודעות)
+export async function getPreRollAds(req, res, next) {
+  try {
+    const { videoId, videoCategoryId, limit } = req.query ?? {};
+    const ads = await advertisingService.getPreRollAds({
+      userId: req.user?._id || null,
+      videoId: videoId || null,
+      videoCategoryId: videoCategoryId || null,
+      limit,
+    });
+
+    return res.status(200).json({ success: true, data: ads });
   } catch (err) {
     return handleControllerError(err, res, next);
   }

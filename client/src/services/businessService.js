@@ -30,10 +30,15 @@ export const trackAdEvent = async (campaignId, eventType) => {
   return response.data.data;
 };
 
+
 // 6. שליפת מודעות Pre-roll מותאמות לסרטון
-export const getPreRollAds = async (videoId, limit = 2) => {
+export const getPreRollAds = async ({ videoId, videoCategoryId, limit = 2 } = {}) => {
   const response = await api.get('/ads/preroll', {
-    params: { videoId, limit },
+    params: {
+      ...(videoId && { videoId }),
+      ...(videoCategoryId && { videoCategoryId }),
+      limit,
+    },
   });
   return response.data.data;
 };

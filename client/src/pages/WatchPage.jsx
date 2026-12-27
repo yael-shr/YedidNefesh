@@ -8,12 +8,14 @@ import {
   getFavoriteErrorMessage,
   getFavorites,
 } from '../services/favoriteService';
+import { getPreRollAds } from '../services/businessService';
 import { useAuth } from '../context/AuthContext';
 import FavoriteButton from '../components/FavoriteButton';
 import LikeDislikeButton from '../components/LikeDislikeButton';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
 import ScheduledForumSection from '../components/ScheduledForumSection';
+import PreRollAdModal from '../components/advertiser/PreRollAdModal';
 // 💡 ייבוא רכיב הסרגל הצידי לסרטונים מומלצים
 import RelatedVideosSidebar from '../components/RelatedVideosSidebar';
 
@@ -43,6 +45,13 @@ const WatchPage = () => {
   const [sendingShare, setSendingShare] = useState(false);
   const [shareFeedback, setShareFeedback] = useState('');
   const [shareError, setShareError] = useState('');
+
+  // מצב פרסומות Pre-roll (מאוחד כדי למנוע הבהוב ושליפה כפולה)
+  const [adState, setAdState] = useState({
+    videoId: null,
+    status: 'loading', // 'loading' | 'showing' | 'done'
+    ads: [],
+  });
 
   useEffect(() => {
     let isActive = true;
@@ -181,6 +190,80 @@ const WatchPage = () => {
       isActive = false;
     };
   }, [authLoading, isAuthenticated, user?._id, videoId]);
+
+  const hasVideo = Boolean(video);
+  const currentVideoId = video?._id ? String(video._id) : null;
+  const currentStatus = video?.status;
+  const hasYoutubeId = Boolean(video?.youtubeVideoId);
+  const resolvedCategoryId =
+    video?.categoryId?._id ||
+    video?.category?._id ||
+    (typeof video?.categoryId === 'string' ? video.categoryId : null) ||
+    (typeof video?.category === 'string' ? video.category : null);
+
+  const adStatus = adState.videoId === videoId ? adState.status : 'loading';
+  const preRollAds = adState.videoId === videoId ? adState.ads : [];
+
+  useEffect(() => {
+    if (loading || !hasVideo || !videoId) return undefined;
+    // ממתינים שה-video שתואם ל-videoId הנוכחי ייטען (במעבר בין סרטונים בלי רענון)
+    if (currentVideoId && currentVideoId !== String(videoId)) return undefined;
+    // אם כבר נטענה/מוצגת/הסתיימה פרסומת לסרטון הזה — לא מושכים שוב
+    if (adState.videoId === videoId && adState.status !== 'loading') {
+      return undefined;
+    }
+
+    const isUnavailable =
+      currentStatus === 'private' ||
+      currentStatus === 'hidden' ||
+      currentStatus === 'deleted';
+    const isBlockedEmbed = currentStatus === 'blocked_embed' || !hasYoutubeId;
+
+    if (isUnavailable || isBlockedEmbed) {
+      setAdState({ videoId, status: 'done', ads: [] });
+      return undefined;
+    }
+
+    let isActive = true;
+
+    getPreRollAds({
+      videoId: currentVideoId || videoId,
+      videoCategoryId: resolvedCategoryId,
+      limit: 2,
+    })
+      .then((ads) => {
+        if (!isActive) return;
+        const list = Array.isArray(ads) ? ads : [];
+        setAdState((prev) => {
+          if (prev.videoId === videoId && prev.status !== 'loading') return prev;
+          return list.length > 0
+            ? { videoId, status: 'showing', ads: list }
+            : { videoId, status: 'done', ads: [] };
+        });
+      })
+      .catch(() => {
+        // במקרה של תקלה במודעות, נכנסים ישר לנגן
+        if (!isActive) return;
+        setAdState((prev) => {
+          if (prev.videoId === videoId && prev.status !== 'loading') return prev;
+          return { videoId, status: 'done', ads: [] };
+        });
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    loading,
+    hasVideo,
+    videoId,
+    currentVideoId,
+    currentStatus,
+    hasYoutubeId,
+    resolvedCategoryId,
+    adState.videoId,
+    adState.status,
+  ]);
 
   const fetchRecipients = async (q = '') => {
     try {
@@ -354,16 +437,33 @@ const WatchPage = () => {
 
   return (
     <div className="mx-auto w-full max-w-[1700px] pb-12">
+      {/* פרסומת Pre-roll לפני הסרטון */}
+      {adStatus === 'showing' && preRollAds.length > 0 && (
+        <PreRollAdModal
+          key={videoId}
+          ads={preRollAds}
+          onAdComplete={() =>
+            setAdState({ videoId, status: 'done', ads: [] })
+          }
+        />
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* עמודה ראשית: נגן הסרטון וכל הרכיבים שמתחתיו */}
         <div className="space-y-6 lg:col-span-8 xl:col-span-9">
-          {/* נגן הסרטון */}
+          {/* נגן הסרטון — נטען רק לאחר סיום הפרסומת */}
           <div className="overflow-hidden rounded-2xl bg-black shadow-md shadow-black/15 ring-1 ring-stone-200/80 dark:shadow-black/40 dark:ring-slate-800/80">
-            <VideoPlayer
-              youtubeVideoId={video.youtubeVideoId}
-              title={video.title}
-              status={video.status}
-            />
+            {adStatus === 'loading' ? (
+              <div className="aspect-video w-full animate-pulse bg-slate-800" />
+            ) : adStatus === 'done' ? (
+              <VideoPlayer
+                youtubeVideoId={video.youtubeVideoId}
+                title={video.title}
+                status={video.status}
+              />
+            ) : (
+              <div className="aspect-video w-full bg-black" />
+            )}
           </div>
 
           {/* כותרת, מטא-דאטה, תגובות וכפתור שיתוף */}

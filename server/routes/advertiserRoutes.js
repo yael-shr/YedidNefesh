@@ -4,6 +4,7 @@ import {
   createCampaign,
   getMyCampaigns,
   trackAdEvent,
+  getPreRollAds,
 } from '../controllers/advertiserController.js';
 import { protect, optionalAuth } from '../middleware/authMiddleware.js';
 
@@ -18,10 +19,10 @@ router.post('/campaigns', protect, createCampaign);
 // שליפת הקמפיינים שלי — לשמור תמיד מעל כל נתיב עם /:id
 router.get('/campaigns/my', protect, getMyCampaigns);
 
+// שליפת מודעות Pre-roll לפני נגינת סרטון
+router.get('/ads/preroll', optionalAuth, getPreRollAds);
+
 // דיווח חשיפה או קליק (מאפשר גם לצופה לא מחובר דרך optionalAuth)
 router.post('/campaigns/:id/events', optionalAuth, trackAdEvent);
-
-// לאחר שנוסיף את getPreRollAds ב-advertiserController.js:
-// router.get('/ads/preroll', optionalAuth, getPreRollAds);
 
 export default router;
