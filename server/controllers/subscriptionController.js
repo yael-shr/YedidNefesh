@@ -1,6 +1,7 @@
 import {
   toggleSubscription,
   getSubscriptionStatus,
+  getSubscribedChannels,
 } from '../services/subscriptionService.js';
 
 export async function toggleChannelSubscription(req, res, next) {
@@ -41,6 +42,19 @@ export async function fetchSubscriptionStatus(req, res, next) {
     return res.status(200).json({
       success: true,
       data,
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function fetchSubscribedChannels(req, res, next) {
+  try {
+    const followerId = req.user?._id || req.user?.id;
+    const channels = await getSubscribedChannels(followerId);
+    return res.status(200).json({
+      success: true,
+      data: { channels },
     });
   } catch (error) {
     return next(error);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { loginApi, registerApi, logoutApi, refreshApi } from '../services/authService.js';
 import { getMeApi } from '../services/userService.js';
 import { setAccessToken, getAccessToken } from '../services/api.js';
@@ -9,6 +9,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const initStartedRef = useRef(false);
 
   const openAuthModal = () => setIsAuthModalOpen(true);
   const closeAuthModal = () => setIsAuthModalOpen(false);
@@ -27,15 +28,26 @@ export const AuthProvider = ({ children }) => {
           const userData = meRes?.data?.user || meRes?.data?.data?.user || meRes?.user || meRes?.data || meRes;
           setUser(userData);
         }
-      } catch {
-        setUser(null);
-        setAccessToken(null);
+      } catch (err) {
+        if (
+          err?.response?.status === 401 &&
+          err?.response?.data?.error?.code === 'TOKEN_EXPIRED'
+        ) {
+          setUser(null);
+          setAccessToken(null);
+        } else {
+          setUser(null);
+          setAccessToken(null);
+        }
       } finally {
         setLoading(false);
       }
     };
 
-    initAuth();
+    if (!initStartedRef.current) {
+      initStartedRef.current = true;
+      initAuth();
+    }
 
     const handleForceLogout = () => {
       setUser(null);

@@ -16,8 +16,6 @@ Copy `server/.env.example` and `client/.env.example` to `.env` before running lo
 
 ```powershell
 npm run lint --prefix server
-npm test --prefix server
 npm run lint --prefix client
-npm test --prefix client
 npm run build --prefix client
 ```

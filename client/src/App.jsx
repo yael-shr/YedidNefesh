@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth';
 import { AuthModal } from './components/auth/AuthModal.jsx';
@@ -8,6 +8,7 @@ import { RoleGuard } from './components/Guards/RoleGuard';
 import NotificationBell from './components/notifications/NotificationBell';
 import Logo from './components/common/Logo';
 import ThemeToggle from './components/common/ThemeToggle';
+import SubscriptionsSidebar from './components/social/SubscriptionsSidebar';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const ChannelPage = lazy(() => import('./pages/ChannelPage'));
@@ -201,20 +202,50 @@ const Navigation = ({ categoryBar }) => {
 };
 
 function App() {
-  const [categoryBar, setCategoryBar] = useState(null);
-
   return (
     <AuthProvider>
-      <BrowserRouter>
+      <AppContent />
+    </AuthProvider>
+  );
+}
+
+function AppContent() {
+  return (
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
+  );
+}
+
+function AppShell() {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
+  const [categoryBar, setCategoryBar] = useState(null);
+  const isAuthPage =
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/forgot-password' ||
+    location.pathname.startsWith('/reset-password');
+
+  return (
+    <>
         <div
           dir="rtl"
           className="min-h-screen bg-[#FAFAF9] text-[#0F172A] transition-colors duration-200 dark:bg-[#0B1120] dark:text-white"
         >
           <Navigation categoryBar={categoryBar} />
 
-          <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
-            <Suspense fallback={<RouteLoading />}>
-              <Routes>
+          <div
+            className={`grid w-full grid-cols-1 ${
+              isAuthenticated && !isAuthPage
+                ? 'lg:grid-cols-[220px_minmax(0,1fr)]'
+                : ''
+            }`}
+          >
+            {!isAuthPage && <SubscriptionsSidebar />}
+            <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">
+              <Suspense fallback={<RouteLoading />}>
+                <Routes>
               {/* נתיבים ציבוריים */}
               <Route
                 path="/"
@@ -284,14 +315,13 @@ function App() {
     </RoleGuard>
   }
 />
-              </Routes>
-            </Suspense>
-          </main>
+                </Routes>
+              </Suspense>
+            </main>
+          </div>
         </div>
-      </BrowserRouter>
-
       <AuthModal />
-    </AuthProvider>
+    </>
   );
 }
 

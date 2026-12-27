@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { updateMeApi, getMeApi } from '../services/userService';
 import { createBusinessProfile } from '../services/businessService';
 import CreateChannelModal from '../components/channels/CreateChannelModal';
+import { getMySubscriptions } from '../services/subscriptionService';
 
 export const ProfilePage = () => {
   const { user, updateUserState } = useAuth();
@@ -25,6 +26,30 @@ export const ProfilePage = () => {
   const [businessIdNumber, setBusinessIdNumber] = useState('');
   const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [businessLoading, setBusinessLoading] = useState(false);
+  const [subscribedChannels, setSubscribedChannels] = useState([]);
+  const [subscriptionsLoading, setSubscriptionsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadSubscriptions = async () => {
+      try {
+        const channels = await getMySubscriptions();
+        if (active) {
+          setSubscribedChannels(Array.isArray(channels) ? channels : []);
+        }
+      } catch {
+        if (active) setSubscribedChannels([]);
+      } finally {
+        if (active) setSubscriptionsLoading(false);
+      }
+    };
+
+    loadSubscriptions();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // טיפול בשמירת פרטים אישיים
   const handleSave = async (e) => {
@@ -167,6 +192,57 @@ export const ProfilePage = () => {
           </button>
         )}
       </div>
+
+      <section className="space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
+            ערוצים במעקב
+          </h2>
+          <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+            {subscribedChannels.length}
+          </span>
+        </div>
+
+        {subscriptionsLoading ? (
+          <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+            טוען ערוצים במעקב...
+          </p>
+        ) : subscribedChannels.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-[#64748B] dark:border-slate-700 dark:text-[#94A3B8]">
+            עדיין לא עקבת אחר ערוצים.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {subscribedChannels.map((channel) => (
+              <Link
+                key={channel._id}
+                to={`/channel/${channel._id}`}
+                className="flex items-center gap-3 rounded-2xl border border-stone-200 p-4 transition hover:border-[#D81B45]/40 hover:bg-stone-50 dark:border-slate-800/80 dark:hover:bg-[#1D2840]"
+              >
+                {channel.avatarUrl ? (
+                  <img
+                    src={channel.avatarUrl}
+                    alt=""
+                    className="h-12 w-12 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D81B45] text-lg font-bold text-white">
+                    {channel.name?.[0]?.toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-[#0F172A] dark:text-white">
+                    {channel.name}
+                  </p>
+                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                    {Number(channel.followersCount || 0).toLocaleString('he-IL')} עוקבים
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
       
       {/* מודאל פתיחת ערוץ */}
       <CreateChannelModal

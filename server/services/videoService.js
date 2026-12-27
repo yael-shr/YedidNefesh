@@ -7,6 +7,8 @@ import VideoDailyStat from '../models/Content/VideoDailyStat.js';
 import WatchHistory from '../models/Social/WatchHistory.js';
 import Channel from '../models/Core/Channel.js';
 import User from '../models/Core/User.js';
+import Subscription from '../models/Social/Subscription.js';
+import { createNotification } from './notificationService.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
 export {
@@ -23,6 +25,24 @@ import {
   extractYoutubeVideoId,
   verifyYoutubeOEmbed,
 } from './youtubeVideoService.js';
+
+const notifyChannelSubscribers = async ({ channel, video }) => {
+  const subscriptions = await Subscription.find({ channelId: channel._id })
+    .select('followerId')
+    .lean();
+
+  await Promise.all(
+    subscriptions.map((subscription) =>
+      createNotification({
+        recipientId: subscription.followerId,
+        senderId: channel.ownerId,
+        type: 'new_video',
+        videoId: video._id,
+        message: `${channel.name} העלה סרטון חדש: ${video.title}`,
+      })
+    )
+  );
+};
 
 const buildViewerKey = ({ user, ip, userAgent }) => {
   if (user?._id) {
@@ -238,6 +258,10 @@ export const createVideo = async (user, videoData) => {
       status: status === 'draft' ? 'draft' : 'published',
     });
 
+    if (newVideo.status === 'published') {
+      await notifyChannelSubscribers({ channel, video: newVideo });
+    }
+
     return newVideo;
   } catch (err) {
     if (err.code === 11000) {
@@ -254,6 +278,11 @@ export const updateVideo = async (videoId, updateData) => {
   if (!mongoose.Types.ObjectId.isValid(videoId)) {
     throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
   }
+
+  const existingVideo = await Video.findOne({
+    _id: videoId,
+    deletedAt: null,
+  }).select('_id title status channelId');
 
   const allowedFields = {};
   if (updateData.title !== undefined) allowedFields.title = updateData.title.trim();
@@ -276,6 +305,17 @@ if (['draft', 'published', 'hidden', 'blocked_embed'].includes(updateData.status
 
   if (!updatedVideo) {
     throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
+  }
+
+  if (
+    existingVideo &&
+    existingVideo.status !== 'published' &&
+    updatedVideo.status === 'published'
+  ) {
+    const channel = await Channel.findById(updatedVideo.channelId).select('_id name ownerId');
+    if (channel) {
+      await notifyChannelSubscribers({ channel, video: updatedVideo });
+    }
   }
 
   return updatedVideo;
