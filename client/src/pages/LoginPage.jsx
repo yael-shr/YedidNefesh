@@ -34,7 +34,7 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
   };
 
   return (
-    <div className={`mx-auto flex w-full items-center justify-center ${isModal ? 'py-4' : 'min-h-[70vh] max-w-md py-8'}`}>
+    <div className={`mx-auto flex w-full items-center justify-center ${isModal ? 'py-4' : 'min-h-[70vh] max-w-lg py-8'}`}>
       <div className={`w-full rounded-2xl bg-white p-6 transition-colors dark:bg-[#161F33] ${isModal ? '' : 'border border-stone-200/80 shadow-sm dark:border-slate-800/60 sm:p-8'}`}>
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <Logo />

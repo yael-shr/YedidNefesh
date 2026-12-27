@@ -21,6 +21,11 @@ function formatTime(dateStr) {
 
 function getNotificationBadge(type) {
   switch (type) {
+  case 'new_video':
+    return {
+      label: 'סרטון חדש',
+      style: 'border border-red-200 bg-red-50 text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300',
+    };
     case 'direct_share':
       return {
         label: 'שיתוף סרטון',

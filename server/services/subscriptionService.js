@@ -109,3 +109,28 @@ export async function getUserSubscribedChannelIds(followerId) {
 
   return subs.map((s) => s.channelId.toString());
 }
+
+export async function getSubscribedChannels(followerId) {
+  if (!followerId || !mongoose.Types.ObjectId.isValid(followerId)) {
+    return [];
+  }
+
+  const subscriptions = await Subscription.find({
+    followerId: new mongoose.Types.ObjectId(followerId),
+  })
+    .populate({
+      path: 'channelId',
+      match: { deletedAt: null, isBlocked: false },
+      select: 'name description avatarUrl bannerUrl followersCount ownerId',
+      populate: {
+        path: 'ownerId',
+        select: 'displayName username avatarUrl',
+      },
+    })
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return subscriptions
+    .filter((subscription) => Boolean(subscription.channelId))
+    .map((subscription) => subscription.channelId);
+}
