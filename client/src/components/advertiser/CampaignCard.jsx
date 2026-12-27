@@ -13,7 +13,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
   const statusInfo = STATUS_META[campaign.status] || {
     label: campaign.status || 'לא ידוע',
     classes:
-      'border-slate-300 bg-slate-200 text-slate-800 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-300',
+      'border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]',
   };
 
   const budget = Number(campaign.budgetTotal || 0);
@@ -33,17 +33,17 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
     .filter(Boolean);
 
   return (
-    <article className={`${CARD_CLASSES} flex flex-col justify-between gap-4`}>
+    <article className={`${CARD_CLASSES} flex flex-col justify-between gap-4 transition hover:border-[#D81B45]/25 hover:shadow-md dark:hover:border-[#D81B45]/35`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-lg font-bold text-slate-900 dark:text-white">
+          <h3 className="truncate text-lg font-bold text-[#0F172A] dark:text-white">
             {campaign.name}
           </h3>
-          <p className="mt-0.5 text-sm font-medium text-slate-700 dark:text-slate-300">
+          <p className="mt-0.5 text-sm font-medium text-[#475569] dark:text-slate-200">
             {campaign.creative?.title}
           </p>
           {campaign.creative?.description && (
-            <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-1 line-clamp-3 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
               {campaign.creative.description}
             </p>
           )}
@@ -57,10 +57,10 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
 
       <div>
         <span
-          className={`inline-block rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
             embedUrl
-              ? 'border-sky-300 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300'
-              : 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
+              ? 'border-sky-200 bg-sky-50 text-sky-800 dark:border-sky-500/30 dark:bg-sky-500/10 dark:text-sky-300'
+              : 'border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]'
           }`}
         >
           {embedUrl ? 'כולל וידאו YouTube (פיד + Pre-roll)' : 'טקסט לפיד בלבד'}
@@ -68,7 +68,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
       </div>
 
       {campaign.status === 'rejected' && campaign.rejectionReason && (
-        <div className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300">
+        <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
           <span className="font-bold">סיבת דחייה: </span>
           {campaign.rejectionReason}
         </div>
@@ -76,12 +76,12 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
 
       <div>
         <div className="mb-1.5 flex items-center justify-between text-xs">
-          <span className="text-slate-500 dark:text-slate-400">ניצול תקציב</span>
-          <span className="font-semibold text-slate-800 dark:text-slate-200">
+          <span className="text-[#64748B] dark:text-[#94A3B8]">ניצול תקציב</span>
+          <span className="font-semibold text-[#0F172A] dark:text-slate-200">
             {formatCurrency(spent)} / {formatCurrency(budget)} ({spendPercent.toFixed(0)}%)
           </span>
         </div>
-        <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+        <div className="h-2.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-[#0F1629]">
           <div
             className={`h-full rounded-full transition-all duration-300 ${
               spendPercent >= 95
@@ -96,21 +96,21 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
       </div>
 
       <div className="grid grid-cols-3 gap-2.5">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">חשיפות</p>
-          <p className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50 p-3 text-center dark:border-slate-800/80 dark:bg-[#0F1629]">
+          <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">חשיפות</p>
+          <p className="mt-0.5 text-base font-bold text-[#0F172A] dark:text-white">
             {impressions.toLocaleString('he-IL')}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">הקלקות</p>
-          <p className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50 p-3 text-center dark:border-slate-800/80 dark:bg-[#0F1629]">
+          <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">הקלקות</p>
+          <p className="mt-0.5 text-base font-bold text-[#0F172A] dark:text-white">
             {clicks.toLocaleString('he-IL')}
           </p>
         </div>
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="text-[11px] text-slate-500 dark:text-slate-400">CTR</p>
-          <p className="mt-0.5 text-base font-bold text-amber-600 dark:text-amber-400">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50 p-3 text-center dark:border-slate-800/80 dark:bg-[#0F1629]">
+          <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">CTR</p>
+          <p className="mt-0.5 text-base font-bold text-[#D81B45] dark:text-rose-400">
             {ctr.toFixed(2)}%
           </p>
         </div>
@@ -121,7 +121,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
           {categoryNames.map((catName, idx) => (
             <span
               key={`${campaign._id}-cat-${idx}`}
-              className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+              className="rounded-full border border-stone-200/80 bg-stone-100 px-2.5 py-0.5 text-[11px] font-medium text-[#475569] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]"
             >
               {catName}
             </span>
@@ -130,7 +130,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
       )}
 
       {embedUrl && showPreview && (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-slate-700">
+        <div className="overflow-hidden rounded-xl border border-stone-200/80 bg-black dark:border-slate-800">
           <div className="aspect-video w-full">
             <iframe
               src={embedUrl}
@@ -143,7 +143,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-3 text-xs text-[#64748B] dark:border-slate-800/80 dark:text-[#94A3B8]">
         <span>
           {formatDate(campaign.startDate)} – {formatDate(campaign.endDate)}
         </span>
@@ -152,7 +152,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
             <button
               type="button"
               onClick={() => setShowPreview((prev) => !prev)}
-              className="font-semibold text-amber-600 transition hover:text-amber-500 dark:text-amber-400"
+              className="font-semibold text-[#D81B45] transition hover:text-[#B01235] dark:text-rose-400 dark:hover:text-rose-300"
             >
               {showPreview ? 'הסתר וידאו' : 'צפה בווידאו'}
             </button>
@@ -162,7 +162,7 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
               href={campaign.creative.targetUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium text-slate-700 underline transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+              className="font-medium text-[#475569] underline transition hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white"
             >
               קישור יעד
             </a>
