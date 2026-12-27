@@ -17,22 +17,22 @@ function formatTimeRange(opensAt, closesAt) {
 function getStatusMeta(status) {
   if (status === 'active') {
     return {
-      label: 'פתוח לדיון',
+      label: '🟢 פתוח לדיון',
       badge:
-        'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+        'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
     };
   }
   if (status === 'scheduled') {
     return {
       label: 'טרם נפתח',
       badge:
-        'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+        'border border-amber-200 bg-amber-50 text-[#B45309] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
     };
   }
   return {
     label: 'נעול (ארכיון)',
     badge:
-      'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+      'border border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]',
   };
 }
 
@@ -168,8 +168,8 @@ export default function ScheduledForumSection({ videoId, video }) {
 
   return (
     <section dir="rtl" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
+        <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
           פורומים מתוזמנים
         </h2>
 
@@ -177,7 +177,7 @@ export default function ScheduledForumSection({ videoId, video }) {
           <button
             type="button"
             onClick={() => setShowCreateForm((prev) => !prev)}
-            className="rounded-full bg-slate-900 px-4 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-slate-700 dark:bg-sky-600 dark:hover:bg-sky-700"
+            className="rounded-full bg-[#D81B45] px-4 py-1.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
             {showCreateForm ? 'סגירה' : 'פתיחת נושא דיון חדש'}
           </button>
@@ -187,7 +187,7 @@ export default function ScheduledForumSection({ videoId, video }) {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
         >
           {error}
         </div>
@@ -196,7 +196,7 @@ export default function ScheduledForumSection({ videoId, video }) {
       {showCreateForm && canCreateTopic && (
         <form
           onSubmit={handleCreateTopic}
-          className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50"
+          className="space-y-3 rounded-2xl border border-stone-200/80 bg-stone-50 p-4 dark:border-slate-700/80 dark:bg-[#0F1629]"
         >
           <input
             type="text"
@@ -206,7 +206,7 @@ export default function ScheduledForumSection({ videoId, video }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="כותרת נושא הדיון..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500"
+            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
           />
           <textarea
             rows={2}
@@ -214,27 +214,27 @@ export default function ScheduledForumSection({ videoId, video }) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="תיאור קצר (אופציונלי)..."
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500"
+            className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
               מועד פתיחה
               <input
                 type="datetime-local"
                 required
                 value={opensAt}
                 onChange={(e) => setOpensAt(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:focus:border-[#D81B45]/60"
               />
             </label>
-            <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <label className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
               מועד סגירה
               <input
                 type="datetime-local"
                 required
                 value={closesAt}
                 onChange={(e) => setClosesAt(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:focus:border-[#D81B45]/60"
               />
             </label>
           </div>
@@ -242,14 +242,14 @@ export default function ScheduledForumSection({ videoId, video }) {
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="rounded-full bg-slate-200 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600"
+              className="rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
             >
               ביטול
             </button>
             <button
               type="submit"
               disabled={creating}
-              className="rounded-full bg-red-600 px-5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:opacity-50"
+              className="rounded-full bg-[#D81B45] px-5 py-1.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
             >
               {creating ? 'פותח...' : 'שמור נושא'}
             </button>
@@ -262,12 +262,12 @@ export default function ScheduledForumSection({ videoId, video }) {
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="h-14 rounded-2xl border border-slate-100 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40"
+              className="h-14 rounded-2xl border border-stone-200/80 bg-stone-50 dark:border-slate-800/60 dark:bg-[#0F1629]"
             />
           ))}
         </div>
       ) : topics.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">
+        <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-6 text-center text-sm text-[#64748B] dark:border-slate-800/80 dark:bg-[#0F1629]/60 dark:text-[#94A3B8]">
           אין נושאי דיון מתוזמנים לסרטון זה.
         </p>
       ) : (
@@ -281,7 +281,7 @@ export default function ScheduledForumSection({ videoId, video }) {
             return (
               <div
                 key={topic._id}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 transition-colors dark:border-slate-800 dark:bg-slate-800/40"
+                className="rounded-2xl border border-stone-200/80 bg-stone-50/80 p-4 transition-colors dark:border-slate-800/80 dark:bg-[#0F1629]"
               >
                 <button
                   type="button"
@@ -291,7 +291,7 @@ export default function ScheduledForumSection({ videoId, video }) {
                   className="flex w-full flex-wrap items-center justify-between gap-2 text-right"
                 >
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900 dark:text-white">
+                    <span className="text-sm font-bold text-[#0F172A] dark:text-white">
                       {topic.title}
                     </span>
                     <span
@@ -301,7 +301,7 @@ export default function ScheduledForumSection({ videoId, video }) {
                     </span>
                   </div>
                   <span
-                    className="text-xs text-slate-500 dark:text-slate-400"
+                    className="text-xs text-[#64748B] dark:text-[#94A3B8]"
                     dir="ltr"
                   >
                     {formatTimeRange(topic.opensAt, topic.closesAt)}
@@ -309,16 +309,16 @@ export default function ScheduledForumSection({ videoId, video }) {
                 </button>
 
                 {isExpanded && (
-                  <div className="mt-4 border-t border-slate-200/70 pt-3 dark:border-slate-700/70">
+                  <div className="mt-4 border-t border-stone-200/80 pt-3 dark:border-slate-800/60">
                     {topic.description && (
-                      <p className="mb-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                      <p className="mb-3 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
                         {topic.description}
                       </p>
                     )}
 
                     <div className="space-y-2.5">
                       {posts.length === 0 ? (
-                        <p className="text-xs text-slate-400 dark:text-slate-500">
+                        <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                           אין עדיין הודעות בדיון.
                         </p>
                       ) : (
@@ -330,12 +330,12 @@ export default function ScheduledForumSection({ videoId, video }) {
                           return (
                             <div
                               key={post._id}
-                              className="rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 dark:border-slate-700/80 dark:bg-slate-900"
+                              className="rounded-xl border border-stone-200/80 bg-white px-3.5 py-2.5 shadow-2xs dark:border-slate-800/60 dark:bg-[#161F33]"
                             >
-                              <div className="text-xs font-bold text-slate-900 dark:text-white">
+                              <div className="text-xs font-bold text-[#0F172A] dark:text-white">
                                 {authorName}
                               </div>
-                              <p className="mt-0.5 text-sm leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
+                              <p className="mt-0.5 text-sm leading-relaxed whitespace-pre-line text-[#475569] dark:text-slate-200">
                                 {post.content}
                               </p>
                             </div>
@@ -360,7 +360,7 @@ export default function ScheduledForumSection({ videoId, video }) {
                             }))
                           }
                           placeholder="כתבי הודעה בדיון..."
-                          className="flex-1 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500"
+                          className="flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
                         />
                         <button
                           type="submit"
@@ -368,7 +368,7 @@ export default function ScheduledForumSection({ videoId, video }) {
                             sendingTopicId === topic._id ||
                             !(drafts[topic._id] || '').trim()
                           }
-                          className="rounded-full bg-sky-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-sky-800 disabled:opacity-50 dark:bg-sky-600 dark:hover:bg-sky-700"
+                          className="rounded-full bg-[#D81B45] px-5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
                         >
                           {sendingTopicId === topic._id ? 'שולח...' : 'שליחה'}
                         </button>

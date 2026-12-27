@@ -1,16 +1,20 @@
 import { Link } from 'react-router-dom';
+import logoLight from '../../assets/logo-light.png';
+import logoDark from '../../assets/logo-dark.png';
 
 export default function Logo() {
   return (
-    <Link to="/" dir="ltr" className="flex items-center gap-2 select-none">
-      <span className="flex h-8 w-11 items-center justify-center rounded-xl bg-red-600 shadow-sm">
-        <svg className="h-4 w-4 fill-white" viewBox="0 0 24 24">
-          <path d="M8 5v14l11-7z" />
-        </svg>
-      </span>
-      <span className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
-        YEDID NEFESH
-      </span>
+    <Link to="/" className="group flex shrink-0 items-center select-none">
+      <img
+        src={logoLight}
+        alt="ידיד נפש - רשת סרטוני חיזוק ותוכן ערכי"
+        className="block h-9 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90 dark:hidden sm:h-10"
+      />
+      <img
+        src={logoDark}
+        alt="ידיד נפש - רשת סרטוני חיזוק ותוכן ערכי"
+        className="hidden h-9 w-auto object-contain transition-opacity duration-200 group-hover:opacity-90 dark:block sm:h-10"
+      />
     </Link>
   );
 }

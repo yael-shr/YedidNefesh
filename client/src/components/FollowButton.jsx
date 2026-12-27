@@ -72,10 +72,10 @@ export default function FollowButton({
       onClick={handleToggle}
       disabled={isLoading || !channelId}
       aria-pressed={isSubscribed}
-      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+      className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
         isSubscribed
-          ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
-          : 'border-slate-200 bg-white text-slate-900 shadow-xs hover:bg-slate-100'
+          ? 'border border-stone-300 bg-white text-[#0F172A] shadow-xs hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]'
+          : 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25 hover:bg-[#B01235]'
       }`}
     >
       <BellIcon filled={isSubscribed} />

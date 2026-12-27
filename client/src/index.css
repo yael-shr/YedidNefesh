@@ -1,6 +1,32 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-body {
-  @apply bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100;
+@layer base {
+  html {
+    direction: rtl;
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-[#FAFAF9] text-[#0F172A] antialiased transition-colors duration-200 dark:bg-[#0B1120] dark:text-white;
+  }
+
+  html.dark select,
+  html.dark option,
+  html.dark optgroup {
+    background-color: #161f33;
+    color: #ffffff;
+  }
+
+  select,
+  option,
+  optgroup {
+    background-color: #ffffff;
+    color: #0f172a;
+  }
 }

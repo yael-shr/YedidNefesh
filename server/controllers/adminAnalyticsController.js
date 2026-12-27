@@ -3,6 +3,7 @@ import Channel from '../models/Core/Channel.js';
 import Video from '../models/Content/Video.js';
 import VideoView from '../models/Content/VideoView.js';
 import VideoDailyStat from '../models/Content/VideoDailyStat.js';
+import Campaign from '../models/Advertising/Campaign.js';
 
 function buildDateBuckets(days) {
   const buckets = new Map();
@@ -363,7 +364,69 @@ export async function getTopChannels(req, res, next) {
 // GET /api/v1/admin/analytics/campaigns
 export async function getCampaignsAnalytics(req, res, next) {
   try {
-    res.json({ success: true, data: [] });
+    const limit = Math.min(Math.max(Number(req.query.limit) || 10, 1), 50);
+    const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 365);
+
+    const periodStart = new Date();
+    periodStart.setHours(0, 0, 0, 0);
+    periodStart.setDate(periodStart.getDate() - (days - 1));
+
+    const includeEmpty = req.query.includeEmpty === 'true';
+
+    const matchStage = {
+      status: { $in: ['approved', 'active'] },
+      ...(includeEmpty
+        ? {}
+        : {
+            $or: [
+              { impressionsCount: { $gt: 0 } },
+              { clicksCount: { $gt: 0 } },
+              { updatedAt: { $gte: periodStart } },
+            ],
+          }),
+    };
+
+    const campaigns = await Campaign.aggregate([
+      { $match: matchStage },
+      {
+        $project: {
+          _id: 0,
+          id: '$_id',
+          name: 1,
+          status: 1,
+          impressions: { $ifNull: ['$impressionsCount', 0] },
+          clicks: { $ifNull: ['$clicksCount', 0] },
+          spent: { $ifNull: ['$spent', 0] },
+          budgetTotal: { $ifNull: ['$budgetTotal', 0] },
+          ctr: {
+            $cond: [
+              { $gt: [{ $ifNull: ['$impressionsCount', 0] }, 0] },
+              {
+                $round: [
+                  {
+                    $multiply: [
+                      {
+                        $divide: [
+                          { $ifNull: ['$clicksCount', 0] },
+                          { $ifNull: ['$impressionsCount', 0] },
+                        ],
+                      },
+                      100,
+                    ],
+                  },
+                  2,
+                ],
+              },
+              0,
+            ],
+          },
+        },
+      },
+      { $sort: { impressions: -1, clicks: -1 } },
+      { $limit: limit },
+    ]);
+
+    res.json({ success: true, data: campaigns });
   } catch (err) {
     next(err);
   }

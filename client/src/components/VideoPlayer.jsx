@@ -7,9 +7,9 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
     return (
       <div
         dir="rtl"
-        className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-100 p-6 text-center text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+        className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-stone-200/80 bg-stone-100 p-6 text-center text-[#0F172A] shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-white"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-stone-200 text-[#475569] dark:bg-[#0F1629] dark:text-[#94A3B8]">
           <svg
             className="h-6 w-6"
             fill="none"
@@ -25,7 +25,7 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
           </svg>
         </div>
         <p className="text-lg font-bold">סרטון זה אינו זמין לצפייה</p>
-        <p className="max-w-md text-sm text-slate-600 dark:text-slate-400">
+        <p className="max-w-md text-sm text-[#475569] dark:text-[#94A3B8]">
           ייתכן שהסרטון הוגדר כפרטי, הוסתר או הוסר מהמערכת.
         </p>
       </div>
@@ -36,9 +36,9 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
     return (
       <div
         dir="rtl"
-        className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-100 p-6 text-center text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+        className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-stone-200/80 bg-stone-100 p-6 text-center text-[#0F172A] shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-white"
       >
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/60 dark:text-red-400">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D81B45]/10 text-[#D81B45] dark:bg-[#D81B45]/15 dark:text-rose-400">
           <svg
             className="h-6 w-6"
             fill="none"
@@ -56,7 +56,7 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
         <p className="text-lg font-bold">
           לא ניתן להציג סרטון זה בנגן המוטמע
         </p>
-        <p className="max-w-md text-sm text-slate-600 dark:text-slate-400">
+        <p className="max-w-md text-sm text-[#475569] dark:text-[#94A3B8]">
           בעל הסרטון הגביל הטמעה באתרים חיצוניים, או שמזהה הווידאו אינו זמין כרגע.
         </p>
       </div>
@@ -64,7 +64,7 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
   }
 
   return (
-    <div className="aspect-video w-full overflow-hidden rounded-2xl border border-slate-200 bg-black shadow-sm dark:border-slate-800">
+    <div className="aspect-video w-full overflow-hidden rounded-2xl border border-stone-200/80 bg-black shadow-sm dark:border-slate-800/60">
       <iframe
         className="h-full w-full"
         src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?rel=0&iv_load_policy=3`}

@@ -12,7 +12,8 @@ function renderTextWithMentions(text = '') {
       return (
         <span
           key={index}
-className="font-semibold text-sky-600 underline decoration-sky-400 underline-offset-2 dark:text-sky-400 dark:decoration-sky-400/70"          dir="ltr"
+          className="font-semibold text-[#D81B45] underline decoration-[#D81B45]/50 underline-offset-2 dark:text-rose-400 dark:decoration-rose-400/60"
+          dir="ltr"
         >
           {part}
         </span>
@@ -187,7 +188,7 @@ function CommentReactionActions({
         <button
           type="button"
           onClick={() => onOpenReply(commentItem)}
-          className="text-xs font-semibold text-slate-200 transition hover:text-white hover:underline"
+          className="text-xs font-semibold text-[#475569] transition hover:text-[#D81B45] hover:underline dark:text-[#94A3B8] dark:hover:text-white"
         >
           הגב
         </button>
@@ -198,7 +199,7 @@ function CommentReactionActions({
           <button
             type="button"
             onClick={() => onStartEdit(commentItem)}
-            className="text-xs font-semibold text-slate-300 transition hover:text-white hover:underline"
+            className="text-xs font-semibold text-[#475569] transition hover:text-[#0F172A] hover:underline dark:text-[#94A3B8] dark:hover:text-white"
           >
             עריכה
           </button>
@@ -206,7 +207,7 @@ function CommentReactionActions({
             type="button"
             disabled={deletingCommentId === commentItem._id}
             onClick={() => onDeleteComment(commentItem)}
-            className="text-xs font-semibold text-red-400 transition hover:text-red-300 hover:underline disabled:opacity-50"
+            className="text-xs font-semibold text-[#D81B45] transition hover:text-[#B01235] hover:underline disabled:opacity-50 dark:text-rose-400 dark:hover:text-rose-300"
           >
             {deletingCommentId === commentItem._id ? 'מוחק...' : 'מחיקה'}
           </button>
@@ -430,10 +431,10 @@ export default function CommentSection({ videoId }) {
   return (
     <section
       dir="rtl"
-      className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+      className="space-y-5 rounded-2xl border border-stone-200/80 bg-white p-5 text-[#0F172A] shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-white sm:p-6"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-700">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+      <div className="flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
+        <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
           תגובות ({totalCount})
         </h2>
       </div>
@@ -441,7 +442,7 @@ export default function CommentSection({ videoId }) {
       {error && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-300"
+          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/60 dark:bg-red-950/60 dark:text-rose-300"
         >
           {error}
         </div>
@@ -455,23 +456,23 @@ export default function CommentSection({ videoId }) {
             value={newText}
             onChange={(e) => setNewText(e.target.value)}
             placeholder="הוסיפי תגובה... (ניתן לתייג משתמשים באמצעות @username)"
-            className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder-slate-400 dark:focus:border-slate-300 dark:focus:ring-slate-300/20"
+            className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629] dark:focus:ring-[#D81B45]/20"
           />
           <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500 dark:text-slate-300">
+            <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
               {newText.length}/1000
             </span>
             <button
               type="submit"
               disabled={submittingRoot || !newText.trim()}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-900 bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+              className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submittingRoot ? 'מפרסם...' : 'פרסם תגובה'}
             </button>
           </div>
         </form>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+        <div className="rounded-xl border border-stone-200/80 bg-stone-50 p-4 text-sm text-[#475569] dark:border-slate-800/60 dark:bg-[#0F1629] dark:text-[#94A3B8]">
           יש להתחבר למערכת כדי להגיב או לתייג חברים.
         </div>
       )}
@@ -481,19 +482,19 @@ export default function CommentSection({ videoId }) {
           {[1, 2].map((i) => (
             <div
               key={i}
-              className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-xl border border-stone-200/80 bg-stone-50 p-4 dark:border-slate-800/60 dark:bg-[#0F1629]"
             >
-              <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-600" />
-              <div className="mt-2 h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-600" />
+              <div className="h-4 w-32 rounded bg-stone-200 dark:bg-slate-800" />
+              <div className="mt-2 h-4 w-3/4 rounded bg-stone-200 dark:bg-slate-800" />
             </div>
           ))}
         </div>
       ) : comments.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-300">
+        <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center text-sm text-[#64748B] dark:border-slate-800/80 dark:bg-[#0F1629]/60 dark:text-[#94A3B8]">
           אין עדיין תגובות. היי הראשונה להגיב!
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="divide-y divide-stone-200/80 dark:divide-slate-800/60">
           {comments.map((comment) => {
             const author = comment.authorId || {};
             const isOwner = isCommentOwner(comment);
@@ -503,25 +504,25 @@ export default function CommentSection({ videoId }) {
             return (
               <div
                 key={comment._id}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900"
+                className="py-4 first:pt-1 last:pb-1"
               >
                 {/* תגובה ראשית (רמה 1) */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900 dark:text-white">
+                      <span className="text-sm font-bold text-[#0F172A] dark:text-white">
                         {author.displayName || author.username || 'משתמש'}
                       </span>
                       {author.username && (
-                        <span className="text-xs text-slate-500 dark:text-slate-300" dir="ltr">
+                        <span className="text-xs text-[#64748B] dark:text-[#94A3B8]" dir="ltr">
                           @{author.username}
                         </span>
                       )}
-                      <span className="text-xs text-slate-500 dark:text-slate-300">
+                      <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                         {formatDate(comment.createdAt)}
                       </span>
                       {comment.updatedAt && comment.updatedAt !== comment.createdAt && (
-                        <span className="text-[11px] text-slate-500 dark:text-slate-300">
+                        <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                           (נערך)
                         </span>
                       )}
@@ -530,34 +531,34 @@ export default function CommentSection({ videoId }) {
                     {isEditingThis ? (
                       <form
                         onSubmit={(e) => handleSaveEdit(e, comment._id)}
-                        className="mt-2.5 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800"
+                        className="mt-2.5 rounded-xl border border-stone-200/80 bg-stone-50 p-3 dark:border-slate-700/80 dark:bg-[#0F1629]"
                       >
                         <textarea
                           rows={2}
                           maxLength={1000}
                           value={editText}
                           onChange={(e) => setEditText(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2 text-sm text-slate-900 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:focus:border-slate-300 dark:focus:ring-slate-300/20"
+                          className="w-full rounded-lg border border-stone-200 bg-white p-2 text-sm text-[#0F172A] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:focus:border-[#D81B45]/60"
                         />
                         <div className="mt-2 flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={handleCancelEdit}
-                            className="rounded-full bg-slate-200 px-3.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-100 dark:hover:bg-slate-500"
+                            className="rounded-full border border-stone-200 bg-white px-3.5 py-1 text-xs font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
                           >
                             ביטול
                           </button>
                           <button
                             type="submit"
                             disabled={savingEdit || !editText.trim()}
-                            className="rounded-full border border-slate-900 bg-slate-900 px-4 py-1 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                            className="rounded-full bg-[#D81B45] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[#B01235] disabled:opacity-50"
                           >
                             {savingEdit ? 'שומר...' : 'שמור שינויים'}
                           </button>
                         </div>
                       </form>
                     ) : (
-                      <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-100">
+                      <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-slate-200">
                         {renderTextWithMentions(comment.text)}
                       </p>
                     )}
@@ -580,7 +581,7 @@ export default function CommentSection({ videoId }) {
                 {replyingToId === comment._id && (
                   <form
                     onSubmit={(e) => handleCreateReply(e, comment._id)}
-                    className="mt-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800"
+                    className="mt-3 rounded-xl border border-stone-200/80 bg-stone-50 p-3 dark:border-slate-700/80 dark:bg-[#0F1629]"
                   >
                     <textarea
                       rows={2}
@@ -588,20 +589,20 @@ export default function CommentSection({ videoId }) {
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
                       placeholder="כתבי תגובת המשך..."
-                      className="w-full rounded-lg border border-slate-300 bg-slate-50 p-2 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white dark:placeholder-slate-400 dark:focus:border-slate-300 dark:focus:ring-slate-300/20"
+                      className="w-full rounded-lg border border-stone-200 bg-white p-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
                     />
                     <div className="mt-2 flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={handleCancelReply}
-                        className="rounded-full bg-slate-200 px-3.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-100 dark:hover:bg-slate-500"
+                        className="rounded-full border border-stone-200 bg-white px-3.5 py-1 text-xs font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
                       >
                         ביטול
                       </button>
                       <button
                         type="submit"
                         disabled={submittingReply || !replyText.trim()}
-                        className="rounded-full border border-slate-900 bg-slate-900 px-4 py-1 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                        className="rounded-full bg-[#D81B45] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[#B01235] disabled:opacity-50"
                       >
                         {submittingReply ? 'שולח...' : 'שלח תגובה'}
                       </button>
@@ -611,7 +612,7 @@ export default function CommentSection({ videoId }) {
 
                 {/* תגובות המשך (רמה 2) */}
                 {replies.length > 0 && (
-                  <div className="mt-4 space-y-3 border-r-2 border-slate-300 pr-4 dark:border-slate-500">
+                  <div className="mt-4 space-y-3 border-r-2 border-[#D81B45]/30 pr-4 dark:border-[#D81B45]/40">
                     {replies.map((reply) => {
                       const replyAuthor = reply.authorId || {};
                       const isReplyOwner = isCommentOwner(reply);
@@ -620,22 +621,22 @@ export default function CommentSection({ videoId }) {
                       return (
                         <div
                           key={reply._id}
-                          className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800"
+                          className="rounded-xl border border-stone-200/80 bg-stone-50/70 p-3.5 dark:border-slate-800/80 dark:bg-[#0F1629]"
                         >
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xs font-bold text-slate-900 dark:text-white">
+                            <span className="text-xs font-bold text-[#0F172A] dark:text-white">
                               {replyAuthor.displayName || replyAuthor.username || 'משתמש'}
                             </span>
                             {replyAuthor.username && (
-                              <span className="text-xs text-slate-500 dark:text-slate-300" dir="ltr">
+                              <span className="text-xs text-[#64748B] dark:text-[#94A3B8]" dir="ltr">
                                 @{replyAuthor.username}
                               </span>
                             )}
-                            <span className="text-xs text-slate-500 dark:text-slate-300">
+                            <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
                               {formatDate(reply.createdAt)}
                             </span>
                             {reply.updatedAt && reply.updatedAt !== reply.createdAt && (
-                              <span className="text-[11px] text-slate-500 dark:text-slate-300">
+                              <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
                                 (נערך)
                               </span>
                             )}
@@ -644,34 +645,34 @@ export default function CommentSection({ videoId }) {
                           {isEditingReply ? (
                             <form
                               onSubmit={(e) => handleSaveEdit(e, reply._id)}
-                              className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-900"
+                              className="mt-2 rounded-lg border border-stone-200/80 bg-white p-2.5 dark:border-slate-700/80 dark:bg-[#161F33]"
                             >
                               <textarea
                                 rows={2}
                                 maxLength={1000}
                                 value={editText}
                                 onChange={(e) => setEditText(e.target.value)}
-                                className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:focus:border-slate-300 dark:focus:ring-slate-300/20"
+                                className="w-full rounded-lg border border-stone-200 bg-stone-50 p-2 text-sm text-[#0F172A] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60"
                               />
                               <div className="mt-2 flex justify-end gap-2">
                                 <button
                                   type="button"
                                   onClick={handleCancelEdit}
-                                  className="rounded-full bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-100 dark:hover:bg-slate-500"
+                                  className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
                                 >
                                   ביטול
                                 </button>
                                 <button
                                   type="submit"
                                   disabled={savingEdit || !editText.trim()}
-                                  className="rounded-full border border-slate-900 bg-slate-900 px-4 py-1 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                                  className="rounded-full bg-[#D81B45] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[#B01235] disabled:opacity-50"
                                 >
                                   {savingEdit ? 'שומר...' : 'שמור שינויים'}
                                 </button>
                               </div>
                             </form>
                           ) : (
-                            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-100">
+                            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-slate-200">
                               {renderTextWithMentions(reply.text)}
                             </p>
                           )}
@@ -693,7 +694,7 @@ export default function CommentSection({ videoId }) {
                           {replyingToId === reply._id && (
                             <form
                               onSubmit={(e) => handleCreateReply(e, reply._id)}
-                              className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-900"
+                              className="mt-2 rounded-lg border border-stone-200/80 bg-white p-2.5 dark:border-slate-700/80 dark:bg-[#161F33]"
                             >
                               <textarea
                                 rows={2}
@@ -701,20 +702,20 @@ export default function CommentSection({ videoId }) {
                                 value={replyText}
                                 onChange={(e) => setReplyText(e.target.value)}
                                 placeholder="כתבי תגובת המשך..."
-                                className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 placeholder-slate-400 outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-500/20 dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:placeholder-slate-400 dark:focus:border-slate-300 dark:focus:ring-slate-300/20"
+                                className="w-full rounded-lg border border-stone-200 bg-stone-50 p-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
                               />
                               <div className="mt-2 flex justify-end gap-2">
                                 <button
                                   type="button"
                                   onClick={handleCancelReply}
-                                  className="rounded-full bg-slate-200 px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-300 dark:bg-slate-600 dark:text-slate-100 dark:hover:bg-slate-500"
+                                  className="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
                                 >
                                   ביטול
                                 </button>
                                 <button
                                   type="submit"
                                   disabled={submittingReply || !replyText.trim()}
-                                  className="rounded-full border border-slate-900 bg-slate-900 px-4 py-1 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"
+                                  className="rounded-full bg-[#D81B45] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[#B01235] disabled:opacity-50"
                                 >
                                   {submittingReply ? 'שולח...' : 'שלח תגובה'}
                                 </button>

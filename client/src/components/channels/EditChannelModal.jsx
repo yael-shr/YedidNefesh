@@ -110,30 +110,30 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
   return (
     <div
       dir="rtl"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl transition-colors dark:border-slate-800 dark:bg-slate-900">
-        <div className="mb-5 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">עריכת פרטי ערוץ</h2>
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl transition-colors dark:border-slate-800/80 dark:bg-[#161F33]">
+        <div className="mb-5 flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">עריכת פרטי ערוץ</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="סגור"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-[#64748B] transition hover:bg-stone-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
           >
             ✕
           </button>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400">
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
               שם הערוץ *
             </label>
             <input
@@ -144,12 +144,12 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
               maxLength={50}
               value={formData.name}
               onChange={handleChange}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+            <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
               תיאור הערוץ
             </label>
             <textarea
@@ -158,24 +158,24 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
               maxLength={2000}
               value={formData.description}
               onChange={handleChange}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           {/* תמונת פרופיל של הערוץ */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
                 תמונת פרופיל (Avatar)
               </label>
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800">
+              <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-xs dark:bg-[#0F1629]">
                 <button
                   type="button"
                   onClick={() => setAvatarMode('url')}
-                  className={`rounded-md px-2.5 py-1 transition ${
+                  className={`rounded-full px-3 py-1 transition ${
                     avatarMode === 'url'
-                      ? 'bg-white font-medium text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                      ? 'bg-white font-semibold text-[#0F172A] shadow-xs dark:bg-[#161F33] dark:text-white'
+                      : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
                   קישור
@@ -183,10 +183,10 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 <button
                   type="button"
                   onClick={() => setAvatarMode('file')}
-                  className={`rounded-md px-2.5 py-1 transition ${
+                  className={`rounded-full px-3 py-1 transition ${
                     avatarMode === 'file'
-                      ? 'bg-white font-medium text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                      ? 'bg-white font-semibold text-[#0F172A] shadow-xs dark:bg-[#161F33] dark:text-white'
+                      : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
                   העלאת קובץ
@@ -203,7 +203,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 onChange={handleChange}
                 placeholder="https://..."
                 dir="ltr"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-left text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
               />
             ) : (
               <input
@@ -211,7 +211,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 type="file"
                 accept="image/*"
                 onChange={(e) => handleImageFileChange(e, 'avatarUrl')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:ml-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white hover:file:bg-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:file:bg-sky-600 dark:hover:file:bg-sky-700"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-[#475569] file:ml-3 file:rounded-full file:border-0 file:bg-[#D81B45] file:px-3.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#B01235] dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8]"
               />
             )}
 
@@ -220,12 +220,12 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 <img
                   src={formData.avatarUrl}
                   alt="תצוגה מקדימה לתמונת פרופיל"
-                  className="h-14 w-14 rounded-full border border-slate-200 object-cover dark:border-slate-700"
+                  className="h-14 w-14 rounded-full border border-stone-200 object-cover dark:border-slate-700"
                 />
                 <button
                   type="button"
                   onClick={() => setFormData((prev) => ({ ...prev, avatarUrl: '' }))}
-                  className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                  className="text-xs font-medium text-[#D81B45] hover:underline dark:text-rose-400"
                 >
                   הסר תמונה
                 </button>
@@ -236,17 +236,17 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
           {/* תמונת באנר של הערוץ */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+              <label className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
                 תמונת באנר (Banner)
               </label>
-              <div className="flex gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800">
+              <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-xs dark:bg-[#0F1629]">
                 <button
                   type="button"
                   onClick={() => setBannerMode('url')}
-                  className={`rounded-md px-2.5 py-1 transition ${
+                  className={`rounded-full px-3 py-1 transition ${
                     bannerMode === 'url'
-                      ? 'bg-white font-medium text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                      ? 'bg-white font-semibold text-[#0F172A] shadow-xs dark:bg-[#161F33] dark:text-white'
+                      : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
                   קישור
@@ -254,10 +254,10 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 <button
                   type="button"
                   onClick={() => setBannerMode('file')}
-                  className={`rounded-md px-2.5 py-1 transition ${
+                  className={`rounded-full px-3 py-1 transition ${
                     bannerMode === 'file'
-                      ? 'bg-white font-medium text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200'
+                      ? 'bg-white font-semibold text-[#0F172A] shadow-xs dark:bg-[#161F33] dark:text-white'
+                      : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
                   העלאת קובץ
@@ -274,7 +274,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 onChange={handleChange}
                 placeholder="https://..."
                 dir="ltr"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-left text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-left text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
               />
             ) : (
               <input
@@ -282,7 +282,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 type="file"
                 accept="image/*"
                 onChange={(e) => handleImageFileChange(e, 'bannerUrl')}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:ml-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white hover:file:bg-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:file:bg-sky-600 dark:hover:file:bg-sky-700"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-[#475569] file:ml-3 file:rounded-full file:border-0 file:bg-[#D81B45] file:px-3.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-[#B01235] dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8]"
               />
             )}
 
@@ -291,12 +291,12 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                 <img
                   src={formData.bannerUrl}
                   alt="תצוגה מקדימה לתמונת באנר"
-                  className="h-24 w-full rounded-xl border border-slate-200 object-cover dark:border-slate-700"
+                  className="h-24 w-full rounded-xl border border-stone-200 object-cover dark:border-slate-700"
                 />
                 <button
                   type="button"
                   onClick={() => setFormData((prev) => ({ ...prev, bannerUrl: '' }))}
-                  className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+                  className="text-xs font-medium text-[#D81B45] hover:underline dark:text-rose-400"
                 >
                   הסר באנר
                 </button>
@@ -304,18 +304,19 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
             )}
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="flex justify-end gap-3 border-t border-stone-200/80 pt-4 dark:border-slate-800/60">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-slate-100 px-5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-full border border-stone-200 bg-white px-5 py-2 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
             >
               ביטול
             </button>
             <button
               type="submit"
               disabled={loading}
-className="inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100"            >
+              className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
+            >
               {loading ? 'שומר...' : 'שמור שינויים'}
             </button>
           </div>

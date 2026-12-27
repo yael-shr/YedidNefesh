@@ -100,31 +100,37 @@ export default function PublishVideoPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl pb-12">
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-colors dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-        <div className="mb-6 border-b border-slate-100 pb-4 dark:border-slate-800">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+    <div className="mx-auto max-w-6xl pb-12">
+      <div className="mb-6 border-b border-stone-200/80 pb-4 dark:border-slate-800/60">
+        <div className="flex items-center gap-2.5">
+          <span className="h-3 w-3 rounded-full bg-[#D81B45]" />
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
             פרסום סרטון חדש לערוץ
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            הדביקי קישור לסרטון YouTube ציבורי או לא-רשום (Unlisted) לצורך אימות והטמעה בערוץ.
-          </p>
         </div>
+        <p className="mt-1.5 text-sm text-[#475569] dark:text-[#94A3B8]">
+          הדביקי קישור לסרטון YouTube ציבורי או לא-רשום (Unlisted) לצורך אימות והטמעה בערוץ.
+        </p>
+      </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400"
-          >
-            {error}
-          </div>
-        )}
+      {error && (
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
+        >
+          {error}
+        </div>
+      )}
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
+        <form
+          onSubmit={handleSubmit}
+          className="space-y-5 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33] sm:p-8 lg:col-span-3"
+        >
           <div>
             <label
               htmlFor="publish-youtubeUrl"
-              className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300"
+              className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
             >
               קישור YouTube *
             </label>
@@ -137,31 +143,14 @@ export default function PublishVideoPage() {
               value={formData.youtubeUrl}
               onChange={handleChange}
               placeholder="https://www.youtube.com/watch?v=..."
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-left text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-left text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
-
-          {/* תצוגה מקדימה של ה-Thumbnail */}
-          {previewVideoId && (
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
-              <img
-                src={`https://img.youtube.com/vi/${previewVideoId}/hqdefault.jpg`}
-                alt="תצוגה מקדימה של הסרטון"
-                className="mx-auto aspect-video max-h-64 w-full object-cover"
-              />
-              <div
-                className="bg-slate-800 px-4 py-2 text-xs font-medium text-slate-200 dark:bg-slate-950"
-                dir="ltr"
-              >
-                Video ID: {previewVideoId}
-              </div>
-            </div>
-          )}
 
           <div>
             <label
               htmlFor="publish-title"
-              className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300"
+              className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
             >
               כותרת הסרטון *
             </label>
@@ -175,7 +164,7 @@ export default function PublishVideoPage() {
               value={formData.title}
               onChange={handleChange}
               placeholder="לדוגמה: שיעור שבועי בפרשת השבוע"
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
@@ -183,7 +172,7 @@ export default function PublishVideoPage() {
             <div>
               <label
                 htmlFor="publish-categoryId"
-                className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300"
+                className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
               >
                 קטגוריה *
               </label>
@@ -192,10 +181,14 @@ export default function PublishVideoPage() {
                 name="categoryId"
                 value={formData.categoryId}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
               >
                 {categories.map((cat) => (
-                  <option key={cat._id} value={cat._id}>
+                  <option
+                    key={cat._id}
+                    value={cat._id}
+                    className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white"
+                  >
                     {cat.name}
                   </option>
                 ))}
@@ -205,7 +198,7 @@ export default function PublishVideoPage() {
             <div>
               <label
                 htmlFor="publish-tagsText"
-                className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300"
+                className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
               >
                 תגיות (מופרדות בפסיק)
               </label>
@@ -216,7 +209,7 @@ export default function PublishVideoPage() {
                 value={formData.tagsText}
                 onChange={handleChange}
                 placeholder="אמונה, פרשת שבוע, חיזוק"
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+                className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
               />
             </div>
           </div>
@@ -224,7 +217,7 @@ export default function PublishVideoPage() {
           <div>
             <label
               htmlFor="publish-description"
-              className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300"
+              className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
             >
               תיאור הסרטון
             </label>
@@ -236,56 +229,108 @@ export default function PublishVideoPage() {
               value={formData.description}
               onChange={handleChange}
               placeholder="תקציר השיעור או ההרצאה..."
-              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:placeholder-slate-500"
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
-            <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
+            <span className="mb-2 block text-sm font-semibold text-[#0F172A] dark:text-slate-200">
               סטטוס פרסום
             </span>
-            <div className="flex flex-wrap items-center gap-4">
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-sm text-[#0F172A] transition hover:border-[#D81B45]/40 hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:border-[#D81B45]/40 dark:hover:bg-[#1D2840]">
                 <input
                   type="radio"
                   name="status"
                   value="published"
                   checked={formData.status === 'published'}
                   onChange={handleChange}
-                  className="accent-amber-600"
+                  className="accent-[#D81B45]"
                 />
                 <span>מפורסם (published)</span>
               </label>
-              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200 dark:hover:bg-slate-800">
+              <label className="flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-sm text-[#0F172A] transition hover:border-amber-400/50 hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:border-amber-500/40 dark:hover:bg-[#1D2840]">
                 <input
                   type="radio"
                   name="status"
                   value="draft"
                   checked={formData.status === 'draft'}
                   onChange={handleChange}
-                  className="accent-amber-600"
+                  className="accent-[#D97706]"
                 />
                 <span>טיוטה (draft)</span>
               </label>
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
+          <div className="flex justify-end gap-3 border-t border-stone-200/80 pt-5 dark:border-slate-800/60">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="rounded-full bg-slate-100 px-5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              className="rounded-full border border-stone-200 bg-white px-5 py-2.5 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
             >
               ביטול
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-900 bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-300 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"            >
+              className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
+            >
               {loading ? 'מאמת ומפרסם...' : 'פרסם סרטון'}
             </button>
           </div>
         </form>
+
+        {/* פאנל תצוגה מקדימה של הסרטון משמאל */}
+        <aside className="space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] lg:col-span-2 lg:self-start">
+          <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
+            תצוגה מקדימה
+          </h2>
+          {previewVideoId ? (
+            <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-stone-100 dark:border-slate-800/80 dark:bg-[#0F1629]">
+              <img
+                src={`https://img.youtube.com/vi/${previewVideoId}/hqdefault.jpg`}
+                alt="תצוגה מקדימה של הסרטון"
+                className="aspect-video w-full object-cover"
+              />
+              <div
+                className="border-t border-stone-200/70 bg-stone-50 px-4 py-2 text-xs font-medium text-[#475569] dark:border-slate-800/60 dark:bg-[#090D1A] dark:text-[#94A3B8]"
+                dir="ltr"
+              >
+                Video ID: {previewVideoId}
+              </div>
+            </div>
+          ) : (
+            <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center text-sm text-[#64748B] dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8]">
+              <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#D81B45]/10 text-[#D81B45] dark:bg-[#D81B45]/15 dark:text-rose-400">
+                ▶
+              </span>
+              התצוגה המקדימה תופיע כאן לאחר הדבקת קישור YouTube תקין.
+            </div>
+          )}
+
+          <div className="space-y-2 border-t border-stone-200/70 pt-4 dark:border-slate-800/60">
+            <p className="line-clamp-2 text-base font-bold text-[#0F172A] dark:text-white">
+              {formData.title || 'כותרת הסרטון תוצג כאן'}
+            </p>
+            {formData.tagsText && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {formData.tagsText
+                  .split(',')
+                  .map((tag) => tag.trim())
+                  .filter(Boolean)
+                  .map((tag, idx) => (
+                    <span
+                      key={`${tag}-${idx}`}
+                      className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300"
+                    >
+                      #{tag}
+                    </span>
+                  ))}
+              </div>
+            )}
+          </div>
+        </aside>
       </div>
     </div>
   );
