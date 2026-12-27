@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { logger } from '../utils/logger.js';
 import User from '../models/Core/User.js';
 import WatchHistory from '../models/Social/WatchHistory.js';
 import Reaction from '../models/Social/Reaction.js';
@@ -184,7 +185,7 @@ export async function getEffectiveCategoryProfile(userId) {
       .select('preferredCategories')
       .lean()
       .catch((err) => {
-        console.warn('User query failed in categoryProfileService:', err.message);
+        logger.warn('User query failed in categoryProfileService', { message: err.message });
         return null;
       }),
     WatchHistory.find({ userId })
@@ -193,7 +194,7 @@ export async function getEffectiveCategoryProfile(userId) {
       .populate('videoId', 'categoryId deletedAt')
       .lean()
       .catch((err) => {
-        console.warn('WatchHistory query failed in categoryProfileService:', err.message);
+        logger.warn('WatchHistory query failed in categoryProfileService', { message: err.message });
         return [];
       }),
     Reaction.find({ userId, targetType: 'video' })
@@ -202,7 +203,7 @@ export async function getEffectiveCategoryProfile(userId) {
       .select('targetId type createdAt updatedAt')
       .lean()
       .catch((err) => {
-        console.warn('Reaction query failed in categoryProfileService:', err.message);
+        logger.warn('Reaction query failed in categoryProfileService', { message: err.message });
         return [];
       }),
   ]);
@@ -217,7 +218,7 @@ export async function getEffectiveCategoryProfile(userId) {
       .select('categoryId deletedAt')
       .lean()
       .catch((err) => {
-        console.warn('Reacted videos query failed in categoryProfileService:', err.message);
+        logger.warn('Reacted videos query failed in categoryProfileService', { message: err.message });
         return [];
       });
 

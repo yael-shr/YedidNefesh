@@ -1,13 +1,31 @@
 import { Server } from 'socket.io';
+import jwt from 'jsonwebtoken';
 
 let io = null;
 
 export function initSocket(httpServer, allowedOrigins = []) {
   io = new Server(httpServer, {
     cors: {
-      origin: allowedOrigins.length > 0 ? allowedOrigins : true,
+      origin:
+        allowedOrigins.length > 0
+          ? (origin, callback) =>
+              callback(null, !origin || allowedOrigins.includes(origin))
+          : false,
       credentials: true,
     },
+  });
+
+  io.use((socket, next) => {
+    const token = socket.handshake.auth?.accessToken;
+    if (!token) return next();
+
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET);
+      socket.data.userId = String(decoded.userId);
+      return next();
+    } catch {
+      return next(new Error('Invalid authentication token'));
+    }
   });
 
   io.on('connection', (socket) => {
@@ -27,8 +45,8 @@ export function initSocket(httpServer, allowedOrigins = []) {
     socket.on('forum:leave_video', leaveVideoRoom);
 
     socket.on('join:user', (userId) => {
-      if (!userId) return;
-      socket.join(`user:${String(userId)}`);
+      if (!userId || String(userId) !== socket.data.userId) return;
+      socket.join(`user:${socket.data.userId}`);
     });
 
     socket.on('leave:user', (userId) => {

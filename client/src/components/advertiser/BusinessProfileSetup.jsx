@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { getMeApi } from '../../services/userService';
 import { createBusinessProfile } from '../../services/businessService';
 import {
@@ -20,14 +20,6 @@ export default function BusinessProfileSetup({ onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (user?.email) {
-      setForm((prev) =>
-        prev.contactEmail ? prev : { ...prev, contactEmail: user.email }
-      );
-    }
-  }, [user?.email]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -35,7 +27,7 @@ export default function BusinessProfileSetup({ onSuccess }) {
     const payload = {
       companyName: form.companyName.trim(),
       businessIdNumber: form.businessIdNumber.trim(),
-      contactEmail: form.contactEmail.trim().toLowerCase(),
+      contactEmail: (form.contactEmail || user?.email || '').trim().toLowerCase(),
     };
 
     if (payload.companyName.length < 2 || payload.companyName.length > 100) {
@@ -132,7 +124,7 @@ export default function BusinessProfileSetup({ onSuccess }) {
             type="email"
             required
             dir="ltr"
-            value={form.contactEmail}
+            value={form.contactEmail || user?.email || ''}
             onChange={(e) => setForm((p) => ({ ...p, contactEmail: e.target.value }))}
             placeholder="ads@company.co.il"
             className={`${INPUT_CLASSES} text-left`}

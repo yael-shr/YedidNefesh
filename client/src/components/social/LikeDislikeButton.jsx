@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { toggleReaction } from '../services/reactionService';
-import { ensureSocketConnected, socket } from '../socket/socketClient';
-import { useAuth } from '../context/AuthContext.jsx';
+import { toggleReaction } from '../../services/reactionService';
+import { ensureSocketConnected, socket } from '../../socket/socketClient';
+import { useAuth } from '../../hooks/useAuth';
 
 function ThumbIcon({ direction = 'up', filled = false }) {
   const isDown = direction === 'down';
@@ -98,25 +98,25 @@ export default function LikeDislikeButton({
 }) {
   const { isAuthenticated, openAuthModal } = useAuth();
 
-  const [liked, setLiked] = useState(Boolean(initialLiked));
-  const [disliked, setDisliked] = useState(Boolean(initialDisliked));
-  const [likesCount, setLikesCount] = useState(Number(initialCount) || 0);
-  const [dislikesCount, setDislikesCount] = useState(Number(initialDislikesCount) || 0);
+  const [reactionOverride, setReactionOverride] = useState(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-
-  useEffect(() => {
-    setLiked(Boolean(initialLiked));
-    setDisliked(Boolean(initialDisliked));
-  }, [initialLiked, initialDisliked, targetId]);
-
-  useEffect(() => {
-    setLikesCount(Number(initialCount) || 0);
-  }, [initialCount, targetId]);
-
-  useEffect(() => {
-    setDislikesCount(Number(initialDislikesCount) || 0);
-  }, [initialDislikesCount, targetId]);
+  const overrideIsForTarget =
+    reactionOverride?.targetId &&
+    reactionOverride.targetType === targetType &&
+    String(reactionOverride.targetId) === String(targetId);
+  const liked = overrideIsForTarget
+    ? reactionOverride.liked
+    : Boolean(initialLiked);
+  const disliked = overrideIsForTarget
+    ? reactionOverride.disliked
+    : Boolean(initialDisliked);
+  const likesCount = overrideIsForTarget
+    ? reactionOverride.likesCount
+    : Number(initialCount) || 0;
+  const dislikesCount = overrideIsForTarget
+    ? reactionOverride.dislikesCount
+    : Number(initialDislikesCount) || 0;
 
   useEffect(() => {
     if (!targetId) return;
@@ -141,7 +141,20 @@ export default function LikeDislikeButton({
         String(payload?.targetId) === String(targetId) &&
         typeof payload?.likesCount === 'number'
       ) {
-        setLikesCount(payload.likesCount);
+        setReactionOverride((current) => ({
+          targetType,
+          targetId,
+          liked: overrideIsForTarget
+            ? current.liked
+            : Boolean(initialLiked),
+          disliked: overrideIsForTarget
+            ? current.disliked
+            : Boolean(initialDisliked),
+          likesCount: payload.likesCount,
+          dislikesCount: overrideIsForTarget
+            ? current.dislikesCount
+            : Number(initialDislikesCount) || 0,
+        }));
       }
     };
 
@@ -151,7 +164,15 @@ export default function LikeDislikeButton({
       socket.off('connect', joinRoom);
       socket.off('reaction:updated', handleReactionUpdated);
     };
-  }, [targetType, targetId, videoId]);
+  }, [
+    targetType,
+    targetId,
+    videoId,
+    initialLiked,
+    initialDisliked,
+    initialDislikesCount,
+    overrideIsForTarget,
+  ]);
 
   const handleReaction = async (type) => {
     // אם המשתמש לא מחובר - מקפיצים את חלונית ההתחברות מיד
@@ -183,10 +204,14 @@ export default function LikeDislikeButton({
         dislikesCount
       );
 
-      setLiked(nextLiked);
-      setDisliked(nextDisliked);
-      setLikesCount(nextCount);
-      setDislikesCount(nextDislikesCount);
+      setReactionOverride({
+        targetType,
+        targetId,
+        liked: nextLiked,
+        disliked: nextDisliked,
+        likesCount: nextCount,
+        dislikesCount: nextDislikesCount,
+      });
       onToggle?.({
         liked: nextLiked,
         disliked: nextDisliked,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import { ensureSocketConnected, socket } from '../socket/socketClient';
 
@@ -57,8 +57,6 @@ export default function NotificationsPage() {
 
   const loadNotifications = useCallback(async () => {
     try {
-      setLoading(true);
-      setError('');
       const res = await api.get('/notifications');
       const list = res.data?.data?.notifications ?? [];
       const count = res.data?.data?.unreadCount ?? 0;
@@ -72,8 +70,31 @@ export default function NotificationsPage() {
   }, []);
 
   useEffect(() => {
-    loadNotifications();
-  }, [loadNotifications]);
+    let active = true;
+    api
+      .get('/notifications')
+      .then((res) => {
+        if (!active) return;
+        const list = res.data?.data?.notifications ?? [];
+        const count = res.data?.data?.unreadCount ?? 0;
+        setNotifications(Array.isArray(list) ? list : []);
+        setUnreadCount(Number(count) || 0);
+        setLoading(false);
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err.response?.data?.error?.message ||
+            'שגיאה בטעינת ההתראות'
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated || !userId) return;

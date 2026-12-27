@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import VideoCard from '../components/VideoCard';
+import VideoCard from '../components/video/VideoCard';
 import {
   clearWatchHistory,
   getWatchHistory,

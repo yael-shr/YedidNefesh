@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { toggleSubscription } from '../services/subscriptionService';
+import { useState } from 'react';
+import { toggleSubscription } from '../../services/subscriptionService';
 
 function BellIcon({ filled = false }) {
   return (
@@ -26,19 +26,17 @@ export default function FollowButton({
   isOwner = false,
   onToggle,
 }) {
-  const [isSubscribed, setIsSubscribed] = useState(Boolean(initialIsSubscribed));
-  const [followersCount, setFollowersCount] = useState(
-    Number(initialFollowersCount) || 0
-  );
+  const [subscriptionOverride, setSubscriptionOverride] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    setIsSubscribed(Boolean(initialIsSubscribed));
-  }, [initialIsSubscribed]);
-
-  useEffect(() => {
-    setFollowersCount(Number(initialFollowersCount) || 0);
-  }, [initialFollowersCount]);
+  const overrideIsForChannel =
+    subscriptionOverride?.channelId &&
+    String(subscriptionOverride.channelId) === String(channelId);
+  const isSubscribed = overrideIsForChannel
+    ? subscriptionOverride.isSubscribed
+    : Boolean(initialIsSubscribed);
+  const followersCount = overrideIsForChannel
+    ? subscriptionOverride.followersCount
+    : Number(initialFollowersCount) || 0;
 
   if (isOwner) {
     return null;
@@ -55,8 +53,11 @@ export default function FollowButton({
         data?.followersCount ?? data?.subscribersCount ?? followersCount
       );
 
-      setIsSubscribed(nextSubscribed);
-      setFollowersCount(nextCount);
+      setSubscriptionOverride({
+        channelId,
+        isSubscribed: nextSubscribed,
+        followersCount: nextCount,
+      });
       onToggle?.({
         isSubscribed: nextSubscribed,
         followersCount: nextCount,

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import {
   getFavoriteErrorMessage,
   toggleFavorite,
-} from '../services/favoriteService';
+} from '../../services/favoriteService';
 
 const FavoriteButton = ({
   videoId,

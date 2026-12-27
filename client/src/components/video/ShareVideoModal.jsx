@@ -1,0 +1,141 @@
+import { useEffect, useState } from 'react';
+import api from '../../services/api';
+
+export default function ShareVideoModal({ videoId, onClose }) {
+  const [users, setUsers] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [loadingUsers, setLoadingUsers] = useState(true);
+  const [sendingShare, setSendingShare] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const [error, setError] = useState('');
+
+  const fetchRecipients = async (query = '') => {
+    try {
+      setLoadingUsers(true);
+      setError('');
+      const response = await api.get('/share/users', {
+        params: { q: query },
+      });
+      const list = response.data?.data?.users ?? [];
+      setUsers(Array.isArray(list) ? list : []);
+    } catch (err) {
+      setError(
+        err.response?.data?.error?.message || 'שגיאה בטעינת המשתמשים'
+      );
+    } finally {
+      setLoadingUsers(false);
+    }
+  };
+
+  const handleSend = async (event) => {
+    event.preventDefault();
+    if (!selectedUserId) {
+      setError('יש לבחור משתמש לשיתוף');
+      return;
+    }
+
+    try {
+      setSendingShare(true);
+      setError('');
+      setFeedback('');
+      await api.post('/share/video', {
+        videoId,
+        recipientId: selectedUserId,
+      });
+      setFeedback('ההתראה נשלחה למשתמש בהצלחה!');
+      setSelectedUserId('');
+    } catch (err) {
+      setError(
+        err.response?.data?.error?.message || 'שגיאה בשליחת השיתוף'
+      );
+    } finally {
+      setSendingShare(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/share/users', { params: { q: '' } })
+      .then((response) => {
+        if (!active) return;
+        const list = response.data?.data?.users ?? [];
+        setUsers(Array.isArray(list) ? list : []);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err.response?.data?.error?.message || 'שגיאה בטעינת המשתמשים'
+        );
+      })
+      .finally(() => {
+        if (active) setLoadingUsers(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [videoId]);
+
+  return (
+    <div
+      dir="rtl"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+    >
+      <form
+        onSubmit={handleSend}
+        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+      >
+        <div className="flex items-center justify-between border-b pb-3">
+          <h2 className="font-bold text-[#0F172A]">שיתוף סרטון למשתמש</h2>
+          <button type="button" onClick={onClose} aria-label="סגור">✕</button>
+        </div>
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(event) => {
+            setSearchQuery(event.target.value);
+            fetchRecipients(event.target.value);
+          }}
+          placeholder="חיפוש לפי שם משתמש..."
+          className="mt-4 w-full rounded-xl border px-3.5 py-2.5"
+        />
+        <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border">
+          {loadingUsers ? (
+            <p className="p-3 text-xs">טוען משתמשים...</p>
+          ) : users.length === 0 ? (
+            <p className="p-3 text-xs">לא נמצאו משתמשים</p>
+          ) : users.map((user) => (
+            <button
+              key={user._id}
+              type="button"
+              onClick={() => setSelectedUserId(user._id)}
+              className={`block w-full px-3.5 py-2.5 text-right ${
+                String(selectedUserId) === String(user._id)
+                  ? 'bg-[#D81B45]/10 font-semibold text-[#D81B45]'
+                  : 'hover:bg-stone-50'
+              }`}
+            >
+              {user.displayName || user.username}
+            </button>
+          ))}
+        </div>
+        {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
+        {feedback && <p className="mt-3 text-xs text-emerald-700">{feedback}</p>}
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-full border px-4 py-2 text-xs">
+            סגור
+          </button>
+          <button
+            type="submit"
+            disabled={sendingShare || !selectedUserId}
+            className="rounded-full bg-[#D81B45] px-5 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {sendingShare ? 'שולח...' : 'שלח'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

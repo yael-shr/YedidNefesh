@@ -20,6 +20,9 @@ export const registerUser = async ({ username, email, password, displayName, pre
   if (!username || !email || !password || !displayName) {
     throw new AppError('נא למלא את כל שדות החובה', 400, 'VALIDATION_ERROR');
   }
+  if (typeof password !== 'string' || password.length < 8) {
+    throw new AppError('הסיסמה חייבת להכיל לפחות 8 תווים', 400, 'VALIDATION_ERROR');
+  }
 
   // בדיקת כפילות דוא"ל או שם משתמש
   const existingUser = await User.findOne({ 
@@ -132,6 +135,9 @@ export const forgotPassword = async (email) => {
 };
 
 export const resetPassword = async (token, newPassword) => {
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
+    throw new AppError('הסיסמה חייבת להכיל לפחות 8 תווים', 400, 'VALIDATION_ERROR');
+  }
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
   const user = await User.findOne({

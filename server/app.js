@@ -1,6 +1,9 @@
 import express from 'express';
+import dotenv from 'dotenv';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import mongoose from 'mongoose';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import channelRoutes from './routes/channelRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
@@ -17,7 +20,13 @@ import { videoForumRouter, forumPostsRouter } from './routes/forumRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import adminAnalyticsRoutes from './routes/adminAnalyticsRoutes.js';
 import advertiserRoutes from './routes/advertiserRoutes.js';
+import { requestContext } from './middleware/requestContext.js';
+
+dotenv.config();
 const app = express();
+app.disable('x-powered-by');
+app.use(requestContext);
+app.use(helmet());
 
 const allowedOrigins = process.env.CLIENT_URL
   ? process.env.CLIENT_URL.split(',').map((o) => o.trim()).filter(Boolean)
@@ -36,7 +45,23 @@ app.use(cookieParser());
 app.get('/api/v1/health', (req, res) => {
   res.status(200).json({
     success: true,
-    data: { status: 'ok', message: 'YedidNefesh API v1 is running' },
+    data: {
+      status: 'ok',
+      message: 'YedidNefesh API v1 is running',
+      requestId: req.requestId,
+    },
+  });
+});
+
+app.get('/api/v1/ready', (req, res) => {
+  const databaseReady = mongoose.connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    success: databaseReady,
+    data: {
+      status: databaseReady ? 'ready' : 'not_ready',
+      database: databaseReady ? 'connected' : 'disconnected',
+      requestId: req.requestId,
+    },
   });
 });
 

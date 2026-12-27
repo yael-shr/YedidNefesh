@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { updateChannel } from '../../services/channelService';
 
 export default function EditChannelModal({ channel, isOpen, onClose, onChannelUpdated }) {
@@ -12,23 +12,6 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
   const [bannerMode, setBannerMode] = useState('url'); // 'url' | 'file'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (isOpen && channel) {
-      const currentAvatar = channel.avatarUrl || '';
-      const currentBanner = channel.bannerUrl || '';
-
-      setFormData({
-        name: channel.name || '',
-        description: channel.description || '',
-        avatarUrl: currentAvatar,
-        bannerUrl: currentBanner,
-      });
-      setAvatarMode(currentAvatar.startsWith('data:') ? 'file' : 'url');
-      setBannerMode(currentBanner.startsWith('data:') ? 'file' : 'url');
-      setError('');
-    }
-  }, [isOpen, channel]);
 
   if (!isOpen) return null;
 

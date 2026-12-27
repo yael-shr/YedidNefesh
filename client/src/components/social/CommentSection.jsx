@@ -1,101 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import { getReactionState } from '../services/reactionService';
-import { ensureSocketConnected, socket } from '../socket/socketClient';
+import { useEffect, useState } from 'react';
+import { useAuth } from '../../hooks/useAuth';
+import { getReactionState } from '../../services/reactionService';
+import { useComments } from '../../hooks/useComments';
 import LikeDislikeButton from './LikeDislikeButton';
-
-function renderTextWithMentions(text = '') {
-  const parts = text.split(/((?:^|\s)@[a-zA-Z0-9_.-]{2,30})/g);
-  return parts.map((part, index) => {
-    if (/^\s?@[a-zA-Z0-9_.-]{2,30}$/.test(part)) {
-      return (
-        <span
-          key={index}
-          className="font-semibold text-[#D81B45] underline decoration-[#D81B45]/50 underline-offset-2 dark:text-rose-400 dark:decoration-rose-400/60"
-          dir="ltr"
-        >
-          {part}
-        </span>
-      );
-    }
-    return <span key={index}>{part}</span>;
-  });
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  try {
-    return new Date(dateStr).toLocaleString('he-IL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
-
-function upsertCommentInTree(prevComments, incomingComment) {
-  if (!incomingComment?._id) return prevComments;
-
-  const incomingId = String(incomingComment._id);
-  const parentId = incomingComment.parentCommentId
-    ? String(incomingComment.parentCommentId)
-    : null;
-
-  if (parentId) {
-    return prevComments.map((root) => {
-      if (String(root._id) !== parentId) return root;
-      const existingReplies = Array.isArray(root.replies) ? root.replies : [];
-      const idx = existingReplies.findIndex((r) => String(r._id) === incomingId);
-      if (idx !== -1) {
-        const updatedReplies = [...existingReplies];
-        updatedReplies[idx] = { ...updatedReplies[idx], ...incomingComment };
-        return { ...root, replies: updatedReplies };
-      }
-      return {
-        ...root,
-        replies: [...existingReplies, { ...incomingComment }],
-      };
-    });
-  }
-
-  const rootIdx = prevComments.findIndex((c) => String(c._id) === incomingId);
-  if (rootIdx !== -1) {
-    const updated = [...prevComments];
-    updated[rootIdx] = {
-      ...updated[rootIdx],
-      ...incomingComment,
-      replies: Array.isArray(incomingComment.replies)
-        ? incomingComment.replies
-        : updated[rootIdx].replies || [],
-    };
-    return updated;
-  }
-
-  return [
-    {
-      ...incomingComment,
-      replies: Array.isArray(incomingComment.replies) ? incomingComment.replies : [],
-    },
-    ...prevComments,
-  ];
-}
-
-function removeCommentFromTree(prevComments, targetId) {
-  const idStr = String(targetId);
-  return prevComments
-    .filter((root) => String(root._id) !== idStr)
-    .map((root) => ({
-      ...root,
-      replies: Array.isArray(root.replies)
-        ? root.replies.filter((r) => String(r._id) !== idStr)
-        : [],
-    }));
-}
+import {
+  formatCommentDate,
+  renderTextWithMentions,
+} from './commentUtils.jsx';
 
 function CommentReactionActions({
   commentItem,
@@ -119,7 +30,6 @@ function CommentReactionActions({
 
   useEffect(() => {
     if (!isAuthenticated || !currentUserId || !commentItem?._id) {
-      setReactionState(null);
       return undefined;
     }
 
@@ -220,213 +130,33 @@ function CommentReactionActions({
 export default function CommentSection({ videoId }) {
   const { user, isAuthenticated } = useAuth();
   const currentUserId = user?._id || user?.id || null;
-
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const [newText, setNewText] = useState('');
-  const [submittingRoot, setSubmittingRoot] = useState(false);
-
-  const [replyingToId, setReplyingToId] = useState(null);
-  const [replyText, setReplyText] = useState('');
-  const [submittingReply, setSubmittingReply] = useState(false);
-
-  const [editingCommentId, setEditingCommentId] = useState(null);
-  const [editText, setEditText] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-
-  const [deletingCommentId, setDeletingCommentId] = useState(null);
-
-  const isCommentOwner = (commentItem) => {
-    if (!isAuthenticated || !currentUserId) return false;
-    const authorId = commentItem?.authorId?._id || commentItem?.authorId;
-    return authorId && String(authorId) === String(currentUserId);
-  };
-
-  const fetchComments = useCallback(async () => {
-    if (!videoId) return;
-    try {
-      setLoading(true);
-      setError('');
-      const res = await api.get(`/videos/${videoId}/comments`);
-      const list = res.data?.data?.comments ?? res.data?.comments ?? [];
-      setComments(Array.isArray(list) ? list : []);
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בטעינת התגובות');
-    } finally {
-      setLoading(false);
-    }
-  }, [videoId]);
-
-  useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
-
-  useEffect(() => {
-    if (!videoId) return;
-
-    const normalizedVideoId = String(videoId);
-    ensureSocketConnected();
-
-    const joinVideoRoom = () => {
-      socket.emit('join:video', normalizedVideoId);
-    };
-
-    if (socket.connected) {
-      joinVideoRoom();
-    }
-    socket.on('connect', joinVideoRoom);
-
-    const handleCommentCreated = (payload) => {
-      if (String(payload?.videoId) === normalizedVideoId && payload?.comment) {
-        setComments((prev) => upsertCommentInTree(prev, payload.comment));
-      }
-    };
-
-    const handleCommentUpdated = (payload) => {
-      if (String(payload?.videoId) === normalizedVideoId && payload?.comment) {
-        setComments((prev) => upsertCommentInTree(prev, payload.comment));
-      }
-    };
-
-    const handleCommentDeleted = (payload) => {
-      const deletedId = payload?.commentId || payload?.deletedId;
-      if (String(payload?.videoId) === normalizedVideoId && deletedId) {
-        setComments((prev) => removeCommentFromTree(prev, deletedId));
-      }
-    };
-
-    socket.on('comment:created', handleCommentCreated);
-    socket.on('comment:updated', handleCommentUpdated);
-    socket.on('comment:deleted', handleCommentDeleted);
-
-    return () => {
-      socket.off('connect', joinVideoRoom);
-      socket.off('comment:created', handleCommentCreated);
-      socket.off('comment:updated', handleCommentUpdated);
-      socket.off('comment:deleted', handleCommentDeleted);
-      socket.emit('leave:video', normalizedVideoId);
-    };
-  }, [videoId]);
-
-  const handleCreateRootComment = async (e) => {
-    e.preventDefault();
-    const trimmed = newText.trim();
-    if (!trimmed) return;
-
-    try {
-      setSubmittingRoot(true);
-      setError('');
-      const res = await api.post(`/videos/${videoId}/comments`, {
-        text: trimmed,
-        parentCommentId: null,
-      });
-      const createdComment = res.data?.data?.comment || res.data?.comment;
-      if (createdComment) {
-        setComments((prev) => upsertCommentInTree(prev, createdComment));
-      }
-      setNewText('');
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בפרסום התגובה');
-    } finally {
-      setSubmittingRoot(false);
-    }
-  };
-
-  const handleOpenReply = (targetComment) => {
-    const username = targetComment?.authorId?.username;
-    setEditingCommentId(null);
-    setReplyingToId(targetComment._id);
-    setReplyText(username ? `@${username} ` : '');
-  };
-
-  const handleCancelReply = () => {
-    setReplyingToId(null);
-    setReplyText('');
-  };
-
-  const handleCreateReply = async (e, targetCommentId) => {
-    e.preventDefault();
-    const trimmed = replyText.trim();
-    if (!trimmed) return;
-
-    try {
-      setSubmittingReply(true);
-      setError('');
-      const res = await api.post(`/videos/${videoId}/comments`, {
-        text: trimmed,
-        parentCommentId: targetCommentId,
-      });
-      const createdReply = res.data?.data?.comment || res.data?.comment;
-      if (createdReply) {
-        setComments((prev) => upsertCommentInTree(prev, createdReply));
-      }
-      handleCancelReply();
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בשליחת תגובת ההמשך');
-    } finally {
-      setSubmittingReply(false);
-    }
-  };
-
-  const handleStartEdit = (commentItem) => {
-    if (!isCommentOwner(commentItem)) return;
-    setReplyingToId(null);
-    setEditingCommentId(commentItem._id);
-    setEditText(commentItem.text || '');
-  };
-
-  const handleCancelEdit = () => {
-    setEditingCommentId(null);
-    setEditText('');
-  };
-
-  const handleSaveEdit = async (e, commentId) => {
-    e.preventDefault();
-    const trimmed = editText.trim();
-    if (!trimmed) return;
-
-    try {
-      setSavingEdit(true);
-      setError('');
-      const res = await api.patch(`/videos/${videoId}/comments/${commentId}`, {
-        text: trimmed,
-      });
-      const updatedComment = res.data?.data?.comment || res.data?.comment;
-      if (updatedComment) {
-        setComments((prev) => upsertCommentInTree(prev, updatedComment));
-      }
-      handleCancelEdit();
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בעדכון התגובה');
-    } finally {
-      setSavingEdit(false);
-    }
-  };
-
-  const handleDeleteComment = async (commentItem) => {
-    if (!isCommentOwner(commentItem)) return;
-
-    try {
-      setDeletingCommentId(commentItem._id);
-      setError('');
-      await api.delete(`/videos/${videoId}/comments/${commentItem._id}`);
-      setComments((prev) => removeCommentFromTree(prev, commentItem._id));
-      if (editingCommentId === commentItem._id) {
-        handleCancelEdit();
-      }
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה במחיקת התגובה');
-    } finally {
-      setDeletingCommentId(null);
-    }
-  };
-
-  const totalCount = comments.reduce(
-    (sum, c) => sum + 1 + (Array.isArray(c.replies) ? c.replies.length : 0),
-    0
-  );
+  const {
+    comments,
+    loading,
+    error,
+    newText,
+    setNewText,
+    submittingRoot,
+    createRootComment: handleCreateRootComment,
+    replyingToId,
+    replyText,
+    setReplyText,
+    submittingReply,
+    openReply: handleOpenReply,
+    cancelReply: handleCancelReply,
+    createReply: handleCreateReply,
+    editingCommentId,
+    editText,
+    setEditText,
+    savingEdit,
+    startEdit: handleStartEdit,
+    cancelEdit: handleCancelEdit,
+    saveEdit: handleSaveEdit,
+    deletingCommentId,
+    deleteComment: handleDeleteComment,
+    isCommentOwner,
+    totalCount,
+  } = useComments(videoId, currentUserId, isAuthenticated);
 
   return (
     <section
@@ -519,7 +249,7 @@ export default function CommentSection({ videoId }) {
                         </span>
                       )}
                       <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        {formatDate(comment.createdAt)}
+                        {formatCommentDate(comment.createdAt)}
                       </span>
                       {comment.updatedAt && comment.updatedAt !== comment.createdAt && (
                         <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -633,7 +363,7 @@ export default function CommentSection({ videoId }) {
                               </span>
                             )}
                             <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                              {formatDate(reply.createdAt)}
+                              {formatCommentDate(reply.createdAt)}
                             </span>
                             {reply.updatedAt && reply.updatedAt !== reply.createdAt && (
                               <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">

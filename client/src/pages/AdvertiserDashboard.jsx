@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 import { getMyCampaigns, getCategories } from '../services/businessService';
 import BusinessProfileSetup from '../components/advertiser/BusinessProfileSetup';
 import AdvertiserKpiBar from '../components/advertiser/AdvertiserKpiBar';
@@ -15,7 +15,7 @@ export default function AdvertiserDashboard() {
 
   const [campaigns, setCampaigns] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [loadingData, setLoadingData] = useState(false);
+  const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState('');
   const [categoriesError, setCategoriesError] = useState('');
 
@@ -23,10 +23,6 @@ export default function AdvertiserDashboard() {
   const [feedback, setFeedback] = useState({ text: '', type: '' });
 
   const loadDashboardData = useCallback(async () => {
-    setLoadingData(true);
-    setDataError('');
-    setCategoriesError('');
-
     const [campaignsResult, categoriesResult] = await Promise.allSettled([
       getMyCampaigns(),
       getCategories(),
@@ -55,8 +51,44 @@ export default function AdvertiserDashboard() {
   }, []);
 
   useEffect(() => {
-    if (hasBusinessProfile) loadDashboardData();
-  }, [hasBusinessProfile, loadDashboardData]);
+    if (!hasBusinessProfile) return;
+
+    let active = true;
+    Promise.allSettled([getMyCampaigns(), getCategories()])
+      .then(([campaignsResult, categoriesResult]) => {
+        if (!active) return;
+        if (campaignsResult.status === 'fulfilled') {
+          const list = Array.isArray(campaignsResult.value)
+            ? campaignsResult.value
+            : [];
+          setCampaigns(list);
+          if (list.length === 0) setShowCreateForm(true);
+        } else {
+          setDataError(
+            extractErrorMessage(
+              campaignsResult.reason,
+              'לא ניתן לטעון את רשימת הקמפיינים כרגע.'
+            )
+          );
+        }
+
+        if (categoriesResult.status === 'fulfilled') {
+          const categoriesList = Array.isArray(categoriesResult.value)
+            ? categoriesResult.value
+            : categoriesResult.value?.categories || [];
+          setCategories(categoriesList);
+        } else {
+          setCategoriesError(
+            'לא הצלחנו לטעון את רשימת הקטגוריות (ניתן ליצור קמפיין גם בלעדיהן).'
+          );
+        }
+        setLoadingData(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [hasBusinessProfile]);
 
   const categoryNameMap = useMemo(() => {
     const map = {};

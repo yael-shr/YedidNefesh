@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import { ensureSocketConnected, socket } from '../socket/socketClient';
+import { useAuth } from '../../hooks/useAuth';
+import api from '../../services/api';
+import { ensureSocketConnected, socket } from '../../socket/socketClient';
 
 export default function NotificationBell() {
   const location = useLocation();
   const { user, isAuthenticated } = useAuth();
   const userId = user?._id || user?.id || null;
   const [unreadCount, setUnreadCount] = useState(0);
+  const effectiveUnreadCount = isAuthenticated ? unreadCount : 0;
 
   const loadUnreadCount = useCallback(async () => {
     if (!isAuthenticated) {
-      setUnreadCount(0);
       return;
     }
     try {
@@ -25,8 +25,21 @@ export default function NotificationBell() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    loadUnreadCount();
-  }, [loadUnreadCount, location.pathname]);
+    let active = true;
+    if (isAuthenticated) {
+      api
+        .get('/notifications')
+        .then((res) => {
+          if (!active) return;
+          const count = res.data?.data?.unreadCount ?? 0;
+          setUnreadCount(Number(count) || 0);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, location.pathname, loadUnreadCount]);
 
   useEffect(() => {
     if (!isAuthenticated || !userId) return;
@@ -73,7 +86,7 @@ export default function NotificationBell() {
   return (
     <Link
       to="/notifications"
-      aria-label={unreadCount > 0 ? `התראות (${unreadCount} חדשות)` : 'התראות'}
+      aria-label={effectiveUnreadCount > 0 ? `התראות (${effectiveUnreadCount} חדשות)` : 'התראות'}
       title="התראות"
       className={`relative flex h-9 w-9 items-center justify-center rounded-full border shadow-xs transition ${
         isActive
@@ -95,9 +108,9 @@ export default function NotificationBell() {
         />
       </svg>
 
-      {unreadCount > 0 && (
+      {effectiveUnreadCount > 0 && (
         <span className="absolute -top-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#D81B45] px-1 text-[10px] font-bold text-white ring-2 ring-white dark:ring-[#090D1A]">
-          {unreadCount > 99 ? '99+' : unreadCount}
+          {effectiveUnreadCount > 99 ? '99+' : effectiveUnreadCount}
         </span>
       )}
     </Link>

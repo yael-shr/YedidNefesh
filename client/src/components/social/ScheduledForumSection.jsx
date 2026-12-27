@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import { useVideoForumSocket } from '../socket/socketClient';
+import { useAuth } from '../../hooks/useAuth';
+import api from '../../services/api';
+import { useVideoForumSocket } from '../../socket/socketClient';
 
 function formatTimeRange(opensAt, closesAt) {
   const fmt = (d) =>
@@ -68,24 +68,30 @@ export default function ScheduledForumSection({ videoId, video }) {
   const [drafts, setDrafts] = useState({});
   const [sendingTopicId, setSendingTopicId] = useState(null);
 
-  const loadTopics = useCallback(async () => {
-    if (!videoId) return;
-    try {
-      setLoading(true);
-      setError('');
-      const res = await api.get(`/videos/${videoId}/forums`);
-      const list = res.data?.data?.topics ?? [];
-      setTopics(Array.isArray(list) ? list : []);
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בטעינת הפורום המתוזמן');
-    } finally {
-      setLoading(false);
-    }
-  }, [videoId]);
-
   useEffect(() => {
-    loadTopics();
-  }, [loadTopics]);
+    let active = true;
+    api
+      .get(`/videos/${videoId}/forums`)
+      .then((res) => {
+        if (!active) return;
+        const list = res.data?.data?.topics ?? [];
+        setTopics(Array.isArray(list) ? list : []);
+        setLoading(false);
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err.response?.data?.error?.message ||
+            'שגיאה בטעינת הפורום המתוזמן'
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [videoId]);
 
   const handleIncomingTopic = useCallback((newTopic) => {
     if (!newTopic?._id) return;
