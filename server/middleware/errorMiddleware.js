@@ -6,6 +6,7 @@ export const notFound = (req, res, next) => {
 };
 
 export const errorHandler = (err, req, res, next) => {
+  res.setHeader('x-request-id', req.requestId || 'unknown');
   // 1. תפיסת מפתח כפול ב-MongoDB (E11000) -> 409 CONFLICT
   if (err.code === 11000) {
     const duplicatedField = Object.keys(err.keyPattern || {})[0];

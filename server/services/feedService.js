@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { logger } from '../utils/logger.js';
 import Video from '../models/Content/Video.js';
 import User from '../models/Core/User.js';
 import Subscription from '../models/Social/Subscription.js';
@@ -13,57 +14,41 @@ import {
   getAgeDays,
   getIdString,
 } from './categoryProfileService.js';
+import {
+  FEED_SCORING_CONFIG,
+  applyPenalty,
+  getOrCreateChannelStats,
+  calculateMaxLogValues,
+} from './feedScoringService.js';
 
-const DEFAULT_LIMIT = 30;
-const MAX_FEED_ITEMS = 150;
-
-const rawFollowerWeight = process.env.FOLLOWER_WEIGHT?.trim();
-const SUBSCRIPTION_BOOST_VALUE =
-  rawFollowerWeight !== undefined &&
-  rawFollowerWeight !== '' &&
-  Number.isFinite(Number(rawFollowerWeight))
-    ? clamp(Number(rawFollowerWeight) / 100, 0, 0.7)
-    : 0.55;
-
-const CHANNEL_WATCH_STEP = 0.12;
-const CHANNEL_WATCH_CAP = 0.35;
-const CHANNEL_LIKE_STEP = 0.15;
-const CHANNEL_LIKE_CAP = 0.3;
-const CHANNEL_DISLIKE_STEP = 0.35;
-const CHANNEL_DISLIKE_CAP = 0.7;
-
-const POP_VIEWS_WEIGHT = 0.45;
-const POP_LIKES_WEIGHT = 0.55;
-const POP_DISLIKE_PENALTY_FACTOR = 0.8;
-
-const RECENCY_DECAY_DAYS = 14;
-
-const PERSONALIZED_WEIGHTS = { chan: 0.35, cat: 0.3, pop: 0.2, rec: 0.15 };
-const DEFAULT_WEIGHTS = { chan: 0, cat: 0, pop: 0.7, rec: 0.3 };
-
-const DIRECT_DISLIKE_FACTOR = 0.1;
-const DIRECT_DISLIKE_NEG_SHIFT = 0.5;
-const WATCHED_UNLIKED_FACTOR = 0.4;
-const WATCHED_UNLIKED_NEG_SHIFT = 0.2;
-const WATCHED_LIKED_FACTOR = 0.6;
-const WATCHED_LIKED_NEG_SHIFT = 0.1;
-const UNWATCHED_LIKE_BONUS = 0.1;
-
-function applyPenalty(score, factor, negativeShift) {
-  if (score > 0) return score * factor;
-  return score - negativeShift;
-}
-
-function getOrCreateChannelStats(map, channelId) {
-  if (!map.has(channelId)) {
-    map.set(channelId, {
-      weightedWatches: 0,
-      weightedLikes: 0,
-      weightedDislikes: 0,
-    });
-  }
-  return map.get(channelId);
-}
+const DEFAULT_LIMIT = FEED_SCORING_CONFIG.defaultLimit;
+const MAX_FEED_ITEMS = FEED_SCORING_CONFIG.maxFeedItems;
+const SUBSCRIPTION_BOOST_VALUE = FEED_SCORING_CONFIG.subscriptionBoost;
+const CHANNEL_WATCH_STEP = FEED_SCORING_CONFIG.channelWatchStep;
+const CHANNEL_WATCH_CAP = FEED_SCORING_CONFIG.channelWatchCap;
+const CHANNEL_LIKE_STEP = FEED_SCORING_CONFIG.channelLikeStep;
+const CHANNEL_LIKE_CAP = FEED_SCORING_CONFIG.channelLikeCap;
+const CHANNEL_DISLIKE_STEP = FEED_SCORING_CONFIG.channelDislikeStep;
+const CHANNEL_DISLIKE_CAP = FEED_SCORING_CONFIG.channelDislikeCap;
+const POP_VIEWS_WEIGHT = FEED_SCORING_CONFIG.popViewsWeight;
+const POP_LIKES_WEIGHT = FEED_SCORING_CONFIG.popLikesWeight;
+const POP_DISLIKE_PENALTY_FACTOR =
+  FEED_SCORING_CONFIG.popDislikePenaltyFactor;
+const RECENCY_DECAY_DAYS = FEED_SCORING_CONFIG.recencyDecayDays;
+const PERSONALIZED_WEIGHTS = FEED_SCORING_CONFIG.personalizedWeights;
+const DEFAULT_WEIGHTS = FEED_SCORING_CONFIG.defaultWeights;
+const DIRECT_DISLIKE_FACTOR = FEED_SCORING_CONFIG.directDislikeFactor;
+const DIRECT_DISLIKE_NEG_SHIFT =
+  FEED_SCORING_CONFIG.directDislikeNegativeShift;
+const WATCHED_UNLIKED_FACTOR =
+  FEED_SCORING_CONFIG.watchedUnlikedFactor;
+const WATCHED_UNLIKED_NEG_SHIFT =
+  FEED_SCORING_CONFIG.watchedUnlikedNegativeShift;
+const WATCHED_LIKED_FACTOR = FEED_SCORING_CONFIG.watchedLikedFactor;
+const WATCHED_LIKED_NEG_SHIFT =
+  FEED_SCORING_CONFIG.watchedLikedNegativeShift;
+const UNWATCHED_LIKE_BONUS =
+  FEED_SCORING_CONFIG.unwatchedLikeBonus;
 
 export async function getFeed({
   userId = null,
@@ -108,14 +93,8 @@ export async function getFeed({
     return !v.channelId.isBlocked && !v.channelId.deletedAt;
   });
 
-  let maxLogViews = 1;
-  let maxLogLikes = 1;
-  for (const video of validVideos) {
-    const views = Math.max(0, Number(video.viewsCount) || 0);
-    const likes = Math.max(0, Number(video.likesCount) || 0);
-    maxLogViews = Math.max(maxLogViews, Math.log10(views + 1));
-    maxLogLikes = Math.max(maxLogLikes, Math.log10(likes + 1));
-  }
+  const { maxLogViews, maxLogLikes } =
+    calculateMaxLogValues(validVideos);
 
   const hasValidUser = Boolean(userId && mongoose.Types.ObjectId.isValid(userId));
   const validVideoObjectIds = validVideos.map((v) => v._id);
@@ -138,7 +117,7 @@ export async function getFeed({
             },
           },
         ]).catch((err) => {
-          console.warn('Dislike aggregate failed:', err.message);
+          logger.warn('Dislike aggregate failed', { message: err.message });
           return [];
         })
       : Promise.resolve([]);
@@ -155,14 +134,14 @@ export async function getFeed({
         .select('preferredCategories')
         .lean()
         .catch((err) => {
-          console.warn('User query failed:', err.message);
+          logger.warn('User query failed', { message: err.message });
           return null;
         }),
       Subscription.find({ followerId: userId })
         .select('channelId')
         .lean()
         .catch((err) => {
-          console.warn('Subscription query failed:', err.message);
+          logger.warn('Subscription query failed', { message: err.message });
           return [];
         }),
       WatchHistory.find({ userId })
@@ -171,7 +150,7 @@ export async function getFeed({
         .populate('videoId', 'channelId categoryId deletedAt')
         .lean()
         .catch((err) => {
-          console.warn('WatchHistory query failed:', err.message);
+          logger.warn('WatchHistory query failed', { message: err.message });
           return [];
         }),
       Reaction.find({ userId, targetType: 'video' })
@@ -180,7 +159,7 @@ export async function getFeed({
         .select('targetId type createdAt updatedAt')
         .lean()
         .catch((err) => {
-          console.warn('Reaction query failed:', err.message);
+          logger.warn('Reaction query failed', { message: err.message });
           return [];
         }),
       dislikeCountPromise,
@@ -204,7 +183,7 @@ export async function getFeed({
         .select('channelId categoryId deletedAt')
         .lean()
         .catch((err) => {
-          console.warn('Reacted videos lookup failed:', err.message);
+          logger.warn('Reacted videos lookup failed', { message: err.message });
           return [];
         });
 

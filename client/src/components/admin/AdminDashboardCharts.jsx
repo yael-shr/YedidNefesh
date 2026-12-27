@@ -15,42 +15,8 @@ import {
   Legend,
   LabelList,
 } from 'recharts';
-import { fetchAdminAnalytics } from '../../services/adminAnalytics';
-
-// פלטת צבעים ייעודית לקטגוריות עם ניגודיות גבוהה ומותאמת למצב בהיר וכהה
-const CATEGORY_COLOR_MAP = {
-  'חיזוק אישי': '#D81B45', // ארגמן-אדום ראשי
-  'הלכה יומי': '#D97706', // כתום-ענבר
-  'הלכה יומית': '#D97706', // כתום-ענבר
-  'סיפורי השגחה': '#10B981', // ירוק אמרלד
-  'השגחה פרטית': '#10B981', // ירוק אמרלד
-  'פרשת שבוע': '#3B82F6', // כחול רויאל בולט
-  'סיפורי צדיקים': '#8B5CF6', // סגול-ויולט
-  'מחשבה ומוסר': '#0284C7', // כחול-שמיים עמוק
-};
-
-const CATEGORY_FALLBACK_PALETTE = [
-  '#D81B45',
-  '#D97706',
-  '#10B981',
-  '#3B82F6',
-  '#8B5CF6',
-  '#0284C7',
-  '#EC4899',
-  '#64748B',
-];
-
-function getCategoryColor(name, index) {
-  if (name && CATEGORY_COLOR_MAP[name]) {
-    return CATEGORY_COLOR_MAP[name];
-  }
-  if (name) {
-    for (const [key, color] of Object.entries(CATEGORY_COLOR_MAP)) {
-      if (name.includes(key) || key.includes(name)) return color;
-    }
-  }
-  return CATEGORY_FALLBACK_PALETTE[index % CATEGORY_FALLBACK_PALETTE.length];
-}
+import { useAdminAnalytics } from '../../hooks/useAdminAnalytics';
+import { getCategoryColor } from './chartUtils';
 
 function useIsDarkMode() {
   const [isDark, setIsDark] = useState(() =>
@@ -163,16 +129,7 @@ function renderChannelBarLabel(topChannelsData, isDark) {
 export default function AdminDashboardCharts() {
   const isDark = useIsDarkMode();
   const [days, setDays] = useState(30);
-  const [data, setData] = useState({
-    trends: [],
-    trendsMeta: null,
-    categories: [],
-    categoriesMeta: null,
-    topChannels: [],
-    campaigns: [],
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error } = useAdminAnalytics(days);
 
   const chartTheme = isDark
     ? {
@@ -219,38 +176,6 @@ export default function AdminDashboardCharts() {
         impressionsFill: '#475569', // כחול-אפור בולט במצב בהיר
         clicksFill: '#D81B45',
       };
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-
-    fetchAdminAnalytics(days)
-      .then((res) => {
-        if (!active) return;
-        setData({
-          trends: Array.isArray(res?.trends) ? res.trends : [],
-          trendsMeta: res?.trendsMeta ?? res?.meta ?? null,
-          categories: Array.isArray(res?.categories) ? res.categories : [],
-          categoriesMeta: res?.categoriesMeta ?? null,
-          topChannels: Array.isArray(res?.topChannels) ? res.topChannels : [],
-          campaigns: Array.isArray(res?.campaigns) ? res.campaigns : [],
-        });
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(
-          err?.response?.data?.message || 'שגיאה בטעינת נתוני האנליטיקה מהשרת'
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [days]);
 
   if (loading) {
     return (

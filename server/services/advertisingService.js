@@ -3,45 +3,18 @@ import BusinessProfile from '../models/Advertising/BusinessProfile.js';
 import Campaign from '../models/Advertising/Campaign.js';
 import AdEvent from '../models/Advertising/AdEvent.js';
 import User from '../models/Core/User.js';
+import {
+  EVENT_COSTS,
+  ELIGIBLE_STATUSES,
+  DAILY_IMPRESSION_CAP,
+  createAdvertisingError as createAppError,
+  getStartOfToday,
+  normalizeEndDate,
+  withCtr,
+  rankCandidatesDeterministically,
+} from './advertisingCoreService.js';
 
-export const EVENT_COSTS = Object.freeze({
-  impression: 0.05, // ש"ח לחשיפה (תואם ל-Campaign.js)
-  click: 1.5,       // ש"ח להקלקה (תואם ל-Campaign.js)
-});
-
-const ELIGIBLE_STATUSES = ['approved', 'active'];
-const DAILY_IMPRESSION_CAP = 3;
-const AI_TIMEOUT_MS = 3000;
-
-function createAppError(message, statusCode) {
-  const err = new Error(message);
-  err.statusCode = statusCode;
-  return err;
-}
-
-function getStartOfToday() {
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  return now;
-}
-
-function normalizeEndDate(rawEndDate) {
-  const end = new Date(rawEndDate);
-  // אם התקבל תאריך YYYY-MM-DD מהטופס, מאפשרים הרצה עד סוף אותו יום
-  if (typeof rawEndDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawEndDate.trim())) {
-    end.setUTCHours(23, 59, 59, 999);
-  }
-  return end;
-}
-
-function withCtr(campaign) {
-  const impressions = Number(campaign.impressionsCount || 0);
-  const clicks = Number(campaign.clicksCount || 0);
-  return {
-    ...campaign,
-    ctr: impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0,
-  };
-}
+export { EVENT_COSTS };
 
 // 1. הקמת פרופיל עסקי ועדכון המשתמש
 export async function createBusinessProfile(
@@ -267,28 +240,6 @@ export async function trackAdEvent(campaignId, eventType, userId = null) {
     remainingBudget,
     status: finalStatus,
   };
-}
-
-function rankCandidatesDeterministically(candidates, videoCategoryId) {
-  const categoryKey =
-    videoCategoryId && mongoose.isValidObjectId(videoCategoryId)
-      ? String(videoCategoryId)
-      : null;
-
-  return [...candidates].sort((a, b) => {
-    const aMatch =
-      categoryKey && a.targetCategories?.some((id) => String(id) === categoryKey) ? 1 : 0;
-    const bMatch =
-      categoryKey && b.targetCategories?.some((id) => String(id) === categoryKey) ? 1 : 0;
-    if (bMatch !== aMatch) return bMatch - aMatch;
-
-    // עדיפות לקמפיין שניצל פחות אחוז מהתקציב שלו
-    const aRatio = a.budgetTotal > 0 ? (a.spent || 0) / a.budgetTotal : 1;
-    const bRatio = b.budgetTotal > 0 ? (b.spent || 0) / b.budgetTotal : 1;
-    if (aRatio !== bRatio) return aRatio - bRatio;
-
-    return new Date(b.createdAt) - new Date(a.createdAt);
-  });
 }
 
 // 5. שליפת עד `limit` מודעות Pre-roll זכאיות (עם Cap יומי ו-hook עתידי ל-AI)

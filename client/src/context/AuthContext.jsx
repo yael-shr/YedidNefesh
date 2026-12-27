@@ -1,9 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { loginApi, registerApi, logoutApi, refreshApi } from '../services/authService.js';
 import { getMeApi } from '../services/userService.js';
 import { setAccessToken, getAccessToken } from '../services/api.js';
 
-const AuthContext = createContext(null);
+import { AuthContext } from './authContext';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -27,7 +27,7 @@ export const AuthProvider = ({ children }) => {
           const userData = meRes?.data?.user || meRes?.data?.data?.user || meRes?.user || meRes?.data || meRes;
           setUser(userData);
         }
-      } catch (err) {
+      } catch {
         setUser(null);
         setAccessToken(null);
       } finally {
@@ -117,4 +117,3 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
-export const useAuth = () => useContext(AuthContext);

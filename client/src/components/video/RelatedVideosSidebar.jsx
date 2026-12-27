@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { getRelatedVideosApi } from '../services/videoService';
+import { getRelatedVideosApi } from '../../services/videoService';
 
 export const RelatedVideosSidebar = ({ currentVideoId }) => {
   const [relatedVideos, setRelatedVideos] = useState([]);

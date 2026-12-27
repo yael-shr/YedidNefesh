@@ -7,6 +7,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 import mongoose from 'mongoose';
+import { logger } from '../utils/logger.js';
 
 import User from '../models/Core/User.js';
 import Channel from '../models/Core/Channel.js';
@@ -57,24 +58,23 @@ async function run() {
   }
 
   await mongoose.connect(process.env.MONGO_URI);
-  console.log('Connected to Atlas DB:', mongoose.connection.name);
+  logger.info('Connected to Atlas DB', { database: mongoose.connection.name });
 
   for (const Model of models) {
     await Model.createCollection();
     await Model.syncIndexes();
     const indexes = await Model.listIndexes();
-    console.log(
-      `✓ ${Model.collection.name}:`,
-      indexes.map((i) => i.name)
-    );
+    logger.info(`${Model.collection.name} indexes synced`, {
+      indexes: indexes.map((index) => index.name),
+    });
   }
 
   await mongoose.disconnect();
-  console.log('Done syncing all schemas and indexes.');
+  logger.info('Done syncing all schemas and indexes');
 }
 
 run().catch(async (err) => {
-  console.error('Error:', err);
+  logger.error('Index sync failed', { message: err.message });
   await mongoose.disconnect();
   process.exit(1);
 });

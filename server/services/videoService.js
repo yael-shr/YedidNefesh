@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { logger } from '../utils/logger.js';
 import { createHash } from 'node:crypto';
 import Video from '../models/Content/Video.js';
 import VideoView from '../models/Content/VideoView.js';
@@ -8,6 +9,20 @@ import Channel from '../models/Core/Channel.js';
 import User from '../models/Core/User.js';
 import { AppError } from '../utils/responseEnvelope.js';
 import '../models/Core/Category.js';
+export {
+  getWatchHistory,
+  removeFromHistory,
+  clearWatchHistory,
+  removeMultipleFromHistory,
+} from './videoHistoryService.js';
+export {
+  extractYoutubeVideoId,
+  verifyYoutubeOEmbed,
+} from './youtubeVideoService.js';
+import {
+  extractYoutubeVideoId,
+  verifyYoutubeOEmbed,
+} from './youtubeVideoService.js';
 
 const buildViewerKey = ({ user, ip, userAgent }) => {
   if (user?._id) {
@@ -146,135 +161,6 @@ export const recordVideoView = async (
     counted,
     viewsCount,
   };
-};
-
-export const getWatchHistory = async (userId) => {
-  const entries = await WatchHistory.find({ userId })
-    .sort({ watchedAt: -1 })
-    .populate({
-      path: 'videoId',
-      match: { deletedAt: null },
-      populate: [
-        { path: 'channelId', select: 'name' },
-        { path: 'categoryId', select: 'name' },
-      ],
-    })
-    .lean();
-
-  return entries
-    .filter((entry) => Boolean(entry.videoId))
-    .map((entry) => ({
-      _id: entry._id,
-      watchedAt: entry.watchedAt,
-      stoppedAtSec: entry.stoppedAtSec,
-      video: entry.videoId,
-    }));
-};
-
-export const removeFromHistory = async (userId, videoId) => {
-  if (!mongoose.Types.ObjectId.isValid(videoId)) {
-    throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
-  }
-
-  const deletedRecord = await WatchHistory.findOneAndDelete({ userId, videoId });
-  if (!deletedRecord) {
-    throw new AppError('הרשומה לא נמצאה בהיסטוריית הצפייה', 404, 'NOT_FOUND');
-  }
-
-  return { message: 'הסרטון הוסר מההיסטוריה בהצלחה' };
-};
-
-export const clearWatchHistory = async (userId) => {
-  const result = await WatchHistory.deleteMany({ userId });
-  return {
-    message: 'היסטוריית הצפייה נוקתה בהצלחה',
-    deletedCount: result.deletedCount,
-  };
-};
-
-export const removeMultipleFromHistory = async (userId, videoIds) => {
-  if (!Array.isArray(videoIds) || videoIds.length === 0) {
-    throw new AppError('יש לספק רשימת מזהי סרטונים למחיקה', 400, 'VALIDATION_ERROR');
-  }
-
-  const validIds = videoIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
-  if (validIds.length === 0) {
-    throw new AppError('לא סופקו מזהי סרטונים תקינים', 400, 'VALIDATION_ERROR');
-  }
-
-  const result = await WatchHistory.deleteMany({
-    userId,
-    videoId: { $in: validIds },
-  });
-
-  return {
-    message: 'הסרטונים הנבחרים הוסרו מההיסטוריה בהצלחה',
-    deletedCount: result.deletedCount,
-  };
-};
-
-/**
- * חילוץ מזהה סרטון YouTube (11 תווים) מפורמטים שונים של קישורים
- */
-export const extractYoutubeVideoId = (url) => {
-  if (!url || typeof url !== 'string') return null;
-  const regex =
-    /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-  const match = url.trim().match(regex);
-  return match ? match[1] : null;
-};
-
-/**
- * אימות זמינות להטמעה מול YouTube oEmbed API הציבורי
- */
-export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
-  const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${youtubeVideoId}&format=json`;
-
-  try {
-    const response = await fetch(oembedUrl, {
-      signal: AbortSignal.timeout(5000),
-    });
-
-    if (!response.ok) {
-      throw new AppError(
-        'הסרטון פרטי, לא קיים או חסום להטמעה ביוטיוב',
-        400,
-        'UNEMBEDDABLE_VIDEO'
-      );
-    }
-
-    const data = await response.json();
-    if (!data || !data.html) {
-      throw new AppError(
-        'לא ניתן להטמיע סרטון זה בנגן האתר',
-        400,
-        'UNEMBEDDABLE_VIDEO'
-      );
-    }
-
-    return data;
-  } catch (err) {
-    if (err instanceof AppError) throw err;
-
-    const causeCode = err?.cause?.code || err?.code || '';
-    const isLocalSslFilterError =
-      causeCode.includes('CERT') ||
-      causeCode === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
-      causeCode === 'ERR_TLS_CERT_ALTNAME_INVALID';
-
-    // בסביבת פיתוח מקומית עם סינון אינטרנט (נטפרי/אתרוג), מאפשרים המשך לאחר רישום אזהרה
-    if (isLocalSslFilterError && process.env.NODE_ENV !== 'production') {
-      console.warn('⚠️ דילוג על אימות תעודת SSL מקומית מול YouTube oEmbed:', causeCode);
-      return { html: '<iframe></iframe>' };
-    }
-
-    console.error('❌ שגיאת תקשורת מול YouTube oEmbed:', err?.cause || err);
-    throw new AppError(
-      'הסרטון פרטי, לא קיים או חסום להטמעה ביוטיוב',
-      400,
-      'UNEMBEDDABLE_VIDEO'
-    );
-  }
 };
 
 /**
@@ -496,7 +382,9 @@ export const recheckStaleVideos = async (batchSize = 20) => {
       const result = await recheckVideoEmbedStatus(v._id);
       if (!result.embeddable) blockedCount += 1;
     } catch (err) {
-      console.error(`שגיאה בבדיקת הטמעה לסרטון ${v._id}:`, err?.message || err);
+      logger.error(`שגיאה בבדיקת הטמעה לסרטון ${v._id}`, {
+        message: err?.message || String(err),
+      });
     }
   }
 

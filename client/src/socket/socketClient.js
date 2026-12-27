@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { io } from 'socket.io-client';
+import { getAccessToken } from '../services/api';
 
 const socketBaseUrl =
   import.meta.env.VITE_SOCKET_URL ||
@@ -9,9 +10,16 @@ const socketBaseUrl =
 export const socket = io(socketBaseUrl, {
   autoConnect: false,
   withCredentials: true,
+  auth: {
+    accessToken: getAccessToken(),
+  },
 });
 
 export function ensureSocketConnected() {
+  socket.auth = {
+    ...socket.auth,
+    accessToken: getAccessToken(),
+  };
   if (!socket.connected) {
     socket.connect();
   }

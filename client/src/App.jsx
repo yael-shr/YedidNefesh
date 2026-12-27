@@ -1,29 +1,42 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { useAuth } from './hooks/useAuth';
 import { AuthModal } from './components/auth/AuthModal.jsx';
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 import { RoleGuard } from './components/Guards/RoleGuard';
-import NotificationBell from './components/NotificationBell';
+import NotificationBell from './components/notifications/NotificationBell';
 import Logo from './components/common/Logo';
 import ThemeToggle from './components/common/ThemeToggle';
 
-// עמודים קיימים
-import HomePage from './pages/HomePage';
-import ChannelPage from './pages/ChannelPage';
-import PublishVideoPage from './pages/PublishVideoPage';
-import WatchPage from './pages/WatchPage';
-import NotificationsPage from './pages/NotificationsPage';
-import HistoryPage from './pages/HistoryPage';
-import FavoritesPage from './pages/FavoritesPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
-import AdminDashboard from './pages/AdminDashboard';
-import AdvertiserDashboard from './pages/AdvertiserDashboard';
-// עמודי אימות ופרופיל
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ProfilePage } from './pages/ProfilePage';
+const HomePage = lazy(() => import('./pages/HomePage'));
+const ChannelPage = lazy(() => import('./pages/ChannelPage'));
+const PublishVideoPage = lazy(() => import('./pages/PublishVideoPage'));
+const WatchPage = lazy(() => import('./pages/WatchPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const HistoryPage = lazy(() => import('./pages/HistoryPage'));
+const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdvertiserDashboard = lazy(() => import('./pages/AdvertiserDashboard'));
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((module) => ({ default: module.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('./pages/RegisterPage').then((module) => ({ default: module.RegisterPage }))
+);
+const ProfilePage = lazy(() =>
+  import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage }))
+);
+
+function RouteLoading() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#D81B45] border-t-transparent" />
+    </div>
+  );
+}
 
 // סרגל ניווט עליון דינמי
 const Navigation = ({ categoryBar }) => {
@@ -200,7 +213,8 @@ function App() {
           <Navigation categoryBar={categoryBar} />
 
           <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
-            <Routes>
+            <Suspense fallback={<RouteLoading />}>
+              <Routes>
               {/* נתיבים ציבוריים */}
               <Route
                 path="/"
@@ -270,7 +284,8 @@ function App() {
     </RoleGuard>
   }
 />
-            </Routes>
+              </Routes>
+            </Suspense>
           </main>
         </div>
       </BrowserRouter>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import FavoriteButton from './FavoriteButton';
+import FavoriteButton from '../social/FavoriteButton';
 
 const VideoCard = ({
   video,

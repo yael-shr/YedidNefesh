@@ -6,10 +6,17 @@ const SKIP_DELAY_SECONDS = 5;
 
 export default function PreRollAdModal({ ads = [], onAdComplete }) {
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(SKIP_DELAY_SECONDS);
+  const [secondsState, setSecondsState] = useState({
+    adId: null,
+    seconds: SKIP_DELAY_SECONDS,
+  });
   const reportedIdsRef = useRef(new Set());
 
   const currentAd = ads[currentIndex] || null;
+  const secondsLeft =
+    secondsState.adId === currentAd?._id
+      ? secondsState.seconds
+      : SKIP_DELAY_SECONDS;
   const totalAds = ads.length;
   const hasNextAd = currentIndex < totalAds - 1;
 
@@ -39,15 +46,18 @@ export default function PreRollAdModal({ ads = [], onAdComplete }) {
   // טיימר ספירה לאחור של 5 שניות בכל החלפת מודעה
   useEffect(() => {
     if (!currentAd?._id) return undefined;
-    setSecondsLeft(SKIP_DELAY_SECONDS);
 
     const timerId = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
+      setSecondsState((current) => {
+        const previous =
+          current.adId === currentAd._id
+            ? current.seconds
+            : SKIP_DELAY_SECONDS;
+        if (previous <= 1) {
           clearInterval(timerId);
-          return 0;
+          return { adId: currentAd._id, seconds: 0 };
         }
-        return prev - 1;
+        return { adId: currentAd._id, seconds: previous - 1 };
       });
     }, 1000);
 

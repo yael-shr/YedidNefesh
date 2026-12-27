@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import Category from '../models/Core/Category.js';
+import { logger } from '../utils/logger.js';
 
 dotenv.config();
 
@@ -15,15 +16,15 @@ const categories = [
 const seedDB = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
-    console.log('🌱 מחובר ל-MongoDB עבור הזנת קטגוריות...');
+    logger.info('מחובר ל-MongoDB עבור הזנת קטגוריות');
     
     await Category.deleteMany({}); // ניקוי קטגוריות קיימות
     await Category.insertMany(categories);
     
-    console.log('✅ 5 קטגוריות הליבה הוזנו בהצלחה!');
+    logger.info('5 קטגוריות הליבה הוזנו בהצלחה');
     process.exit(0);
   } catch (error) {
-    console.error('❌ שגיאה בהזנת קטגוריות:', error);
+    logger.error('שגיאה בהזנת קטגוריות', { message: error.message });
     process.exit(1);
   }
 };

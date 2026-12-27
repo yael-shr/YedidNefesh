@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
 import { updateVideo, deleteVideo } from '../services/videoService';
-import FollowButton from '../components/FollowButton';
-import VideoCard from '../components/VideoCard';
+import FollowButton from '../components/social/FollowButton';
+import VideoCard from '../components/video/VideoCard';
 import EditChannelModal from '../components/channels/EditChannelModal';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../hooks/useAuth';
 
 export default function ChannelPage() {
   const { id } = useParams();
@@ -301,6 +301,7 @@ export default function ChannelPage() {
 
       {/* חלונית עריכת פרטי הערוץ */}
       <EditChannelModal
+        key={`${channel._id}-${isEditOpen ? 'open' : 'closed'}`}
         channel={channel}
         isOpen={isEditOpen}
         onClose={() => setIsEditOpen(false)}
