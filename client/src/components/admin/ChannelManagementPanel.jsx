@@ -21,7 +21,7 @@ export function ChannelManagementPanel({ channels, searchQuery, onSearchChange, 
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="חיפוש לפי שם ערוץ או תיאור..."
-          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs sm:w-80"
+          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#0F172A] placeholder-[#64748B] sm:w-80 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]"
         />
       </div>
 
@@ -34,7 +34,7 @@ export function ChannelManagementPanel({ channels, searchQuery, onSearchChange, 
               key={channel._id}
               className={`rounded-2xl border p-5 ${
                 channel.isBlocked
-                  ? 'border-rose-200 bg-rose-50/50'
+                  ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/30'
                   : 'border-slate-200 bg-white dark:border-slate-800/60 dark:bg-[#161F33]'
               }`}
             >
@@ -46,7 +46,7 @@ export function ChannelManagementPanel({ channels, searchQuery, onSearchChange, 
                 עוקבים: {Number(channel.followersCount || 0).toLocaleString()} | צפיות: {Number(channel.totalViews || 0).toLocaleString()}
               </p>
               {channel.description && (
-                <p className="mt-2 line-clamp-2 text-xs text-slate-600">{channel.description}</p>
+                <p className="mt-2 line-clamp-2 text-xs text-slate-600 dark:text-slate-300">{channel.description}</p>
               )}
               <button
                 type="button"

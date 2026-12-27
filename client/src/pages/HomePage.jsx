@@ -140,7 +140,7 @@ export default function HomePage({ onCategoryBarChange }) {
           className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${
             !categoryId
               ? 'bg-[#D81B45] text-white'
-              : 'border border-stone-200 bg-white text-[#0F172A]'
+              : 'border border-stone-200 bg-white text-[#0F172A] hover:bg-stone-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1E293B]'
           }`}
         >
           הכל
@@ -155,7 +155,7 @@ export default function HomePage({ onCategoryBarChange }) {
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 ${
                 active
                   ? 'bg-[#D81B45] text-white'
-                  : 'border border-stone-200 bg-white'
+                  : 'border border-stone-200 bg-white text-[#0F172A] hover:bg-stone-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1E293B]'
               }`}
             >
               <button type="button" onClick={() => selectCategory(id)}>

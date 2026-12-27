@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import logoLight from '../../assets/logo-light.png';
 import logoDark from '../../assets/logo-dark.png';
 
-export default function Logo() {
+export default function Logo({ onClick }) {
   return (
-    <Link to="/" className="group flex shrink-0 items-center select-none">
+    <Link to="/" onClick={onClick} className="group flex shrink-0 items-center select-none">
       <img
         src={logoLight}
         alt="ידיד נפש - רשת סרטוני חיזוק ותוכן ערכי"
