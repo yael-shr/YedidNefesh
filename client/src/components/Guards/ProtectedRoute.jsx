@@ -7,7 +7,14 @@ export const ProtectedRoute = ({ children, roles = [] }) => {
   const location = useLocation();
 
   if (loading) {
-    return <div className="p-8 text-center text-gray-600">טוען נתונים...</div>;
+    return (
+      <div
+        dir="rtl"
+        className="flex min-h-[40vh] items-center justify-center p-8 text-center text-sm font-medium text-[#64748B] dark:text-[#94A3B8]"
+      >
+        טוען נתונים...
+      </div>
+    );
   }
 
   if (!isAuthenticated) {

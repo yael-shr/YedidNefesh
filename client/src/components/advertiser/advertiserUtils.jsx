@@ -29,23 +29,23 @@ export const STATUS_META = {
   draft: {
     label: 'טיוטה',
     classes:
-      'border-slate-300 bg-slate-200 text-slate-800 dark:border-slate-600 dark:bg-slate-700/60 dark:text-slate-300',
+      'border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]',
   },
   ended: {
     label: 'הסתיים',
     classes:
-      'border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-600 dark:bg-slate-700/70 dark:text-slate-400',
+      'border-stone-200 bg-stone-100 text-[#64748B] dark:border-slate-700 dark:bg-[#0F1629] dark:text-slate-400',
   },
 };
 
 export const INPUT_CLASSES =
-  'w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:placeholder-slate-500 dark:focus:border-amber-500';
+  'w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629] dark:focus:ring-[#D81B45]/20';
 
 export const LABEL_CLASSES =
-  'mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200';
+  'mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]';
 
 export const CARD_CLASSES =
-  'rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800';
+  'rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]';
 
 export const toDateInputValue = (date) => {
   const offset = date.getTimezoneOffset() * 60000;

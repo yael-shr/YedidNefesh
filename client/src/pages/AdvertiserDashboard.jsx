@@ -127,14 +127,14 @@ export default function AdvertiserDashboard() {
   return (
     <div
       dir="rtl"
-      className="min-h-[calc(100vh-7rem)] space-y-6 rounded-3xl bg-slate-50 p-4 dark:bg-slate-900 sm:p-6 lg:p-8"
+      className="mx-auto min-h-[calc(100vh-7rem)] max-w-7xl space-y-6 rounded-3xl border border-stone-200/80 bg-white p-4 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#141C2F] sm:p-6 lg:p-8"
     >
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-700 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-stone-200/80 pb-5 dark:border-slate-800/80 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="text-2xl font-bold text-[#0F172A] dark:text-white sm:text-3xl">
             דשבורד מפרסם
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
             ניהול קמפיינים, מיקוד קטגוריות ל-AI ומעקב אחר חשיפות, הקלקות וניצול תקציב.
           </p>
         </div>
@@ -142,14 +142,14 @@ export default function AdvertiserDashboard() {
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to="/profile"
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="rounded-full border border-stone-200/80 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-slate-100 dark:hover:bg-[#1D2840]"
           >
             הפרופיל שלי
           </Link>
           <button
             type="button"
             onClick={() => setShowCreateForm((prev) => !prev)}
-            className="rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-500"
+            className="rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
             {showCreateForm ? 'סגירת טופס' : '+ קמפיין חדש'}
           </button>
@@ -195,26 +195,26 @@ export default function AdvertiserDashboard() {
 
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">
             הקמפיינים שלי ({campaigns.length})
           </h2>
           <button
             type="button"
             onClick={loadDashboardData}
             disabled={loadingData}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="rounded-full border border-stone-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-[#475569] shadow-xs transition hover:bg-stone-100 hover:text-[#0F172A] disabled:opacity-50 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
           >
             {loadingData ? 'מרענן...' : 'רענן נתונים'}
           </button>
         </div>
 
         {dataError && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
             <span>{dataError}</span>
             <button
               type="button"
               onClick={loadDashboardData}
-              className="rounded-lg bg-red-600 px-3 py-1 text-xs font-semibold text-white hover:bg-red-500"
+              className="rounded-full bg-[#D81B45] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B01235]"
             >
               נסה שוב
             </button>
@@ -226,23 +226,23 @@ export default function AdvertiserDashboard() {
             {[1, 2].map((key) => (
               <div
                 key={key}
-                className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-800"
+                className="h-56 animate-pulse rounded-2xl border border-stone-200/80 bg-stone-100 p-6 dark:border-slate-800/60 dark:bg-[#161F33]"
               />
             ))}
           </div>
         ) : campaigns.length === 0 && !dataError ? (
           <div className={`${CARD_CLASSES} py-12 text-center`}>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+            <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
               עדיין אין לך קמפיינים
             </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
               צרו את הקמפיין הראשון למעלה כדי להופיע בפיד ובמודעות Pre-roll לפני סרטונים.
             </p>
             {!showCreateForm && (
               <button
                 type="button"
                 onClick={() => setShowCreateForm(true)}
-                className="mt-5 rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-500"
+                className="mt-5 rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
               >
                 + צור קמפיין ראשון
               </button>
