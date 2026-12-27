@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth';
@@ -9,7 +9,7 @@ import { RoleGuard } from './components/Guards/RoleGuard';
 import NotificationBell from './components/notifications/NotificationBell';
 import Logo from './components/common/Logo';
 import ThemeToggle from './components/common/ThemeToggle';
-import SubscriptionsSidebar from './components/social/SubscriptionsSidebar';
+import { getMySubscriptions } from './services/subscriptionService';
 
 const HomePage = lazy(() => import('./pages/HomePage'));
 const ChannelPage = lazy(() => import('./pages/ChannelPage'));
@@ -49,6 +49,8 @@ const Navigation = ({ categoryBar }) => {
   const personalMenuRef = useRef(null);
   const personalMenuButtonRef = useRef(null);
   const personalMenuCloseRef = useRef(null);
+  const [subscribedChannels, setSubscribedChannels] = useState([]);
+  const [subscriptionsLoading, setSubscriptionsLoading] = useState(true);
   const closePersonalMenu = useCallback(() => {
     setIsPersonalMenuOpen(false);
     personalMenuButtonRef.current?.focus();
@@ -100,6 +102,32 @@ const Navigation = ({ categoryBar }) => {
       document.body.style.overflow = previousBodyOverflow;
     };
   }, [closePersonalMenu, isPersonalMenuOpen]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    let active = true;
+    const loadSubscriptions = async () => {
+      setSubscriptionsLoading(true);
+      try {
+        const channels = await getMySubscriptions();
+        if (active) setSubscribedChannels(Array.isArray(channels) ? channels : []);
+      } catch {
+        if (active) setSubscribedChannels([]);
+      } finally {
+        if (active) setSubscriptionsLoading(false);
+      }
+    };
+
+    loadSubscriptions();
+    window.addEventListener('subscriptions:changed', loadSubscriptions);
+    return () => {
+      active = false;
+      window.removeEventListener('subscriptions:changed', loadSubscriptions);
+    };
+  }, [isAuthenticated]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -300,15 +328,60 @@ const Navigation = ({ categoryBar }) => {
             >
               מועדפים
             </Link>
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className="flex w-full cursor-not-allowed items-center justify-between rounded-xl px-4 py-3 text-right text-sm font-medium text-slate-400 dark:text-slate-500"
-            >
-              <span>ערוצים במעקב</span>
-              <span className="text-xs">בקרוב</span>
-            </button>
+            <div className="mt-3 border-t border-stone-200 pt-3 dark:border-slate-800">
+              <div className="mb-2 flex items-center justify-between px-4">
+                <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
+                  ערוצים במעקב
+                </h3>
+                <Link
+                  to="/profile"
+                  onClick={closePersonalMenu}
+                  className="text-xs font-semibold text-[#D81B45] hover:underline"
+                >
+                  הצג הכל
+                </Link>
+              </div>
+              {subscriptionsLoading ? (
+                <p className="px-4 py-3 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  טוען ערוצים...
+                </p>
+              ) : subscribedChannels.length === 0 ? (
+                <p className="mx-4 rounded-xl border border-dashed border-stone-300 px-3 py-4 text-center text-xs leading-5 text-[#64748B] dark:border-slate-700 dark:text-[#94A3B8]">
+                  עקוב אחר ערוצים כדי לראות אותם כאן.
+                </p>
+              ) : (
+                <div className="space-y-1">
+                  {subscribedChannels.map((channel) => (
+                    <Link
+                      key={channel._id}
+                      to={`/channel/${channel._id}`}
+                      onClick={closePersonalMenu}
+                      className="flex items-center gap-3 rounded-xl px-4 py-2.5 transition hover:bg-stone-100 dark:hover:bg-[#1D2840]"
+                    >
+                      {channel.avatarUrl ? (
+                        <img
+                          src={channel.avatarUrl}
+                          alt=""
+                          className="h-10 w-10 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D81B45] text-sm font-bold text-white">
+                          {channel.name?.[0]?.toUpperCase() || 'ער'}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-[#0F172A] dark:text-slate-100">
+                          {channel.name}
+                        </p>
+                        <p className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
+                          {Number(channel.followersCount || 0).toLocaleString('he-IL')} עוקבים
+                        </p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           </nav>
         </aside>
       </>
@@ -334,14 +407,7 @@ function AppContent() {
 }
 
 function AppShell() {
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
   const [categoryBar, setCategoryBar] = useState(null);
-  const isAuthPage =
-    location.pathname === '/login' ||
-    location.pathname === '/register' ||
-    location.pathname === '/forgot-password' ||
-    location.pathname.startsWith('/reset-password');
 
   return (
     <>
@@ -351,15 +417,7 @@ function AppShell() {
         >
           <Navigation categoryBar={categoryBar} />
 
-          <div
-            className={`grid w-full grid-cols-1 ${
-              isAuthenticated && !isAuthPage
-                ? 'lg:grid-cols-[220px_minmax(0,1fr)]'
-                : ''
-            }`}
-          >
-            {!isAuthPage && <SubscriptionsSidebar />}
-            <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">
+          <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">
               <Suspense fallback={<RouteLoading />}>
                 <Routes>
               {/* נתיבים ציבוריים */}
@@ -434,7 +492,6 @@ function AppShell() {
                 </Routes>
               </Suspense>
             </main>
-          </div>
         </div>
       <AuthModal />
     </>
