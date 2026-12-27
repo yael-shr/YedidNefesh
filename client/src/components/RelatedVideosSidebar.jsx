@@ -39,14 +39,16 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
   // מצב טעינה (Skeleton Loader)
   if (loading) {
     return (
-      <aside className="w-full space-y-4 dir-rtl">
-        <h3 className="text-base font-bold text-slate-900 dark:text-white mb-3">סרטונים מומלצים</h3>
+      <aside dir="rtl" className="w-full space-y-4">
+        <h3 className="mb-3 text-base font-bold text-[#0F172A] dark:text-white">
+          סרטונים מומלצים
+        </h3>
         {Array.from({ length: 5 }).map((_, idx) => (
-          <div key={idx} className="flex gap-3 animate-pulse">
-            <div className="h-20 w-32 shrink-0 rounded-xl bg-slate-200 dark:bg-slate-800" />
+          <div key={idx} className="flex animate-pulse gap-3">
+            <div className="h-20 w-32 shrink-0 rounded-xl bg-stone-200 dark:bg-[#161F33]" />
             <div className="flex-1 space-y-2 py-1">
-              <div className="h-4 w-5/6 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="h-3 w-3/5 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-4 w-5/6 rounded bg-stone-200 dark:bg-[#161F33]" />
+              <div className="h-3 w-3/5 rounded bg-stone-200 dark:bg-[#161F33]" />
             </div>
           </div>
         ))}
@@ -59,8 +61,8 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
   }
 
   return (
-    <aside className="w-full space-y-3 dir-rtl">
-      <h3 className="text-base font-bold text-slate-900 dark:text-white mb-3">
+    <aside dir="rtl" className="w-full space-y-3">
+      <h3 className="mb-3 text-base font-bold text-[#0F172A] dark:text-white">
         סרטונים מומלצים
       </h3>
 
@@ -74,10 +76,10 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
             <Link
               key={videoId}
               to={`/watch/${videoId}`}
-              className="group flex gap-3 rounded-xl p-1.5 transition hover:bg-slate-100 dark:hover:bg-slate-800/60"
+              className="group flex gap-3 rounded-2xl border border-transparent p-1.5 transition hover:border-stone-200/80 hover:bg-white hover:shadow-xs dark:hover:border-slate-800/60 dark:hover:bg-[#161F33]"
             >
               {/* תמונת תזכיר (Thumbnail) */}
-              <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-xl bg-slate-900">
+              <div className="relative h-20 w-32 shrink-0 overflow-hidden rounded-xl bg-stone-100 dark:bg-[#0F1629]">
                 <img
                   src={video.thumbnailUrl}
                   alt={video.title}
@@ -87,18 +89,18 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
               </div>
 
               {/* פרטי הסרטון */}
-              <div className="flex flex-1 flex-col justify-between py-0.5 min-w-0">
+              <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 line-clamp-2 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 transition">
+                  <h4 className="line-clamp-2 text-xs font-bold text-[#0F172A] transition group-hover:text-[#D81B45] dark:text-white dark:group-hover:text-rose-400">
                     {video.title}
                   </h4>
-                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  <p className="mt-1 truncate text-[11px] text-[#475569] dark:text-[#94A3B8]">
                     {channelName}
                   </p>
                 </div>
 
-                <div className="text-[10px] text-slate-400 dark:text-slate-500">
-                  {viewsCount.toLocaleString()} צפיות
+                <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8]/80">
+                  {viewsCount.toLocaleString('he-IL')} צפיות
                 </div>
               </div>
             </Link>
