@@ -15,6 +15,9 @@ import LikeDislikeButton from '../components/LikeDislikeButton';
 import VideoPlayer from '../components/VideoPlayer';
 import CommentSection from '../components/CommentSection';
 import ScheduledForumSection from '../components/ScheduledForumSection';
+import PreRollAdModal from '../components/advertiser/PreRollAdModal';
+// 💡 ייבוא רכיב הסרגל הצידי לסרטונים מומלצים
+import RelatedVideosSidebar from '../components/RelatedVideosSidebar';
 
 const WatchPage = () => {
   const { videoId } = useParams();
@@ -433,15 +436,35 @@ const WatchPage = () => {
       );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 pb-12">
-      {/* נגן הסרטון */}
-      <div className="overflow-hidden rounded-2xl bg-black shadow-md">
-        <VideoPlayer
-          youtubeVideoId={video.youtubeVideoId}
-          title={video.title}
-          status={video.status}
+    <div className="mx-auto w-full max-w-[1700px] pb-12">
+      {/* פרסומת Pre-roll לפני הסרטון */}
+      {adStatus === 'showing' && preRollAds.length > 0 && (
+        <PreRollAdModal
+          key={videoId}
+          ads={preRollAds}
+          onAdComplete={() =>
+            setAdState({ videoId, status: 'done', ads: [] })
+          }
         />
-      </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* עמודה ראשית: נגן הסרטון וכל הרכיבים שמתחתיו */}
+        <div className="space-y-6 lg:col-span-8 xl:col-span-9">
+          {/* נגן הסרטון — נטען רק לאחר סיום הפרסומת */}
+          <div className="overflow-hidden rounded-2xl bg-black shadow-md shadow-black/15 ring-1 ring-stone-200/80 dark:shadow-black/40 dark:ring-slate-800/80">
+            {adStatus === 'loading' ? (
+              <div className="aspect-video w-full animate-pulse bg-slate-800" />
+            ) : adStatus === 'done' ? (
+              <VideoPlayer
+                youtubeVideoId={video.youtubeVideoId}
+                title={video.title}
+                status={video.status}
+              />
+            ) : (
+              <div className="aspect-video w-full bg-black" />
+            )}
+          </div>
 
           {/* כותרת, מטא-דאטה, תגובות וכפתור שיתוף */}
           <section className="space-y-3 border-b border-stone-200/80 pb-5 dark:border-slate-800/60">
@@ -542,19 +565,18 @@ const WatchPage = () => {
             )}
           </section>
 
-      {/* תיאור הסרטון */}
-
-<div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700 whitespace-pre-line dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-  {video.description ? (
-    <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-100">
-      {video.description}
-    </p>
-  ) : (
-    <p className="text-sm text-slate-500 dark:text-slate-300">
-      אין תיאור לסרטון זה.
-    </p>
-  )}
-</div>
+          {/* תיאור הסרטון */}
+          <div className="rounded-2xl border border-stone-200/80 bg-white p-5 text-sm leading-relaxed text-[#475569] shadow-sm whitespace-pre-line dark:border-slate-800/60 dark:bg-[#161F33] dark:text-slate-200">
+            {video.description ? (
+              <p className="whitespace-pre-line text-sm leading-relaxed text-[#0F172A]/90 dark:text-slate-200">
+                {video.description}
+              </p>
+            ) : (
+              <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+                אין תיאור לסרטון זה.
+              </p>
+            )}
+          </div>
 
           {/* חלון שיתוף סרטון למשתמש */}
           {isShareOpen && (
