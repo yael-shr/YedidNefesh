@@ -33,6 +33,9 @@ export const login = async (req, res, next) => {
 export const refreshToken = async (req, res, next) => {
   try {
     const token = req.cookies.refreshToken;
+    if (!token) {
+      return sendSuccess(res, { accessToken: null }, 200);
+    }
     const { accessToken } = await authService.refreshUserToken(token);
     return sendSuccess(res, { accessToken }, 200);
   } catch (error) {

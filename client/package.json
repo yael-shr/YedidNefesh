@@ -7,7 +7,6 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "test": "vitest run",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -28,11 +27,9 @@
     "@vitejs/devtools-rolldown": "^0.8.3",
     "@vitejs/devtools-vite": "^0.8.3",
     "@vitejs/plugin-react": "^6.3.0",
-    "lightningcss-win32-arm64-msvc": "^1.33.0",
     "oxlint": "^1.94.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vite": "^8.4.0"
   }
 }
