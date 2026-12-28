@@ -85,10 +85,10 @@ export default function ShareVideoModal({ videoId, onClose }) {
     >
       <form
         onSubmit={handleSend}
-        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl"
+        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-5 shadow-2xl dark:border-slate-700/80 dark:bg-[#161F33]"
       >
-        <div className="flex items-center justify-between border-b pb-3">
-          <h2 className="font-bold text-[#0F172A]">שיתוף סרטון למשתמש</h2>
+        <div className="flex items-center justify-between border-b border-stone-200 pb-3 dark:border-slate-700/80">
+          <h2 className="font-bold text-[#0F172A] dark:text-white">שיתוף סרטון למשתמש</h2>
           <button type="button" onClick={onClose} aria-label="סגור">✕</button>
         </div>
         <input
@@ -99,9 +99,9 @@ export default function ShareVideoModal({ videoId, onClose }) {
             fetchRecipients(event.target.value);
           }}
           placeholder="חיפוש לפי שם משתמש..."
-          className="mt-4 w-full rounded-xl border px-3.5 py-2.5"
+          className="mt-4 w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-[#0F172A] placeholder-[#64748B] outline-none dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]"
         />
-        <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border">
+        <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-stone-200 dark:border-slate-700/80">
           {loadingUsers ? (
             <p className="p-3 text-xs">טוען משתמשים...</p>
           ) : users.length === 0 ? (
@@ -114,17 +114,17 @@ export default function ShareVideoModal({ videoId, onClose }) {
               className={`block w-full px-3.5 py-2.5 text-right ${
                 String(selectedUserId) === String(user._id)
                   ? 'bg-[#D81B45]/10 font-semibold text-[#D81B45]'
-                  : 'hover:bg-stone-50'
+                  : 'text-[#0F172A] hover:bg-stone-50 dark:text-white dark:hover:bg-[#1E293B]'
               }`}
             >
               {user.displayName || user.username}
             </button>
           ))}
         </div>
-        {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
-        {feedback && <p className="mt-3 text-xs text-emerald-700">{feedback}</p>}
+        {error && <p className="mt-3 text-xs text-red-600 dark:text-red-400">{error}</p>}
+        {feedback && <p className="mt-3 text-xs text-emerald-700 dark:text-emerald-400">{feedback}</p>}
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-full border px-4 py-2 text-xs">
+          <button type="button" onClick={onClose} className="rounded-full border border-stone-300 px-4 py-2 text-xs text-[#0F172A] dark:border-slate-700/80 dark:text-white">
             סגור
           </button>
           <button
