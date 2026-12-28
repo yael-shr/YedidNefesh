@@ -30,6 +30,7 @@ import ShortsPage from './pages/ShortsPage';
 
 // טעינה עצלנית לעמוד מפרסמים
 const AdvertiserDashboard = lazy(() => import('./pages/AdvertiserDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 // רכיב טעינה ל-Suspense
 const RouteLoading = () => (
@@ -466,6 +467,14 @@ function AppShell() {
                 <RoleGuard requireBusinessProfile>
                   <AdvertiserDashboard />
                 </RoleGuard>
+              }
+            />
+            <Route
+              path="/admin"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <AdminDashboard />
+                </ProtectedRoute>
               }
             />
           </Routes>
