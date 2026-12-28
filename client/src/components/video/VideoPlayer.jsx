@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import logoLight from '../../assets/logo-light.png';
 import logoDark from '../../assets/logo-dark.png';
 
 const VideoPlayer = ({ youtubeVideoId, title, status }) => {
+  const [started, setStarted] = useState(false);
   const isUnavailable =
     status === 'private' || status === 'hidden' || status === 'deleted';
   const isBlockedEmbed = status === 'blocked_embed' || !youtubeVideoId;
@@ -68,37 +70,75 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
 
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-stone-200/80 bg-black shadow-sm dark:border-slate-800/60">
-      <iframe
-        className="h-full w-full"
-        src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?rel=0&iv_load_policy=3`}
-        title={title || 'נגן סרטון'}
-        sandbox="allow-scripts allow-same-origin allow-presentation"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-      />
+      {started ? (
+        <>
+          <>
+            <iframe
+              className="h-full w-full"
+              src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?rel=0&iv_load_policy=3&autoplay=1&mute=0&modestbranding=1&controls=1&disablekb=0`}
+              title={title || 'נגן סרטון'}
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[50px] sm:h-[58px]"
+            >
+              <div className="absolute bottom-2 left-2 flex h-[46px] w-[300px] items-center justify-center rounded-xl border border-white/15 bg-black/70 px-3 py-1.5 shadow-lg backdrop-blur-md sm:left-3 sm:h-[52px] sm:w-[440px] sm:px-4">
+                <img
+                  src={logoLight}
+                  alt=""
+                  className="h-9 w-auto object-contain dark:hidden sm:h-10"
+                />
+                <img
+                  src={logoDark}
+                  alt=""
+                  className="hidden h-9 w-auto object-contain dark:block sm:h-10"
+                />
+              </div>
+            </div>
+          </>
+        </>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setStarted(true)}
+          aria-label={title ? `נגן את ${title}` : 'נגן סרטון'}
+          className="group absolute inset-0 h-full w-full overflow-hidden bg-black text-right"
+        >
+          <img
+            src={`https://i.ytimg.com/vi/${youtubeVideoId}/hqdefault.jpg`}
+            alt={title || 'תמונת מקדימה לסרטון'}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
 
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[58px] items-center justify-center border-t border-stone-200/60 bg-white/95 px-4 shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur-sm sm:h-[68px] dark:border-slate-700/80 dark:bg-[#161F33]/95"
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <img
-            src={logoLight}
-            alt=""
-            className="h-7 w-auto object-contain dark:hidden sm:h-9"
-          />
-          <img
-            src={logoDark}
-            alt=""
-            className="hidden h-7 w-auto object-contain dark:block sm:h-9"
-          />
-          {title && (
-            <span className="hidden max-w-[280px] truncate text-xs font-semibold text-[#475569] sm:block dark:text-slate-300">
-              {title}
-            </span>
-          )}
-        </div>
-      </div>
+          <div className="absolute bottom-4 left-4 z-10 flex h-[44px] items-center rounded-xl border border-white/20 bg-black/70 px-3 shadow-lg backdrop-blur-md sm:bottom-5 sm:left-5 sm:h-[52px] sm:px-4">
+            <img
+              src={logoLight}
+              alt="ידיד נפש"
+              className="h-7 w-auto object-contain dark:hidden sm:h-8"
+            />
+            <img
+              src={logoDark}
+              alt="ידיד נפש"
+              className="hidden h-7 w-auto object-contain dark:block sm:h-8"
+            />
+          </div>
+
+          <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#D81B45] text-white shadow-2xl shadow-black/40 transition group-hover:scale-105 sm:h-20 sm:w-20">
+            <svg
+              className="mr-[-3px] h-7 w-7 sm:h-9 sm:w-9"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M8 5v14l11-7z" />
+            </svg>
+          </span>
+        </button>
+      )}
     </div>
   );
 };
