@@ -1,58 +1,38 @@
-import { lazy, Suspense, useState } from 'react';
-import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
-import { useAuth } from './hooks/useAuth';
-import { AuthModal } from './components/auth/AuthModal.jsx';
+import { useAuth } from './hooks/useAuth'; // או './hooks'
 import { ProtectedRoute } from './components/Guards/ProtectedRoute';
-import { RoleGuard } from './components/Guards/RoleGuard';
-import NotificationBell from './components/notifications/NotificationBell';
 import Logo from './components/common/Logo';
 import ThemeToggle from './components/common/ThemeToggle';
-import SubscriptionsSidebar from './components/social/SubscriptionsSidebar';
 
-const HomePage = lazy(() => import('./pages/HomePage'));
-const ChannelPage = lazy(() => import('./pages/ChannelPage'));
-const PublishVideoPage = lazy(() => import('./pages/PublishVideoPage'));
-const WatchPage = lazy(() => import('./pages/WatchPage'));
-const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
-const HistoryPage = lazy(() => import('./pages/HistoryPage'));
-const FavoritesPage = lazy(() => import('./pages/FavoritesPage'));
-const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
-const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
-const AdvertiserDashboard = lazy(() => import('./pages/AdvertiserDashboard'));
-const LoginPage = lazy(() =>
-  import('./pages/LoginPage').then((module) => ({ default: module.LoginPage }))
-);
-const RegisterPage = lazy(() =>
-  import('./pages/RegisterPage').then((module) => ({ default: module.RegisterPage }))
-);
-const ProfilePage = lazy(() =>
-  import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage }))
-);
+// עמודים קיימים
+import HomePage from './pages/HomePage';
+import ChannelPage from './pages/ChannelPage';
+import PublishVideoPage from './pages/PublishVideoPage';
+import WatchPage from './pages/WatchPage';
+import NotificationsPage from './pages/NotificationsPage';
+import HistoryPage from './pages/HistoryPage';
+import FavoritesPage from './pages/FavoritesPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
 
-function RouteLoading() {
-  return (
-    <div className="flex min-h-[40vh] items-center justify-center">
-      <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#D81B45] border-t-transparent" />
-    </div>
-  );
-}
+// עמודי אימות, פרופיל ושורטס
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ProfilePage } from './pages/ProfilePage';
+import ShortsPage from './pages/ShortsPage';
 
 // סרגל ניווט עליון דינמי
-const Navigation = ({ categoryBar }) => {
-  const { user, logout, isAuthenticated, isAdmin: contextIsAdmin } = useAuth();
+const Navigation = () => {
+  const { user, logout, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
 
-  // בדיקת הרשאת Admin מקיפה בשרת/לקוח
-  const isAdmin =
-    contextIsAdmin ||
-    user?.role === 'admin' ||
-    (Array.isArray(user?.roles) && user.roles.includes('admin'));
-
   const canPublish =
-    (user?.hasChannel && user?.channelId) || isAdmin;
+    (user?.hasChannel && user?.channelId) ||
+    user?.role === 'admin' ||
+    user?.roles?.includes('admin');
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -65,8 +45,8 @@ const Navigation = ({ categoryBar }) => {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-stone-200/80 bg-white/95 backdrop-blur-md transition-colors duration-200 dark:border-slate-800/60 dark:bg-[#090D1A]/95">
-      <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 backdrop-blur-sm transition-colors duration-200 dark:border-slate-800 dark:bg-slate-950">
+      <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6">
 
         {/* צד ימין: לוגו */}
         <div className="flex shrink-0 items-center">
@@ -74,19 +54,19 @@ const Navigation = ({ categoryBar }) => {
         </div>
 
         {/* אמצע: שורת חיפוש */}
-        <form onSubmit={handleSearch} className="hidden max-w-lg flex-1 md:flex">
-          <div className="flex w-full items-center overflow-hidden rounded-full border border-stone-200 bg-stone-50 shadow-xs transition focus-within:border-[#D81B45]/60 focus-within:ring-2 focus-within:ring-[#D81B45]/15 dark:border-slate-800/80 dark:bg-[#141C2F] dark:focus-within:border-[#D81B45]/60 dark:focus-within:ring-[#D81B45]/20">
+        <form onSubmit={handleSearch} className="hidden max-w-md flex-1 md:flex">
+          <div className="flex w-full items-center overflow-hidden rounded-full border border-slate-300 bg-slate-50 transition focus-within:border-slate-500 focus-within:ring-2 focus-within:ring-slate-500/15 dark:border-slate-700 dark:bg-slate-800 dark:focus-within:border-slate-400 dark:focus-within:ring-slate-400/15">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="חיפוש הרצאות, מרצים או נושאים..."
-              className="w-full bg-transparent px-4 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none dark:text-white dark:placeholder-[#94A3B8]"
+              className="w-full bg-transparent px-4 py-1.5 text-sm text-slate-900 placeholder-slate-400 outline-none dark:text-slate-100 dark:placeholder-slate-500"
             />
             <button
               type="submit"
               aria-label="חיפוש"
-              className="flex h-9 items-center justify-center border-r border-stone-200 bg-stone-100 px-4 text-[#475569] transition hover:bg-stone-200 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1E2A45] dark:hover:text-white"
+              className="flex h-9 items-center justify-center border-r border-slate-200 bg-slate-100 px-4 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-700/60 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
@@ -95,35 +75,22 @@ const Navigation = ({ categoryBar }) => {
           </div>
         </form>
 
-        {/* צד שמאל: כפתורי פעולה למשתמש */}
-        <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+        {/* צד שמאל: כפתור שורטס, מצב כהה/בהיר ומשתמש */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <ThemeToggle />
 
           {isAuthenticated ? (
             <>
-              {/* כפתור בולט למנהל מערכת בלבד למעלה */}
-              {isAdmin && (
-                <Link
-                  to="/admin"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-[#92400E] shadow-xs transition hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
-                >
-                  <span>🛡️</span>
-                  <span>דשבורד מנהל</span>
-                </Link>
-              )}
-
-              <NotificationBell />
-
               <Link
                 to="/history"
-                className="hidden rounded-full border border-stone-200/80 bg-white px-3.5 py-1.5 text-sm font-medium text-[#475569] shadow-xs transition hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white lg:inline-block"
+                className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
               >
                 היסטוריית צפייה
               </Link>
 
               <Link
                 to="/favorites"
-                className="hidden rounded-full border border-stone-200/80 bg-white px-3.5 py-1.5 text-sm font-medium text-[#475569] shadow-xs transition hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white lg:inline-block"
+                className="hidden rounded-full border border-slate-200 bg-slate-100 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:inline-block"
               >
                 מועדפים
               </Link>
@@ -131,39 +98,38 @@ const Navigation = ({ categoryBar }) => {
               {canPublish && (
                 <Link
                   to="/publish"
-                  className="rounded-full bg-[#D81B45] px-4 py-1.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
+                  className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-600 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                 >
                   + יצירה
                 </Link>
               )}
 
-              {/* פרופיל + תפריט נפתח במעבר עכבר (הערוץ שלי + התנתק) */}
+              {/* פרופיל */}
               <div className="group relative">
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2 rounded-full border border-stone-200/80 bg-white px-3 py-1.5 text-sm font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]"
+                  className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm font-medium text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#D81B45] text-xs font-bold text-white">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white dark:bg-slate-200 dark:text-slate-900">
                     {user?.displayName?.[0]?.toUpperCase() || 'U'}
                   </span>
                   <span className="hidden sm:inline">{user?.displayName || 'פרופיל'}</span>
                 </Link>
 
-                <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-                  <div className="w-48 rounded-2xl border border-stone-200/80 bg-white p-1.5 shadow-lg dark:border-slate-800/80 dark:bg-[#161F33] dark:shadow-2xl">
+                <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100">
+                  <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
                     {user?.hasChannel && user?.channelId && (
                       <Link
                         to={`/channel/${user.channelId}`}
-                        className="block rounded-xl px-3 py-2 text-right text-sm font-medium text-[#0F172A] transition hover:bg-stone-100 dark:text-slate-100 dark:hover:bg-[#1D2840]"
+                        className="mt-1 block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                       >
                         הערוץ שלי
                       </Link>
                     )}
-
                     <button
                       type="button"
                       onClick={logout}
-                      className="mt-1 block w-full rounded-xl px-3 py-2 text-right text-sm font-medium text-[#D81B45] transition hover:bg-[#D81B45]/10 dark:text-rose-400 dark:hover:bg-[#D81B45]/15"
+                      className="mt-1 block w-full rounded-lg px-3 py-2 text-right text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
                     >
                       התנתק
                     </button>
@@ -175,14 +141,13 @@ const Navigation = ({ categoryBar }) => {
             <>
               <Link
                 to="/login"
-                className="rounded-full border border-stone-200/80 bg-white px-4 py-1.5 text-sm font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-slate-100 dark:hover:bg-[#1D2840]"
+                className="rounded-full border border-slate-200 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 התחברות
               </Link>
-
               <Link
                 to="/register"
-                className="rounded-full bg-[#D81B45] px-4 py-1.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
+                className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
               >
                 הרשמה
               </Link>
@@ -190,13 +155,6 @@ const Navigation = ({ categoryBar }) => {
           )}
         </div>
       </div>
-{categoryBar && (
-  <div className="border-t border-stone-200/60 bg-white/95 dark:border-slate-800/60 dark:bg-[#090D1A]/95">
-    <div className="flex w-full justify-center px-4 sm:px-6 lg:px-8">
-      {categoryBar}
-    </div>
-  </div>
-)}
     </header>
   );
 };
@@ -204,53 +162,17 @@ const Navigation = ({ categoryBar }) => {
 function App() {
   return (
     <AuthProvider>
-      <AppContent />
-    </AuthProvider>
-  );
-}
-
-function AppContent() {
-  return (
-    <BrowserRouter>
-      <AppShell />
-    </BrowserRouter>
-  );
-}
-
-function AppShell() {
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
-  const [categoryBar, setCategoryBar] = useState(null);
-  const isAuthPage =
-    location.pathname === '/login' ||
-    location.pathname === '/register' ||
-    location.pathname === '/forgot-password' ||
-    location.pathname.startsWith('/reset-password');
-
-  return (
-    <>
+      <BrowserRouter>
         <div
           dir="rtl"
-          className="min-h-screen bg-[#FAFAF9] text-[#0F172A] transition-colors duration-200 dark:bg-[#0B1120] dark:text-white"
+          className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100"
         >
-          <Navigation categoryBar={categoryBar} />
+          <Navigation />
 
-          <div
-            className={`grid w-full grid-cols-1 ${
-              isAuthenticated && !isAuthPage
-                ? 'lg:grid-cols-[220px_minmax(0,1fr)]'
-                : ''
-            }`}
-          >
-            {!isAuthPage && <SubscriptionsSidebar />}
-            <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8">
-              <Suspense fallback={<RouteLoading />}>
-                <Routes>
-              {/* נתיבים ציבוריים */}
-              <Route
-                path="/"
-                element={<HomePage onCategoryBarChange={setCategoryBar} />}
-              />
+          <main className="mx-auto max-w-7xl px-4 py-6">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/shorts" element={<ShortsPage />} />
               <Route path="/channel/:id" element={<ChannelPage />} />
               <Route path="/watch/:videoId" element={<WatchPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -258,7 +180,6 @@ function AppShell() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 
-              {/* נתיבים מוגנים (נדרשת התחברות) */}
               <Route
                 path="/notifications"
                 element={
@@ -267,6 +188,7 @@ function AppShell() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/history"
                 element={
@@ -275,6 +197,7 @@ function AppShell() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/favorites"
                 element={
@@ -283,6 +206,7 @@ function AppShell() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/profile"
                 element={
@@ -291,37 +215,20 @@ function AppShell() {
                   </ProtectedRoute>
                 }
               />
+
               <Route
                 path="/publish"
                 element={
-                  <RoleGuard allowCreatorOrAdmin>
+                  <ProtectedRoute>
                     <PublishVideoPage />
-                  </RoleGuard>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedRoute roles={['admin']}>
-                    <AdminDashboard />
                   </ProtectedRoute>
                 }
               />
-              <Route
-  path="/advertiser"
-  element={
-    <RoleGuard requireBusinessProfile>
-      <AdvertiserDashboard />
-    </RoleGuard>
-  }
-/>
-                </Routes>
-              </Suspense>
-            </main>
-          </div>
+            </Routes>
+          </main>
         </div>
-      <AuthModal />
-    </>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

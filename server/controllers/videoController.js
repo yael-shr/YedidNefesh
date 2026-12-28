@@ -119,3 +119,12 @@ export const getRelatedVideos = async (req, res, next) => {
     next(err);
   }
 };
+export const getShortsVideos = async (req, res, next) => {
+  try {
+    const { limit } = req.query;
+    const videos = await videoService.getShortsVideos({ limit });
+    return sendSuccess(res, { videos }, 200);
+  } catch (err) {
+    next(err);
+  }
+};

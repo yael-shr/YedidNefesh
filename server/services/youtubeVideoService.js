@@ -11,9 +11,7 @@ export const extractYoutubeVideoId = (url) => {
 };
 
 export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
-  const oembedUrl =
-    `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=` +
-    `${youtubeVideoId}&format=json`;
+  const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${youtubeVideoId}&format=json`;
 
   try {
     const response = await fetch(oembedUrl, {
@@ -29,6 +27,7 @@ export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
     }
 
     const data = await response.json();
+
     if (!data || !data.html) {
       throw new AppError(
         'לא ניתן להטמיע סרטון זה בנגן האתר',
@@ -41,24 +40,22 @@ export const verifyYoutubeOEmbed = async (youtubeVideoId) => {
   } catch (err) {
     if (err instanceof AppError) throw err;
 
-    const causeCode = err?.cause?.code || err?.code || '';
+    // 💡 המרה בטוחה למחרוזת שמונעת את השגיאה causeCode.includes is not a function
+    const causeCode = String(err?.cause?.code || err?.code || '');
+
     const isLocalSslFilterError =
       causeCode.includes('CERT') ||
       causeCode === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' ||
       causeCode === 'ERR_TLS_CERT_ALTNAME_INVALID';
 
+    // בסביבת פיתוח מקומית עם סינון אינטרנט (נטפרי/אתרוג), מאפשרים המשך לאחר רישום אזהרה
     if (isLocalSslFilterError && process.env.NODE_ENV !== 'production') {
-      logger.warn(
-        '⚠️ דילוג על אימות תעודת SSL מקומית מול YouTube oEmbed:',
-        { causeCode }
-      );
+      console.warn('⚠️ דילוג על אימות תעודת SSL מקומית מול YouTube oEmbed:', causeCode);
       return { html: '<iframe></iframe>' };
     }
 
-    logger.error(
-      '❌ שגיאת תקשורת מול YouTube oEmbed:',
-      { error: err?.cause || err }
-    );
+    console.error('❌ שגיאת תקשורת מול YouTube oEmbed:', err?.cause || err);
+
     throw new AppError(
       'הסרטון פרטי, לא קיים או חסום להטמעה ביוטיוב',
       400,
