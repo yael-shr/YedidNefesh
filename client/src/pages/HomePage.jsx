@@ -140,7 +140,7 @@ export default function HomePage({ onCategoryBarChange }) {
           className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-semibold ${
             !categoryId
               ? 'bg-[#D81B45] text-white'
-              : 'border border-stone-200 bg-white text-[#0F172A]'
+              : 'border border-stone-200 bg-white text-[#0F172A] hover:bg-stone-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1E293B]'
           }`}
         >
           הכל
@@ -155,7 +155,7 @@ export default function HomePage({ onCategoryBarChange }) {
               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 ${
                 active
                   ? 'bg-[#D81B45] text-white'
-                  : 'border border-stone-200 bg-white'
+                  : 'border border-stone-200 bg-white text-[#0F172A] hover:bg-stone-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1E293B]'
               }`}
             >
               <button type="button" onClick={() => selectCategory(id)}>
@@ -316,9 +316,12 @@ function FeedLoading() {
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {Array.from({ length: 8 }).map((_, index) => (
-        <div key={index} className="animate-pulse rounded-2xl border p-2.5">
-          <div className="aspect-video rounded-xl bg-stone-200" />
-          <div className="mt-3 h-4 w-4/5 rounded-full bg-stone-200" />
+        <div
+          key={index}
+          className="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-2.5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]"
+        >
+          <div className="aspect-video rounded-xl bg-stone-100 dark:bg-[#0F1629]" />
+          <div className="mt-3 h-4 w-4/5 rounded-full bg-stone-200 dark:bg-[#1E293B]" />
         </div>
       ))}
     </div>

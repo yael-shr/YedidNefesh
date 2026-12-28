@@ -26,7 +26,7 @@ export function UserManagementPanel({ users, searchQuery, onSearchChange, onTogg
               key={user._id}
               className={`flex flex-col justify-between rounded-2xl border p-5 ${
                 user.isAccountBlocked
-                  ? 'border-rose-200 bg-rose-50/50'
+                  ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/30'
                   : 'border-slate-200 bg-white dark:border-slate-800/60 dark:bg-[#161F33]'
               }`}
             >
@@ -62,7 +62,9 @@ export function UserManagementPanel({ users, searchQuery, onSearchChange, onTogg
 function StatusBadge({ blocked }) {
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-      blocked ? 'bg-rose-100 text-[#D81B45]' : 'bg-emerald-50 text-emerald-700'
+      blocked
+        ? 'bg-rose-100 text-[#D81B45] dark:bg-rose-950/50 dark:text-rose-300'
+        : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
     }`}>
       {blocked ? '🔴 חסום' : '🟢 פעיל'}
     </span>
@@ -82,7 +84,7 @@ function PanelLayout({ title, count, searchQuery, onSearchChange, placeholder, c
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs sm:w-80"
+          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#0F172A] placeholder-[#64748B] sm:w-80 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]"
         />
       </div>
       {children}

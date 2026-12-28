@@ -60,7 +60,7 @@ export function CampaignReviewPanel({
                 value={rejectionReasons[campaign._id] || ''}
                 onChange={(event) => onReasonChange(campaign._id, event.target.value)}
                 placeholder="הזן נימוק ברור לדחייה..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs outline-none focus:border-[#D81B45]"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-[#0F172A] outline-none focus:border-[#D81B45] dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]"
               />
             </article>
           ))}
@@ -90,7 +90,7 @@ export function EmptyState({ icon, title }) {
 
 export function StatusBadge({ children }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-[#B45309]">
+    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-[#B45309] dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300">
       {children}
     </span>
   );
