@@ -21,6 +21,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import adminAnalyticsRoutes from './routes/adminAnalyticsRoutes.js';
 import advertiserRoutes from './routes/advertiserRoutes.js';
 import { requestContext } from './middleware/requestContext.js';
+import reportRoutes from './routes/reportRoutes.js';
 
 dotenv.config();
 const app = express();
@@ -65,6 +66,8 @@ app.get('/api/v1/ready', (req, res) => {
   });
 });
 
+
+app.use('/api/v1/reports', reportRoutes);
 app.use('/api/v1/categories', categoryRoutes);
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
