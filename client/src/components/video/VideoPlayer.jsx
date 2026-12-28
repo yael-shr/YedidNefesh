@@ -1,3 +1,6 @@
+import logoLight from '../../assets/logo-light.png';
+import logoDark from '../../assets/logo-dark.png';
+
 const VideoPlayer = ({ youtubeVideoId, title, status }) => {
   const isUnavailable =
     status === 'private' || status === 'hidden' || status === 'deleted';
@@ -64,7 +67,7 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
   }
 
   return (
-    <div className="aspect-video w-full overflow-hidden rounded-2xl border border-stone-200/80 bg-black shadow-sm dark:border-slate-800/60">
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-stone-200/80 bg-black shadow-sm dark:border-slate-800/60">
       <iframe
         className="h-full w-full"
         src={`https://www.youtube-nocookie.com/embed/${youtubeVideoId}?rel=0&iv_load_policy=3`}
@@ -73,6 +76,29 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
       />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex h-[58px] items-center justify-center border-t border-stone-200/60 bg-white/95 px-4 shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur-sm sm:h-[68px] dark:border-slate-700/80 dark:bg-[#161F33]/95"
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <img
+            src={logoLight}
+            alt=""
+            className="h-7 w-auto object-contain dark:hidden sm:h-9"
+          />
+          <img
+            src={logoDark}
+            alt=""
+            className="hidden h-7 w-auto object-contain dark:block sm:h-9"
+          />
+          {title && (
+            <span className="hidden max-w-[280px] truncate text-xs font-semibold text-[#475569] sm:block dark:text-slate-300">
+              {title}
+            </span>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
