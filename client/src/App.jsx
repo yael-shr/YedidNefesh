@@ -8,7 +8,7 @@ import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 import { RoleGuard } from './components/Guards/RoleGuard';
 import Logo from './components/common/Logo';
 import ThemeToggle from './components/common/ThemeToggle';
-import NotificationBell from "./components/notifications/NotificationBell";
+import NotificationBell from './components/notifications/NotificationBell.jsx';
 import { getMySubscriptions } from './services/subscriptionService';
 
 // עמודים קיימים
