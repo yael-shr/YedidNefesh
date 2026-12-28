@@ -66,3 +66,10 @@ export const getRelatedVideosApi = async (videoId, limit = 10) => {
   const res = await api.get(`/videos/${videoId}/related?limit=${limit}`);
   return res.data?.data?.videos || res.data?.videos || [];
 };
+/**
+ * שליפת פיד סרטוני Shorts
+ */
+export const getShortsApi = async (limit = 20) => {
+  const res = await api.get(`/videos/shorts?limit=${limit}`);
+  return res.data?.data?.videos || res.data?.videos || [];
+};
