@@ -59,13 +59,19 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
     });
   }, [currentAd?._id, isGuest]);
 
-  // טיימר ספירה לאחור של 5 שניות לכל מודעה
+  // טיימר ספירה לאחור של 5 שניות ומעבר למודעה הבאה (בלי setState ישיר בתוך useEffect)
   useEffect(() => {
     if (!currentAd?._id) return undefined;
 
     const timerId = setInterval(() => {
       setPlayback((prev) => {
         if (prev.secondsLeft <= 1) {
+          if (prev.index < totalAds - 1) {
+            return {
+              index: prev.index + 1,
+              secondsLeft: SKIP_DELAY_SECONDS,
+            };
+          }
           clearInterval(timerId);
           return { ...prev, secondsLeft: 0 };
         }
@@ -74,25 +80,17 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
     }, 1000);
 
     return () => clearInterval(timerId);
-  }, [playback.index, currentAd?._id]);
+  }, [playback.index, currentAd?._id, totalAds]);
 
-  // בתום 5 שניות: אם יש מודעה נוספת עוברים אליה; אחרת סוגרים אוטומטית ומתחילים את הסרטון
+  // סגירה אוטומטית בתום המודעה האחרונה כדי להתחיל את הסרטון
   useEffect(() => {
-    if (!currentAd?._id || playback.secondsLeft !== 0) return;
+    if (!currentAd?._id || playback.secondsLeft !== 0 || hasNextAd) return;
 
-    if (hasNextAd) {
-      setPlayback((prev) => {
-        if (prev.secondsLeft !== 0 || prev.index >= totalAds - 1) return prev;
-        return {
-          index: prev.index + 1,
-          secondsLeft: SKIP_DELAY_SECONDS,
-        };
-      });
-    } else if (AUTO_CLOSE_LAST_AD && !completedRef.current) {
+    if (AUTO_CLOSE_LAST_AD && !completedRef.current) {
       completedRef.current = true;
       onAdCompleteRef.current?.();
     }
-  }, [playback.secondsLeft, currentAd?._id, hasNextAd, totalAds]);
+  }, [playback.secondsLeft, currentAd?._id, hasNextAd]);
 
   if (!currentAd) return null;
 
@@ -117,20 +115,20 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
       role="dialog"
       aria-modal="true"
       aria-label="פרסומת לפני הסרטון"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="relative flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
+      <div className="relative flex w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-2xl transition-colors dark:border-slate-800/80 dark:bg-[#161F33]">
         {/* סרגל עליון */}
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 px-4 py-3 dark:border-slate-800/80">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="shrink-0 rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+            <span className="shrink-0 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-[#B45309] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
               ממומן{totalAds > 1 ? ` · ${playback.index + 1} מתוך ${totalAds}` : ''}
             </span>
-            <p className="truncate text-sm font-semibold text-white">
+            <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-white">
               {currentAd.creative?.title || currentAd.name}
             </p>
           </div>
-          <span className="shrink-0 text-xs text-slate-400">
+          <span className="shrink-0 text-xs text-[#64748B] dark:text-[#94A3B8]">
             הסרטון יתחיל מיד לאחר {totalAds > 1 ? 'הפרסומות' : 'הפרסומת'}
           </span>
         </div>
@@ -149,15 +147,15 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
             />
           </div>
         ) : (
-          <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-6 py-12 text-center sm:min-h-[380px]">
-            <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+          <div className="flex min-h-[300px] flex-col items-center justify-center gap-4 bg-gradient-to-br from-[#FAFAF9] via-stone-100 to-stone-50 px-6 py-12 text-center dark:from-[#0F1629] dark:via-[#161F33] dark:to-[#0B1120] sm:min-h-[380px]">
+            <span className="rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
               תוכן מקודם · YedidNefesh
             </span>
-            <h2 className="max-w-2xl text-2xl font-bold text-white sm:text-3xl">
+            <h2 className="max-w-2xl text-2xl font-bold text-[#0F172A] dark:text-white sm:text-3xl">
               {currentAd.creative?.title}
             </h2>
             {currentAd.creative?.description && (
-              <p className="max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              <p className="max-w-xl text-sm leading-relaxed text-[#475569] dark:text-[#94A3B8] sm:text-base">
                 {currentAd.creative.description}
               </p>
             )}
@@ -165,10 +163,10 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
         )}
 
         {/* סרגל תחתון */}
-        <div className="flex flex-col justify-between gap-4 border-t border-slate-800 bg-slate-950/90 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+        <div className="flex flex-col justify-between gap-4 border-t border-stone-200/80 bg-stone-50/90 px-4 py-4 dark:border-slate-800/80 dark:bg-[#0F1629]/90 sm:flex-row sm:items-center sm:px-5">
           <div className="min-w-0 flex-1">
             {embedUrl && currentAd.creative?.description && (
-              <p className="line-clamp-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+              <p className="line-clamp-2 text-xs leading-relaxed text-[#475569] dark:text-[#94A3B8] sm:text-sm">
                 {currentAd.creative.description}
               </p>
             )}
@@ -181,18 +179,18 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={handleLearnMoreClick}
-                className="rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-500"
+                className="rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
               >
                 לפרטים נוספים 🔗
               </a>
             )}
 
             {hasNextAd ? (
-              <span className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-300">
+              <span className="rounded-full border border-stone-200 bg-stone-100 px-5 py-2.5 text-sm font-semibold text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]">
                 מודעה הבאה בעוד {playback.secondsLeft} שניות...
               </span>
             ) : AUTO_CLOSE_LAST_AD ? (
-              <span className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-300">
+              <span className="rounded-full border border-stone-200 bg-stone-100 px-5 py-2.5 text-sm font-semibold text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]">
                 הסרטון יתחיל בעוד {playback.secondsLeft} שניות...
               </span>
             ) : (
@@ -200,10 +198,10 @@ export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete
                 type="button"
                 disabled={!canFinishLastAd}
                 onClick={handleFinishClick}
-                className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
+                className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
                   canFinishLastAd
-                    ? 'border-white bg-white text-slate-950 hover:bg-slate-200'
-                    : 'cursor-not-allowed border-slate-700 bg-slate-800 text-slate-400'
+                    ? 'border-stone-200/80 bg-white text-[#0F172A] shadow-xs hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]'
+                    : 'cursor-not-allowed border-stone-200 bg-stone-100 text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]'
                 }`}
               >
                 {canFinishLastAd

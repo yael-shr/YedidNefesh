@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createCampaign } from '../../services/businessService';
 import {
   CARD_CLASSES,
@@ -35,6 +36,7 @@ export default function CreateCampaignForm({
   onCreated,
   onCancel,
 }) {
+  const { i18n } = useTranslation();
   const [form, setForm] = useState(createInitialForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -65,31 +67,45 @@ export default function CreateCampaignForm({
     const budgetTotal = Number(form.budgetTotal);
 
     if (!name || !title || !description || !targetUrl) {
-      setError('יש למלא שם קמפיין, כותרת מודעה, תיאור ל-AI וקישור יעד.');
+      setError(i18n.language === 'en'
+        ? 'Please fill campaign name, ad title, AI description and target URL.'
+        : 'יש למלא שם קמפיין, כותרת מודעה, תיאור ל-AI וקישור יעד.');
       return;
     }
     if (description.length > MAX_DESCRIPTION_LENGTH) {
-      setError(`תיאור המודעה מוגבל לעד ${MAX_DESCRIPTION_LENGTH} תווים.`);
+      setError(i18n.language === 'en'
+        ? `Ad description is limited to ${MAX_DESCRIPTION_LENGTH} characters.`
+        : `תיאור המודעה מוגבל לעד ${MAX_DESCRIPTION_LENGTH} תווים.`);
       return;
     }
     if (!isValidHttpUrl(targetUrl)) {
-      setError('קישור היעד חייב להתחיל ב-https:// או http://.');
+      setError(i18n.language === 'en'
+        ? 'Target URL must start with https:// or http://.'
+        : 'קישור היעד חייב להתחיל ב-https:// או http://.');
       return;
     }
     if (youtubeUrl && !youtubeEmbed) {
-      setError('נא להזין קישור תקין לסרטון YouTube בלבד (לדוגמה watch?v=... או youtu.be/...).');
+      setError(i18n.language === 'en'
+        ? 'Please enter a valid YouTube URL (watch?v=... or youtu.be/...).'
+        : 'נא להזין קישור תקין לסרטון YouTube בלבד (לדוגמה watch?v=... או youtu.be/...).');
       return;
     }
     if (Number.isNaN(budgetTotal) || budgetTotal <= 0) {
-      setError('יש להזין תקציב כולל תקין גדול מ-0 ש"ח.');
+      setError(i18n.language === 'en'
+        ? 'Enter a valid total budget greater than 0 ILS.'
+        : 'יש להזין תקציב כולל תקין גדול מ-0 ש"ח.');
       return;
     }
     if (!form.startDate || !form.endDate) {
-      setError('יש לבחור תאריך התחלה ותאריך סיום לקמפיין.');
+      setError(i18n.language === 'en'
+        ? 'Select a campaign start date and end date.'
+        : 'יש לבחור תאריך התחלה ותאריך סיום לקמפיין.');
       return;
     }
     if (new Date(form.endDate) < new Date(form.startDate)) {
-      setError('תאריך הסיום חייב להיות מאוחר או שווה לתאריך ההתחלה.');
+      setError(i18n.language === 'en'
+        ? 'End date must be equal to or later than start date.'
+        : 'תאריך הסיום חייב להיות מאוחר או שווה לתאריך ההתחלה.');
       return;
     }
 
@@ -106,7 +122,12 @@ export default function CreateCampaignForm({
       setForm(createInitialForm());
       onCreated(created);
     } catch (err) {
-      setError(extractErrorMessage(err, 'שגיאה ביצירת הקמפיין.'));
+      setError(extractErrorMessage(
+        err,
+        i18n.language === 'en'
+          ? 'Could not create the campaign.'
+          : 'שגיאה ביצירת הקמפיין.'
+      ));
     } finally {
       setSubmitting(false);
     }
@@ -114,17 +135,19 @@ export default function CreateCampaignForm({
 
   return (
     <section className={CARD_CLASSES}>
-      <div className="mb-5 border-b border-slate-200 pb-4 dark:border-slate-700">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-          יצירת קמפיין חדש
+      <div className="mb-5 border-b border-stone-200/80 pb-4 dark:border-slate-800/80">
+        <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
+          {i18n.language === 'en' ? 'Create new campaign' : 'יצירת קמפיין חדש'}
         </h2>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-          כל קמפיין חדש נשלח בסטטוס pending לאישור מנהל המערכת. תעריפי ברירת מחדל לפי הסכמה: ₪0.05 לחשיפה · ₪1.50 להקלקה.
+        <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+          {i18n.language === 'en'
+            ? 'New campaigns are submitted pending admin approval.'
+            : 'כל קמפיין חדש נשלח בסטטוס pending לאישור מנהל המערכת.'} תעריפי ברירת מחדל לפי הסכמה: ₪0.05 לחשיפה · ₪1.50 להקלקה.
         </p>
       </div>
 
       {error && (
-        <div className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3.5 text-sm font-medium text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300">
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
           {error}
         </div>
       )}
@@ -133,7 +156,7 @@ export default function CreateCampaignForm({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label htmlFor="campaign-name" className={LABEL_CLASSES}>
-              שם הקמפיין (פנימי לניהול) <span className="text-amber-500">*</span>
+              {i18n.language === 'en' ? 'Campaign name (internal)' : 'שם הקמפיין (פנימי לניהול)'} <span className="text-[#D81B45]">*</span>
             </label>
             <input
               id="campaign-name"
@@ -141,14 +164,16 @@ export default function CreateCampaignForm({
               required
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
-              placeholder="לדוגמה: קמפיין חורף תשפ״ז"
+              placeholder={i18n.language === 'en'
+                ? 'Example: Winter campaign'
+                : 'לדוגמה: קמפיין חורף תשפ״ז'}
               className={INPUT_CLASSES}
             />
           </div>
 
           <div>
             <label htmlFor="creative-title" className={LABEL_CLASSES}>
-              כותרת המודעה לצופים <span className="text-amber-500">*</span>
+              {i18n.language === 'en' ? 'Ad title for viewers' : 'כותרת המודעה לצופים'} <span className="text-[#D81B45]">*</span>
             </label>
             <input
               id="creative-title"
@@ -156,21 +181,23 @@ export default function CreateCampaignForm({
               required
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-              placeholder="לדוגמה: סדרת שיעורים קצרים לחיזוק יומי"
+              placeholder={i18n.language === 'en'
+                ? 'Example: Short daily inspiration lectures'
+                : 'לדוגמה: סדרת שיעורים קצרים לחיזוק יומי'}
               className={INPUT_CLASSES}
             />
           </div>
 
           <div className="md:col-span-2">
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label htmlFor="creative-description" className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-                תיאור המודעה (ל-AI ולצופים) <span className="text-amber-500">*</span>
+              <label htmlFor="creative-description" className="block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
+                {i18n.language === 'en' ? 'Ad description (for AI and viewers)' : 'תיאור המודעה (ל-AI ולצופים)'} <span className="text-[#D81B45]">*</span>
               </label>
               <span
                 className={`text-xs ${
                   form.description.length >= MAX_DESCRIPTION_LENGTH
-                    ? 'font-semibold text-amber-600 dark:text-amber-400'
-                    : 'text-slate-500 dark:text-slate-400'
+                    ? 'font-semibold text-[#D81B45] dark:text-rose-400'
+                    : 'text-[#64748B] dark:text-[#94A3B8]'
                 }`}
               >
                 {form.description.length}/{MAX_DESCRIPTION_LENGTH}
@@ -183,14 +210,16 @@ export default function CreateCampaignForm({
               maxLength={MAX_DESCRIPTION_LENGTH}
               value={form.description}
               onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
-              placeholder="תארו בקצרה במה מדובר, למי המודעה מתאימה ומה הצופה מקבל — הטקסט עוזר למנוע ה-AI להתאים את המודעה לסרטונים רלוונטיים."
+              placeholder={i18n.language === 'en'
+                ? 'Describe the campaign, its audience and what viewers receive.'
+                : 'תארו בקצרה במה מדובר, למי המודעה מתאימה ומה הצופה מקבל — הטקסט עוזר למנוע ה-AI להתאים את המודעה לסרטונים רלוונטיים.'}
               className={INPUT_CLASSES}
             />
           </div>
 
           <div>
             <label htmlFor="creative-targetUrl" className={LABEL_CLASSES}>
-              קישור יעד בלחיצה <span className="text-amber-500">*</span>
+              קישור יעד בלחיצה <span className="text-[#D81B45]">*</span>
             </label>
             <input
               id="creative-targetUrl"
@@ -218,16 +247,18 @@ export default function CreateCampaignForm({
               className={`${INPUT_CLASSES} text-left`}
             />
             {form.youtubeUrl.trim() && !youtubeEmbed && (
-              <p className="mt-1 text-xs text-red-600 dark:text-red-400">
-                לא זוהה קישור YouTube תקין. הדביקו כתובת מלאה של סרטון מ-YouTube.
+              <p className="mt-1 text-xs text-red-600 dark:text-rose-400">
+                {i18n.language === 'en'
+                  ? 'Invalid YouTube URL. Paste a full YouTube video URL.'
+                  : 'לא זוהה קישור YouTube תקין. הדביקו כתובת מלאה של סרטון מ-YouTube.'}
               </p>
             )}
           </div>
         </div>
 
         {youtubeEmbed && (
-          <div className="max-w-md overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-slate-700">
-            <div className="border-b border-slate-700 px-3 py-1.5 text-xs text-slate-300">
+          <div className="max-w-md overflow-hidden rounded-xl border border-stone-200/80 bg-black dark:border-slate-800">
+            <div className="border-b border-stone-200/80 bg-stone-50 px-3 py-1.5 text-xs font-medium text-[#475569] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]">
               תצוגה מקדימה לפרסומת Pre-roll
             </div>
             <div className="aspect-video w-full">
@@ -245,7 +276,7 @@ export default function CreateCampaignForm({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div>
             <label htmlFor="budgetTotal" className={LABEL_CLASSES}>
-              תקציב כולל בש״ח <span className="text-amber-500">*</span>
+              {i18n.language === 'en' ? 'Total budget (ILS)' : 'תקציב כולל בש״ח'} <span className="text-[#D81B45]">*</span>
             </label>
             <input
               id="budgetTotal"
@@ -263,7 +294,7 @@ export default function CreateCampaignForm({
 
           <div>
             <label htmlFor="startDate" className={LABEL_CLASSES}>
-              תאריך התחלה <span className="text-amber-500">*</span>
+              {i18n.language === 'en' ? 'Start date' : 'תאריך התחלה'} <span className="text-[#D81B45]">*</span>
             </label>
             <input
               id="startDate"
@@ -278,7 +309,7 @@ export default function CreateCampaignForm({
 
           <div>
             <label htmlFor="endDate" className={LABEL_CLASSES}>
-              תאריך סיום <span className="text-amber-500">*</span>
+              {i18n.language === 'en' ? 'End date' : 'תאריך סיום'} <span className="text-[#D81B45]">*</span>
             </label>
             <input
               id="endDate"
@@ -295,12 +326,16 @@ export default function CreateCampaignForm({
 
         <div>
           <div className="mb-2 flex items-center justify-between gap-2">
-            <span className="block text-sm font-medium text-slate-700 dark:text-slate-200">
-              קטגוריות יעד לפילוח AI (בחירה מרובה, אופציונלי)
+            <span className="block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
+              {i18n.language === 'en'
+                ? 'Target categories for AI (multi-select, optional)'
+                : 'קטגוריות יעד לפילוח AI (בחירה מרובה, אופציונלי)'}
             </span>
             {form.targetCategories.length > 0 && (
-              <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                נבחרו {form.targetCategories.length}
+              <span className="text-xs font-semibold text-[#D81B45] dark:text-rose-400">
+                {i18n.language === 'en'
+                  ? `${form.targetCategories.length} selected`
+                  : `נבחרו ${form.targetCategories.length}`}
               </span>
             )}
           </div>
@@ -323,8 +358,8 @@ export default function CreateCampaignForm({
                     onClick={() => toggleCategory(id)}
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                       isSelected
-                        ? 'border-amber-500 bg-amber-600 text-slate-950'
-                        : 'border-slate-300 bg-slate-100 text-slate-700 hover:border-amber-500/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-amber-500/60'
+                        ? 'border-[#D81B45] bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/20'
+                        : 'border-stone-200/80 bg-stone-50 text-[#475569] hover:border-[#D81B45]/50 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:border-[#D81B45]/50 dark:hover:text-white'
                     }`}
                   >
                     {isSelected ? `✓ ${label}` : label}
@@ -334,27 +369,31 @@ export default function CreateCampaignForm({
             </div>
           ) : (
             !categoriesError && (
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                אין קטגוריות זמינות להצגה כרגע.
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                {i18n.language === 'en'
+                  ? 'No categories available.'
+                  : 'אין קטגוריות זמינות להצגה כרגע.'}
               </p>
             )
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <div className="flex flex-wrap items-center justify-end gap-3 border-t border-stone-200/80 pt-4 dark:border-slate-800/80">
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
+            className="rounded-full border border-stone-200/80 bg-white px-5 py-2 text-sm font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#0F1629] dark:text-slate-100 dark:hover:bg-[#1D2840]"
           >
-            ביטול
+            {i18n.language === 'en' ? 'Cancel' : 'ביטול'}
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-xl bg-amber-600 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-[#D81B45] px-6 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'שולח קמפיין...' : 'צור קמפיין'}
+            {submitting
+              ? (i18n.language === 'en' ? 'Sending campaign...' : 'שולח קמפיין...')
+              : (i18n.language === 'en' ? 'Create campaign' : 'צור קמפיין')}
           </button>
         </div>
       </form>

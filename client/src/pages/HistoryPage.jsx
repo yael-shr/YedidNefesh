@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import VideoCard from '../components/VideoCard';
+import VideoCard from '../components/video/VideoCard';
 import {
   clearWatchHistory,
   getWatchHistory,
@@ -8,6 +9,7 @@ import {
 } from '../services/videoService';
 
 const HistoryPage = () => {
+  const { t, i18n } = useTranslation();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -29,7 +31,7 @@ const HistoryPage = () => {
           setError(
             err?.response?.data?.error?.message ||
               err?.message ||
-              'לא ניתן לטעון את היסטוריית הצפייה'
+              t('history.watchError')
           );
         }
       } finally {
@@ -43,7 +45,7 @@ const HistoryPage = () => {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [t]);
 
   const validVideos = history.map((entry) => entry.video).filter((v) => v?._id);
   const allVideoIds = validVideos.map((v) => String(v._id));
@@ -80,8 +82,8 @@ const HistoryPage = () => {
     const isFullClear = count === history.length;
     const confirmed = window.confirm(
       isFullClear
-        ? 'האם את/ה בטוח/ה שברצונך למחוק את כל היסטוריית הצפייה?'
-        : `האם את/ה בטוח/ה שברצונך למחוק ${count} סרטונים שנבחרו מההיסטוריה?`
+        ? t('history.deleteAllConfirm')
+        : t('history.deleteSelectedConfirm', { count })
     );
     if (!confirmed) return;
 
@@ -103,7 +105,7 @@ const HistoryPage = () => {
       setActionError(
         err?.response?.data?.error?.message ||
           err?.message ||
-          'שגיאה במחיקת הסרטונים שנבחרו'
+          t('history.deleteError')
       );
     } finally {
       setIsDeleting(false);
@@ -136,7 +138,7 @@ const HistoryPage = () => {
   if (error) {
     return (
       <div className="mx-auto flex min-h-[45vh] max-w-xl flex-col items-center justify-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-8 text-center shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
-        <h1 className="text-xl font-bold text-[#0F172A] dark:text-white">היסטוריית צפייה</h1>
+        <h1 className="text-xl font-bold text-[#0F172A] dark:text-white">{t('history.title')}</h1>
         <p role="alert" className="text-sm font-medium text-[#D81B45] dark:text-rose-400">
           {error}
         </p>
@@ -144,7 +146,7 @@ const HistoryPage = () => {
           to="/"
           className="mt-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
         >
-          חזרה לדף הבית
+          {t('history.backHome')}
         </Link>
       </div>
     );
@@ -156,10 +158,10 @@ const HistoryPage = () => {
         <div className="flex items-center gap-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#D81B45]" />
           <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-            היסטוריית צפייה
+            {t('history.title')}
           </h1>
           <span className="rounded-full border border-amber-200/80 bg-amber-50 px-3 py-1 text-xs font-semibold text-[#B45309] dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
-            {history.length} סרטונים
+            {history.length} {t('history.videosCount')}
           </span>
         </div>
 
@@ -177,7 +179,7 @@ const HistoryPage = () => {
                 checked={isAllSelected}
                 className="h-4 w-4 rounded border-stone-300 text-[#D81B45] accent-[#D81B45] pointer-events-none"
               />
-              <span>{isAllSelected ? 'בטל בחירת הכל' : 'בחר הכל'}</span>
+              <span>{isAllSelected ? t('history.deselectAll') : t('history.selectAll')}</span>
             </button>
 
             {selectedIds.size > 0 && (
@@ -202,8 +204,10 @@ const HistoryPage = () => {
                 </svg>
                 <span>
                   {isDeleting
-                    ? 'מוחק...'
-                    : `מחק נבחרים (${selectedIds.size})`}
+                    ? t('common.delete')
+                    : i18n.language === 'en'
+                      ? `Delete selected (${selectedIds.size})`
+                      : `מחק נבחרים (${selectedIds.size})`}
                 </span>
               </button>
             )}

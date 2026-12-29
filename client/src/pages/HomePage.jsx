@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import VideoCard from '../components/VideoCard';
+
+// client/src/pages/HomePage.jsx
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { translateCategoryName } from '../i18n/categoryNames';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth.js';
+import VideoCard from '../components/video/VideoCard.jsx';
 import {
   getFavoriteErrorMessage,
   getFavorites,
 } from '../services/favoriteService';
-import { getActiveCategories, getVideos } from '../services/videoService';
+import {
+  getActiveCategories,
+  getVideos,
+  getShortsApi,
+} from '../services/videoService';
 import { getFeed } from '../services/feedService';
 import {
   createCategoryApi,
@@ -17,15 +25,20 @@ import {
 const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage({ onCategoryBarChange }) {
+  const { t, i18n } = useTranslation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  // 💡 זיהוי הרשאת מנהל מערכת (Admin)
+  // זיהוי הרשאת מנהל מערכת (Admin)
   const isAdmin =
     user?.role === 'admin' ||
     (Array.isArray(user?.roles) && user.roles.includes('admin'));
 
   const [items, setItems] = useState([]);
+  const [shortsList, setShortsList] = useState([]);
+  const [shortsLoading, setShortsLoading] = useState(true);
+
   const [categories, setCategories] = useState([]);
   const [favoriteIds, setFavoriteIds] = useState([]);
   const [favoritesForUserId, setFavoritesForUserId] = useState('');
@@ -38,7 +51,7 @@ export default function HomePage({ onCategoryBarChange }) {
   const [favoritesError, setFavoritesError] = useState(null);
   const [favoriteActionError, setFavoriteActionError] = useState('');
 
-  // 💡 State למודאל הוספה / עריכה של קטגוריות (Admin)
+  // State למודאל הוספה / עריכה של קטגוריות (למנהל)
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
   const [categoryNameInput, setCategoryNameInput] = useState('');
@@ -46,12 +59,34 @@ export default function HomePage({ onCategoryBarChange }) {
   const [submittingCategory, setSubmittingCategory] = useState(false);
   const [categoryModalError, setCategoryModalError] = useState('');
 
-  // שליפת מילת החיפוש מה-URL (מ-dev)
   const searchQuery = searchParams.get('search')?.trim() || '';
   const currentUserId = isAuthenticated && user?._id ? String(user._id) : '';
   const queryKey = `${currentUserId}|${searchQuery}|${categoryId}`;
   const activePage = pagination.key === queryKey ? pagination.page : 1;
 
+  // 1. שליפת שורטס עבור הרצועה
+  useEffect(() => {
+    let isActive = true;
+    const loadShorts = async () => {
+      try {
+        setShortsLoading(true);
+        const data = await getShortsApi(12);
+        if (isActive && Array.isArray(data)) {
+          setShortsList(data);
+        }
+      } catch (err) {
+        console.error('שגיאה בטעינת שורטס בדף הבית:', err);
+      } finally {
+        if (isActive) setShortsLoading(false);
+      }
+    };
+    loadShorts();
+    return () => {
+      isActive = false;
+    };
+  }, []);
+
+  // 2. טעינת קטגוריות
   useEffect(() => {
     let isActive = true;
     const loadCategories = async () => {
@@ -75,6 +110,7 @@ export default function HomePage({ onCategoryBarChange }) {
     };
   }, []);
 
+  // 3. טעינת מועדפים
   useEffect(() => {
     if (authLoading || !isAuthenticated || !user?._id) return undefined;
     let isActive = true;
@@ -108,6 +144,7 @@ export default function HomePage({ onCategoryBarChange }) {
     };
   }, [authLoading, isAuthenticated, user?._id]);
 
+  // 4. טעינת סרטונים רגילים / פיד
   useEffect(() => {
     if (authLoading) return undefined;
     let isActive = true;
@@ -129,8 +166,7 @@ export default function HomePage({ onCategoryBarChange }) {
           limit: FEED_PAGE_LIMIT,
         });
         if (!isActive) return;
-        const list =
-          Array.isArray(res?.items) ? res.items : res?.data?.items || [];
+        const list = Array.isArray(res?.items) ? res.items : res?.data?.items || [];
         setItems((prev) => {
           if (activePage === 1) return list;
           const existingIds = new Set(
@@ -160,10 +196,10 @@ export default function HomePage({ onCategoryBarChange }) {
     };
   }, [authLoading, currentUserId, searchQuery, categoryId, activePage]);
 
-  const handleSelectCategory = useCallback((selectedCatId) => {
-    const nextCategoryId = selectedCatId ? String(selectedCatId) : '';
+  const handleSelectCategory = (catId) => {
+    const nextCategoryId = catId ? String(catId) : '';
     setCategoryId(nextCategoryId);
-  }, []);
+  };
 
   const handleFavoriteToggle = (videoId, isFavorite) => {
     setFavoriteIds((current) =>
@@ -177,7 +213,11 @@ export default function HomePage({ onCategoryBarChange }) {
     setPagination({ page: activePage + 1, key: queryKey });
   };
 
-  // 💡 פעולות ניהול קטגוריות עבור Admin
+  const handleOpenShort = (shortVideo, index) => {
+    navigate('/shorts', { state: { selectedIndex: index, shortId: shortVideo._id } });
+  };
+
+  // פעולות ניהול קטגוריות למנהל
   const handleOpenAddCategoryModal = () => {
     setEditingCategory(null);
     setCategoryNameInput('');
@@ -186,54 +226,38 @@ export default function HomePage({ onCategoryBarChange }) {
     setIsCategoryModalOpen(true);
   };
 
-  const handleOpenEditCategoryModal = useCallback((category, event) => {
+  const handleOpenEditCategoryModal = (category, event) => {
     event.stopPropagation();
     setEditingCategory(category);
     setCategoryNameInput(category.name);
     setCategoryDescInput(category.description || '');
     setCategoryModalError('');
     setIsCategoryModalOpen(true);
-  }, []);
+  };
 
-  const handleDeleteCategory = useCallback(
-    async (catId, categoryName, event) => {
-      event.stopPropagation();
-      if (
-        !window.confirm(
-          `האם את בטוחה שברצונך למחוק את הקטגוריה "${categoryName}"?`
-        )
-      ) {
-        return;
+  const handleDeleteCategory = async (catId, catName, event) => {
+    event.stopPropagation();
+    if (!window.confirm(t('categoryModal.deleteConfirm', { name: catName }))) return;
+    try {
+      await deleteCategoryApi(catId);
+      setCategories((prev) => prev.filter((c) => String(c._id) !== String(catId)));
+      if (categoryId === String(catId)) {
+        handleSelectCategory('');
       }
-
-      try {
-        await deleteCategoryApi(catId);
-        setCategories((prev) =>
-          prev.filter((c) => String(c._id) !== String(catId))
-        );
-        if (categoryId === String(catId)) {
-          handleSelectCategory('');
-        }
-      } catch (err) {
-        alert(
-          err?.response?.data?.error?.message || 'שגיאה במחיקת הקטגוריה'
-        );
-      }
-    },
-    [categoryId, handleSelectCategory]
-  );
+    } catch (err) {
+      alert(err?.response?.data?.error?.message || t('categoryModal.deleteError'));
+    }
+  };
 
   const handleSaveCategory = async (e) => {
     e.preventDefault();
     if (!categoryNameInput.trim()) {
-      setCategoryModalError('שם הקטגוריה הוא שדה חובה');
+      setCategoryModalError(t('categoryModal.nameRequired'));
       return;
     }
-
     try {
       setSubmittingCategory(true);
       setCategoryModalError('');
-
       if (editingCategory) {
         const updated = await updateCategoryApi(editingCategory._id, {
           name: categoryNameInput.trim(),
@@ -249,112 +273,15 @@ export default function HomePage({ onCategoryBarChange }) {
         });
         setCategories((prev) => [...prev, created]);
       }
-
       setIsCategoryModalOpen(false);
     } catch (err) {
       setCategoryModalError(
-        err?.response?.data?.error?.message || 'שגיאה בשמירת הקטגוריה'
+        err?.response?.data?.error?.message || t('categoryModal.saveError')
       );
     } finally {
       setSubmittingCategory(false);
     }
   };
-
-  const categoryBar = useMemo(
-    () => (
-      <div
-        dir="rtl"
-        className="flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-2.5 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        <button
-          type="button"
-          onClick={() => handleSelectCategory('')}
-          className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-            !categoryId
-              ? 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25'
-              : 'border border-stone-200/80 bg-white text-[#0F172A] hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:border-slate-700 dark:hover:bg-[#1D2840] dark:hover:text-white'
-          }`}
-        >
-          הכל
-        </button>
-
-        {categories.map((category) => {
-          const id = String(category._id || category.id);
-          const isActive = categoryId === id;
-
-          return (
-            <div
-              key={id}
-              className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                isActive
-                  ? 'bg-[#D81B45] text-white shadow-sm shadow-[#D81B45]/25'
-                  : 'border border-stone-200/80 bg-white text-[#0F172A] hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:border-slate-700 dark:hover:bg-[#1D2840] dark:hover:text-white'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => handleSelectCategory(id)}
-                className="whitespace-nowrap outline-none"
-              >
-                {category.name}
-              </button>
-
-              {/* 💡 כפתורי עריכה ומחיקה למנהל בלבד */}
-              {isAdmin && (
-                <div className="mr-1.5 flex items-center gap-1 border-r border-current/20 pr-1.5">
-                  <button
-                    type="button"
-                    onClick={(e) => handleOpenEditCategoryModal(category, e)}
-                    title="ערוך קטגוריה"
-                    className="text-xs transition hover:text-amber-400"
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => handleDeleteCategory(id, category.name, e)}
-                    title="מחק קטגוריה"
-                    className="text-xs transition hover:text-rose-300"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-
-        {isAdmin && (
-          <button
-            type="button"
-            onClick={handleOpenAddCategoryModal}
-            className="shrink-0 whitespace-nowrap rounded-full bg-[#D81B45] px-4 py-1.5 text-xs font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
-          >
-            + הוסף קטגוריה
-          </button>
-        )}
-      </div>
-    ),
-    [
-      categories,
-      categoryId,
-      isAdmin,
-      handleSelectCategory,
-      handleOpenEditCategoryModal,
-      handleDeleteCategory,
-    ]
-  );
-
-  useEffect(() => {
-    onCategoryBarChange?.(categoryBar);
-  }, [categoryBar, onCategoryBarChange]);
-
-  useEffect(
-    () => () => {
-      onCategoryBarChange?.(null);
-    },
-    [onCategoryBarChange]
-  );
 
   const hasFilters = Boolean(searchQuery || categoryId);
   const favoritesMessage =
@@ -363,59 +290,128 @@ export default function HomePage({ onCategoryBarChange }) {
       ? favoritesError.message
       : '');
 
+  // חלוקת הסרטונים: 6 הראשונים (2 שורות בגריד של 3) והיתר
+  const firstChunk = items.slice(0, 6);
+  const remainingChunk = items.slice(6);
+
   return (
-    <main dir="rtl" className="mx-auto min-h-screen max-w-[1440px] py-2">
+    <main
+      dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
+      className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8"
+    >
+      {/* 📌 פס הקטגוריות בלבד בראש העמוד */}
+      <div className="mb-6 flex items-center justify-between gap-2 overflow-x-auto pb-2">
+        <div className="flex items-center gap-2 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => handleSelectCategory('')}
+            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+              !categoryId
+                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300'
+            }`}
+          >
+            {t('feed.all')}
+          </button>
+
+          {categories.map((category) => {
+            const id = String(category._id || category.id);
+            const isActive = categoryId === id;
+            return (
+              <div
+                key={id}
+                className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                  isActive
+                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
+                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => handleSelectCategory(id)}
+                  className="outline-none"
+                >
+                  {translateCategoryName(category.name, i18n.language)}
+                </button>
+
+                {isAdmin && (
+                  <div className="mr-1.5 flex items-center gap-1 border-r border-slate-400/40 pr-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenEditCategoryModal(category, e)}
+                      title={t('categoryModal.editCategory')}
+                      className="text-xs hover:text-amber-400 transition"
+                    >
+                      ✏️
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleDeleteCategory(id, category.name, e)}
+                      title={t('categoryModal.deleteCategory')}
+                      className="text-xs hover:text-red-400 transition"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={handleOpenAddCategoryModal}
+            className="shrink-0 rounded-full bg-red-600 px-4 py-1.5 text-xs font-bold text-white shadow hover:bg-red-700 transition"
+          >
+            + {t('feed.addCategory')}
+          </button>
+        )}
+      </div>
+
       {categoryError && (
-        <p
-          role="alert"
-          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
-        >
+        <p role="alert" className="mb-4 text-sm text-red-600">
           {categoryError}
         </p>
       )}
 
       {favoritesMessage && (
-        <p
-          role="alert"
-          className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
-        >
+        <p role="alert" className="mb-4 text-sm text-red-600">
           {favoritesMessage}
         </p>
       )}
 
-      {/* פיד הסרטונים */}
       {loading && activePage === 1 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, idx) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="animate-pulse overflow-hidden rounded-2xl border border-stone-200/80 bg-white p-2.5 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]"
+              className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="aspect-video w-full rounded-xl bg-stone-200/80 dark:bg-slate-800/70" />
-              <div className="mt-3 h-4 w-4/5 rounded-full bg-stone-200/80 dark:bg-slate-800/70" />
-              <div className="mt-2 h-3 w-1/2 rounded-full bg-stone-200/80 dark:bg-slate-800/70" />
+              <div className="aspect-video w-full rounded-lg bg-slate-200 dark:bg-slate-800" />
+              <div className="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="mt-2 h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
             </div>
           ))}
         </div>
       ) : error && activePage === 1 ? (
-        <p
-          role="alert"
-          className="rounded-2xl border border-red-200 bg-red-50 py-12 text-center text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300"
-        >
+        <p role="alert" className="py-12 text-center text-red-600">
           {error}
         </p>
       ) : items.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center text-[#475569] shadow-sm dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8]">
+        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600 dark:border-slate-800 dark:bg-slate-900">
           <p>
             {hasFilters
-              ? 'לא נמצאו סרטונים התואמים לחיפוש או לקטגוריה שנבחרו.'
-              : 'עדיין לא פורסמו סרטונים.'}
+              ? t('feed.noResults')
+              : t('feed.noVideos')}
           </p>
         </div>
       ) : (
         <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((entry, idx) => {
+          {/* 📌 2 שורות ראשונות של סרטונים רגילים */}
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {firstChunk.map((entry, idx) => {
               const video = entry?.video || entry;
               if (!video?._id) return null;
               return (
@@ -433,7 +429,7 @@ export default function HomePage({ onCategoryBarChange }) {
                     (isAuthenticated &&
                       favoritesForUserId !== String(user?._id))
                   }
-                  favoriteClassName="absolute left-2.5 top-2.5"
+                  favoriteClassName="absolute left-2 top-2"
                   onFavoriteToggle={(nextIsFavorite) =>
                     handleFavoriteToggle(video._id, nextIsFavorite)
                   }
@@ -443,66 +439,164 @@ export default function HomePage({ onCategoryBarChange }) {
             })}
           </div>
 
+          {/* 🎬 רצועת סרטוני SHORTS באמצע העמוד (אחרי 2 שורות) */}
+          <section className="my-10 border-y border-slate-200/80 py-6 dark:border-slate-800">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600/10 text-red-600 dark:bg-red-500/20 dark:text-red-400">
+                  🎬
+                </span>
+                <h2 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white uppercase">
+                  SHORTS
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate('/shorts')}
+                className="text-xs font-bold text-red-600 hover:underline dark:text-red-400"
+              >
+                {t('nav.showAll')} ←
+              </button>
+            </div>
+
+            {shortsLoading ? (
+              <div className="flex gap-4 overflow-x-auto pb-4">
+                {Array.from({ length: 5 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-64 w-36 shrink-0 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800"
+                  />
+                ))}
+              </div>
+            ) : shortsList.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
+                {t('feed.noShorts')}
+              </div>
+            ) : (
+              <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700">
+                {shortsList.map((short, idx) => (
+                  <button
+                    key={short._id || idx}
+                    type="button"
+                    onClick={() => handleOpenShort(short, idx)}
+                    className="group relative h-64 w-36 shrink-0 overflow-hidden rounded-2xl bg-black text-right shadow-md transition transform hover:-translate-y-1 hover:shadow-xl focus:outline-none"
+                  >
+                    <img
+                      src={short.thumbnailUrl}
+                      alt={short.title}
+                      className="h-full w-full object-cover transition opacity-90 group-hover:opacity-100 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent p-3 flex flex-col justify-end">
+                      <h3 className="text-xs font-bold text-white line-clamp-2 leading-snug">
+                        {short.title}
+                      </h3>
+                      <p className="mt-1 text-[10px] text-slate-300 truncate">
+                        {short.channelId?.name || t('feed.channelFallback')}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 📌 המשך הסרטונים הרגילים (משורה 3 והלאה) */}
+          {remainingChunk.length > 0 && (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {remainingChunk.map((entry, idx) => {
+                const video = entry?.video || entry;
+                if (!video?._id) return null;
+                return (
+                  <VideoCard
+                    key={video._id || idx}
+                    video={video}
+                    showViews
+                    isFavorite={
+                      isAuthenticated &&
+                      favoritesForUserId === String(user?._id) &&
+                      favoriteIds.includes(String(video._id))
+                    }
+                    favoriteDisabled={
+                      authLoading ||
+                      (isAuthenticated &&
+                        favoritesForUserId !== String(user?._id))
+                    }
+                    favoriteClassName="absolute left-2 top-2"
+                    onFavoriteToggle={(nextIsFavorite) =>
+                      handleFavoriteToggle(video._id, nextIsFavorite)
+                    }
+                    onFavoriteError={setFavoriteActionError}
+                  />
+                );
+              })}
+            </div>
+          )}
+
           {error && activePage > 1 && (
-            <p role="alert" className="mt-6 text-center text-sm text-red-600 dark:text-rose-400">
+            <p role="alert" className="mt-6 text-center text-sm text-red-600">
               {error}
             </p>
           )}
 
           {hasMore && (
-            <div className="mt-10 flex justify-center">
+            <div className="mt-8 flex justify-center">
               <button
                 type="button"
                 disabled={loading}
                 onClick={handleLoadMore}
-                className="rounded-full bg-[#D81B45] px-7 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-60"
+                className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
-                {loading ? 'טוען...' : 'טען עוד'}
+                {loading ? t('feed.loading') : t('feed.loadMore')}
               </button>
             </div>
           )}
         </>
       )}
 
-      {/* 💡 מודאל להוספה / עריכה של קטגוריה (Admin) */}
+      {/* 💡 מודאל להוספה / עריכה של קטגוריה עבור Admin */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="dir-rtl w-full max-w-md rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl dark:border-slate-800/80 dark:bg-[#161F33]">
-            <h3 className="text-xl font-bold text-[#0F172A] dark:text-white">
-              {editingCategory ? '✏️ עריכת קטגוריה' : '➕ הוספת קטגוריה חדשה'}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div
+            dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+              {editingCategory
+                ? `✏️ ${t('categoryModal.editTitle')}`
+                : `➕ ${t('categoryModal.addTitle')}`}
             </h3>
 
             {categoryModalError && (
-              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-semibold text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
+              <div className="mt-3 rounded-xl bg-red-50 p-3 text-xs font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-400">
                 {categoryModalError}
               </div>
             )}
 
             <form onSubmit={handleSaveCategory} className="mt-4 space-y-4">
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
-                  שם הקטגוריה *
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {t('categoryModal.nameLabel')} *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="לדוגמה: שיעורי עיון, מחשבה, הלכה..."
+                  placeholder={t('categoryModal.namePlaceholder')}
                   value={categoryNameInput}
                   onChange={(e) => setCategoryNameInput(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-[#475569] dark:text-[#94A3B8]">
-                  תיאור (אופציונלי)
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  {t('categoryModal.descriptionLabel')}
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="תיאור קצר על סוג התוכן..."
+                  placeholder={t('categoryModal.descriptionPlaceholder')}
                   value={categoryDescInput}
                   onChange={(e) => setCategoryDescInput(e.target.value)}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
@@ -510,20 +604,20 @@ export default function HomePage({ onCategoryBarChange }) {
                 <button
                   type="button"
                   onClick={() => setIsCategoryModalOpen(false)}
-                  className="rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
-                  ביטול
+                  {t('categoryModal.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCategory}
-                  className="rounded-full bg-[#D81B45] px-5 py-2 text-xs font-bold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
+                  className="rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50 transition"
                 >
                   {submittingCategory
-                    ? 'שומר...'
+                    ? t('categoryModal.saving')
                     : editingCategory
-                      ? 'עדכן'
-                      : 'צור קטגוריה'}
+                      ? t('categoryModal.update')
+                      : t('categoryModal.create')}
                 </button>
               </div>
             </form>

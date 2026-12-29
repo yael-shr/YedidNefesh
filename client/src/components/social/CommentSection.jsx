@@ -1,101 +1,14 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import { getReactionState } from '../services/reactionService';
-import { ensureSocketConnected, socket } from '../socket/socketClient';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
+import { getReactionState } from '../../services/reactionService';
+import { useComments } from '../../hooks/useComments';
 import LikeDislikeButton from './LikeDislikeButton';
-
-function renderTextWithMentions(text = '') {
-  const parts = text.split(/((?:^|\s)@[a-zA-Z0-9_.-]{2,30})/g);
-  return parts.map((part, index) => {
-    if (/^\s?@[a-zA-Z0-9_.-]{2,30}$/.test(part)) {
-      return (
-        <span
-          key={index}
-          className="font-semibold text-[#D81B45] underline decoration-[#D81B45]/50 underline-offset-2 dark:text-rose-400 dark:decoration-rose-400/60"
-          dir="ltr"
-        >
-          {part}
-        </span>
-      );
-    }
-    return <span key={index}>{part}</span>;
-  });
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return '';
-  try {
-    return new Date(dateStr).toLocaleString('he-IL', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
-
-function upsertCommentInTree(prevComments, incomingComment) {
-  if (!incomingComment?._id) return prevComments;
-
-  const incomingId = String(incomingComment._id);
-  const parentId = incomingComment.parentCommentId
-    ? String(incomingComment.parentCommentId)
-    : null;
-
-  if (parentId) {
-    return prevComments.map((root) => {
-      if (String(root._id) !== parentId) return root;
-      const existingReplies = Array.isArray(root.replies) ? root.replies : [];
-      const idx = existingReplies.findIndex((r) => String(r._id) === incomingId);
-      if (idx !== -1) {
-        const updatedReplies = [...existingReplies];
-        updatedReplies[idx] = { ...updatedReplies[idx], ...incomingComment };
-        return { ...root, replies: updatedReplies };
-      }
-      return {
-        ...root,
-        replies: [...existingReplies, { ...incomingComment }],
-      };
-    });
-  }
-
-  const rootIdx = prevComments.findIndex((c) => String(c._id) === incomingId);
-  if (rootIdx !== -1) {
-    const updated = [...prevComments];
-    updated[rootIdx] = {
-      ...updated[rootIdx],
-      ...incomingComment,
-      replies: Array.isArray(incomingComment.replies)
-        ? incomingComment.replies
-        : updated[rootIdx].replies || [],
-    };
-    return updated;
-  }
-
-  return [
-    {
-      ...incomingComment,
-      replies: Array.isArray(incomingComment.replies) ? incomingComment.replies : [],
-    },
-    ...prevComments,
-  ];
-}
-
-function removeCommentFromTree(prevComments, targetId) {
-  const idStr = String(targetId);
-  return prevComments
-    .filter((root) => String(root._id) !== idStr)
-    .map((root) => ({
-      ...root,
-      replies: Array.isArray(root.replies)
-        ? root.replies.filter((r) => String(r._id) !== idStr)
-        : [],
-    }));
-}
+import MentionPicker from './MentionPicker';
+import {
+  formatCommentDate,
+  renderTextWithMentions,
+} from './commentUtils.jsx';
 
 function CommentReactionActions({
   commentItem,
@@ -109,6 +22,7 @@ function CommentReactionActions({
   onStartEdit,
   onDeleteComment,
 }) {
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const [reactionState, setReactionState] = useState(null);
 
@@ -119,7 +33,6 @@ function CommentReactionActions({
 
   useEffect(() => {
     if (!isAuthenticated || !currentUserId || !commentItem?._id) {
-      setReactionState(null);
       return undefined;
     }
 
@@ -190,7 +103,7 @@ function CommentReactionActions({
           onClick={() => onOpenReply(commentItem)}
           className="text-xs font-semibold text-[#475569] transition hover:text-[#D81B45] hover:underline dark:text-[#94A3B8] dark:hover:text-white"
         >
-          הגב
+          {t('comments.reply')}
         </button>
       )}
 
@@ -201,7 +114,7 @@ function CommentReactionActions({
             onClick={() => onStartEdit(commentItem)}
             className="text-xs font-semibold text-[#475569] transition hover:text-[#0F172A] hover:underline dark:text-[#94A3B8] dark:hover:text-white"
           >
-            עריכה
+            {t('comments.edit')}
           </button>
           <button
             type="button"
@@ -209,7 +122,9 @@ function CommentReactionActions({
             onClick={() => onDeleteComment(commentItem)}
             className="text-xs font-semibold text-[#D81B45] transition hover:text-[#B01235] hover:underline disabled:opacity-50 dark:text-rose-400 dark:hover:text-rose-300"
           >
-            {deletingCommentId === commentItem._id ? 'מוחק...' : 'מחיקה'}
+            {deletingCommentId === commentItem._id
+              ? (i18n.language === 'en' ? 'Deleting...' : 'מוחק...')
+              : t('comments.delete')}
           </button>
         </>
       )}
@@ -218,215 +133,69 @@ function CommentReactionActions({
 }
 
 export default function CommentSection({ videoId }) {
+  const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const currentUserId = user?._id || user?.id || null;
+  const [mentionTarget, setMentionTarget] = useState(null);
+  const [mentionQuery, setMentionQuery] = useState('');
+  const {
+    comments,
+    loading,
+    error,
+    newText,
+    setNewText,
+    submittingRoot,
+    createRootComment: handleCreateRootComment,
+    replyingToId,
+    replyText,
+    setReplyText,
+    submittingReply,
+    openReply: handleOpenReply,
+    cancelReply: handleCancelReply,
+    createReply: handleCreateReply,
+    editingCommentId,
+    editText,
+    setEditText,
+    savingEdit,
+    startEdit: handleStartEdit,
+    cancelEdit: handleCancelEdit,
+    saveEdit: handleSaveEdit,
+    deletingCommentId,
+    deleteComment: handleDeleteComment,
+    isCommentOwner,
+    totalCount,
+  } = useComments(videoId, currentUserId, isAuthenticated);
 
-  const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const [newText, setNewText] = useState('');
-  const [submittingRoot, setSubmittingRoot] = useState(false);
-
-  const [replyingToId, setReplyingToId] = useState(null);
-  const [replyText, setReplyText] = useState('');
-  const [submittingReply, setSubmittingReply] = useState(false);
-
-  const [editingCommentId, setEditingCommentId] = useState(null);
-  const [editText, setEditText] = useState('');
-  const [savingEdit, setSavingEdit] = useState(false);
-
-  const [deletingCommentId, setDeletingCommentId] = useState(null);
-
-  const isCommentOwner = (commentItem) => {
-    if (!isAuthenticated || !currentUserId) return false;
-    const authorId = commentItem?.authorId?._id || commentItem?.authorId;
-    return authorId && String(authorId) === String(currentUserId);
-  };
-
-  const fetchComments = useCallback(async () => {
-    if (!videoId) return;
-    try {
-      setLoading(true);
-      setError('');
-      const res = await api.get(`/videos/${videoId}/comments`);
-      const list = res.data?.data?.comments ?? res.data?.comments ?? [];
-      setComments(Array.isArray(list) ? list : []);
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בטעינת התגובות');
-    } finally {
-      setLoading(false);
-    }
-  }, [videoId]);
-
-  useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
-
-  useEffect(() => {
-    if (!videoId) return;
-
-    const normalizedVideoId = String(videoId);
-    ensureSocketConnected();
-
-    const joinVideoRoom = () => {
-      socket.emit('join:video', normalizedVideoId);
-    };
-
-    if (socket.connected) {
-      joinVideoRoom();
-    }
-    socket.on('connect', joinVideoRoom);
-
-    const handleCommentCreated = (payload) => {
-      if (String(payload?.videoId) === normalizedVideoId && payload?.comment) {
-        setComments((prev) => upsertCommentInTree(prev, payload.comment));
-      }
-    };
-
-    const handleCommentUpdated = (payload) => {
-      if (String(payload?.videoId) === normalizedVideoId && payload?.comment) {
-        setComments((prev) => upsertCommentInTree(prev, payload.comment));
-      }
-    };
-
-    const handleCommentDeleted = (payload) => {
-      const deletedId = payload?.commentId || payload?.deletedId;
-      if (String(payload?.videoId) === normalizedVideoId && deletedId) {
-        setComments((prev) => removeCommentFromTree(prev, deletedId));
-      }
-    };
-
-    socket.on('comment:created', handleCommentCreated);
-    socket.on('comment:updated', handleCommentUpdated);
-    socket.on('comment:deleted', handleCommentDeleted);
-
-    return () => {
-      socket.off('connect', joinVideoRoom);
-      socket.off('comment:created', handleCommentCreated);
-      socket.off('comment:updated', handleCommentUpdated);
-      socket.off('comment:deleted', handleCommentDeleted);
-      socket.emit('leave:video', normalizedVideoId);
-    };
-  }, [videoId]);
-
-  const handleCreateRootComment = async (e) => {
-    e.preventDefault();
-    const trimmed = newText.trim();
-    if (!trimmed) return;
-
-    try {
-      setSubmittingRoot(true);
-      setError('');
-      const res = await api.post(`/videos/${videoId}/comments`, {
-        text: trimmed,
-        parentCommentId: null,
-      });
-      const createdComment = res.data?.data?.comment || res.data?.comment;
-      if (createdComment) {
-        setComments((prev) => upsertCommentInTree(prev, createdComment));
-      }
-      setNewText('');
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בפרסום התגובה');
-    } finally {
-      setSubmittingRoot(false);
+  const updateMentionState = (target, text, caretPosition) => {
+    const beforeCaret = text.slice(0, caretPosition);
+    const match = beforeCaret.match(/(?:^|\s)@([a-zA-Z0-9_.-]*)$/);
+    if (match) {
+      setMentionTarget(target);
+      setMentionQuery(match[1]);
+    } else {
+      setMentionTarget(null);
+      setMentionQuery('');
     }
   };
 
-  const handleOpenReply = (targetComment) => {
-    const username = targetComment?.authorId?.username;
-    setEditingCommentId(null);
-    setReplyingToId(targetComment._id);
-    setReplyText(username ? `@${username} ` : '');
-  };
+  const insertMention = (target, selectedUser) => {
+    const username = selectedUser.username;
+    if (!username) return;
 
-  const handleCancelReply = () => {
-    setReplyingToId(null);
-    setReplyText('');
-  };
+    const appendToValue = (currentValue) =>
+      currentValue.replace(/@([a-zA-Z0-9_.-]*)$/, `@${username} `);
 
-  const handleCreateReply = async (e, targetCommentId) => {
-    e.preventDefault();
-    const trimmed = replyText.trim();
-    if (!trimmed) return;
-
-    try {
-      setSubmittingReply(true);
-      setError('');
-      const res = await api.post(`/videos/${videoId}/comments`, {
-        text: trimmed,
-        parentCommentId: targetCommentId,
-      });
-      const createdReply = res.data?.data?.comment || res.data?.comment;
-      if (createdReply) {
-        setComments((prev) => upsertCommentInTree(prev, createdReply));
-      }
-      handleCancelReply();
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בשליחת תגובת ההמשך');
-    } finally {
-      setSubmittingReply(false);
+    if (target === 'root') {
+      setNewText((current) => appendToValue(current));
+    } else if (target === 'reply') {
+      setReplyText((current) => appendToValue(current));
+    } else if (target === 'edit') {
+      setEditText((current) => appendToValue(current));
     }
+
+    setMentionTarget(null);
+    setMentionQuery('');
   };
-
-  const handleStartEdit = (commentItem) => {
-    if (!isCommentOwner(commentItem)) return;
-    setReplyingToId(null);
-    setEditingCommentId(commentItem._id);
-    setEditText(commentItem.text || '');
-  };
-
-  const handleCancelEdit = () => {
-    setEditingCommentId(null);
-    setEditText('');
-  };
-
-  const handleSaveEdit = async (e, commentId) => {
-    e.preventDefault();
-    const trimmed = editText.trim();
-    if (!trimmed) return;
-
-    try {
-      setSavingEdit(true);
-      setError('');
-      const res = await api.patch(`/videos/${videoId}/comments/${commentId}`, {
-        text: trimmed,
-      });
-      const updatedComment = res.data?.data?.comment || res.data?.comment;
-      if (updatedComment) {
-        setComments((prev) => upsertCommentInTree(prev, updatedComment));
-      }
-      handleCancelEdit();
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בעדכון התגובה');
-    } finally {
-      setSavingEdit(false);
-    }
-  };
-
-  const handleDeleteComment = async (commentItem) => {
-    if (!isCommentOwner(commentItem)) return;
-
-    try {
-      setDeletingCommentId(commentItem._id);
-      setError('');
-      await api.delete(`/videos/${videoId}/comments/${commentItem._id}`);
-      setComments((prev) => removeCommentFromTree(prev, commentItem._id));
-      if (editingCommentId === commentItem._id) {
-        handleCancelEdit();
-      }
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה במחיקת התגובה');
-    } finally {
-      setDeletingCommentId(null);
-    }
-  };
-
-  const totalCount = comments.reduce(
-    (sum, c) => sum + 1 + (Array.isArray(c.replies) ? c.replies.length : 0),
-    0
-  );
 
   return (
     <section
@@ -435,7 +204,7 @@ export default function CommentSection({ videoId }) {
     >
       <div className="flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
         <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
-          תגובות ({totalCount})
+          {t('comments.title')} ({totalCount})
         </h2>
       </div>
 
@@ -450,14 +219,28 @@ export default function CommentSection({ videoId }) {
 
       {isAuthenticated ? (
         <form onSubmit={handleCreateRootComment} className="space-y-2.5">
-          <textarea
-            rows={3}
-            maxLength={1000}
-            value={newText}
-            onChange={(e) => setNewText(e.target.value)}
-            placeholder="הוסיפי תגובה... (ניתן לתייג משתמשים באמצעות @username)"
-            className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629] dark:focus:ring-[#D81B45]/20"
-          />
+          <div className="relative">
+            <textarea
+              rows={3}
+              maxLength={1000}
+              value={newText}
+              onChange={(e) => {
+                setNewText(e.target.value);
+                updateMentionState('root', e.target.value, e.target.selectionStart);
+              }}
+              onClick={(e) => updateMentionState('root', e.target.value, e.target.selectionStart)}
+              placeholder={t('comments.placeholder')}
+              className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629] dark:focus:ring-[#D81B45]/20"
+            />
+            {mentionTarget === 'root' && (
+              <MentionPicker
+                value={mentionQuery}
+                position="root"
+                onSelect={(selectedUser) => insertMention('root', selectedUser)}
+                onClose={() => setMentionTarget(null)}
+              />
+            )}
+          </div>
           <div className="flex items-center justify-between">
             <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
               {newText.length}/1000
@@ -467,13 +250,15 @@ export default function CommentSection({ videoId }) {
               disabled={submittingRoot || !newText.trim()}
               className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submittingRoot ? 'מפרסם...' : 'פרסם תגובה'}
+              {submittingRoot
+                ? t('comments.publishing')
+                : t('comments.publish')}
             </button>
           </div>
         </form>
       ) : (
         <div className="rounded-xl border border-stone-200/80 bg-stone-50 p-4 text-sm text-[#475569] dark:border-slate-800/60 dark:bg-[#0F1629] dark:text-[#94A3B8]">
-          יש להתחבר למערכת כדי להגיב או לתייג חברים.
+          {t('comments.loginRequired')}
         </div>
       )}
 
@@ -491,7 +276,7 @@ export default function CommentSection({ videoId }) {
         </div>
       ) : comments.length === 0 ? (
         <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50 p-6 text-center text-sm text-[#64748B] dark:border-slate-800/80 dark:bg-[#0F1629]/60 dark:text-[#94A3B8]">
-          אין עדיין תגובות. היי הראשונה להגיב!
+          {t('comments.noComments')}
         </p>
       ) : (
         <div className="divide-y divide-stone-200/80 dark:divide-slate-800/60">
@@ -519,7 +304,7 @@ export default function CommentSection({ videoId }) {
                         </span>
                       )}
                       <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        {formatDate(comment.createdAt)}
+                        {formatCommentDate(comment.createdAt)}
                       </span>
                       {comment.updatedAt && comment.updatedAt !== comment.createdAt && (
                         <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -531,29 +316,43 @@ export default function CommentSection({ videoId }) {
                     {isEditingThis ? (
                       <form
                         onSubmit={(e) => handleSaveEdit(e, comment._id)}
-                        className="mt-2.5 rounded-xl border border-stone-200/80 bg-stone-50 p-3 dark:border-slate-700/80 dark:bg-[#0F1629]"
+                        className="relative mt-2.5 rounded-xl border border-stone-200/80 bg-stone-50 p-3 dark:border-slate-700/80 dark:bg-[#0F1629]"
                       >
                         <textarea
                           rows={2}
                           maxLength={1000}
                           value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
+                          onChange={(e) => {
+                            setEditText(e.target.value);
+                            updateMentionState('edit', e.target.value, e.target.selectionStart);
+                          }}
+                          onClick={(e) => updateMentionState('edit', e.target.value, e.target.selectionStart)}
                           className="w-full rounded-lg border border-stone-200 bg-white p-2 text-sm text-[#0F172A] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:focus:border-[#D81B45]/60"
                         />
+                        {mentionTarget === 'edit' && (
+                          <MentionPicker
+                            value={mentionQuery}
+                            position="reply"
+                            onSelect={(selectedUser) => insertMention('edit', selectedUser)}
+                            onClose={() => setMentionTarget(null)}
+                          />
+                        )}
                         <div className="mt-2 flex justify-end gap-2">
                           <button
                             type="button"
                             onClick={handleCancelEdit}
                             className="rounded-full border border-stone-200 bg-white px-3.5 py-1 text-xs font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
                           >
-                            ביטול
+                            {t('comments.cancel')}
                           </button>
                           <button
                             type="submit"
                             disabled={savingEdit || !editText.trim()}
                             className="rounded-full bg-[#D81B45] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[#B01235] disabled:opacity-50"
                           >
-                            {savingEdit ? 'שומר...' : 'שמור שינויים'}
+                            {savingEdit
+                              ? t('comments.saving')
+                              : t('comments.saveChanges')}
                           </button>
                         </div>
                       </form>
@@ -581,16 +380,28 @@ export default function CommentSection({ videoId }) {
                 {replyingToId === comment._id && (
                   <form
                     onSubmit={(e) => handleCreateReply(e, comment._id)}
-                    className="mt-3 rounded-xl border border-stone-200/80 bg-stone-50 p-3 dark:border-slate-700/80 dark:bg-[#0F1629]"
+                    className="relative mt-3 rounded-xl border border-stone-200/80 bg-stone-50 p-3 dark:border-slate-700/80 dark:bg-[#0F1629]"
                   >
                     <textarea
                       rows={2}
                       maxLength={1000}
                       value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
+                      onChange={(e) => {
+                        setReplyText(e.target.value);
+                        updateMentionState('reply', e.target.value, e.target.selectionStart);
+                      }}
+                      onClick={(e) => updateMentionState('reply', e.target.value, e.target.selectionStart)}
                       placeholder="כתבי תגובת המשך..."
                       className="w-full rounded-lg border border-stone-200 bg-white p-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
                     />
+                    {mentionTarget === 'reply' && (
+                      <MentionPicker
+                        value={mentionQuery}
+                        position="reply"
+                        onSelect={(selectedUser) => insertMention('reply', selectedUser)}
+                        onClose={() => setMentionTarget(null)}
+                      />
+                    )}
                     <div className="mt-2 flex justify-end gap-2">
                       <button
                         type="button"
@@ -604,7 +415,9 @@ export default function CommentSection({ videoId }) {
                         disabled={submittingReply || !replyText.trim()}
                         className="rounded-full bg-[#D81B45] px-4 py-1 text-xs font-semibold text-white transition hover:bg-[#B01235] disabled:opacity-50"
                       >
-                        {submittingReply ? 'שולח...' : 'שלח תגובה'}
+                        {submittingReply
+                          ? t('comments.sending')
+                          : t('comments.sendReply')}
                       </button>
                     </div>
                   </form>
@@ -633,7 +446,7 @@ export default function CommentSection({ videoId }) {
                               </span>
                             )}
                             <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                              {formatDate(reply.createdAt)}
+                              {formatCommentDate(reply.createdAt)}
                             </span>
                             {reply.updatedAt && reply.updatedAt !== reply.createdAt && (
                               <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
@@ -645,15 +458,27 @@ export default function CommentSection({ videoId }) {
                           {isEditingReply ? (
                             <form
                               onSubmit={(e) => handleSaveEdit(e, reply._id)}
-                              className="mt-2 rounded-lg border border-stone-200/80 bg-white p-2.5 dark:border-slate-700/80 dark:bg-[#161F33]"
+                              className="relative mt-2 rounded-lg border border-stone-200/80 bg-white p-2.5 dark:border-slate-700/80 dark:bg-[#161F33]"
                             >
                               <textarea
                                 rows={2}
                                 maxLength={1000}
                                 value={editText}
-                                onChange={(e) => setEditText(e.target.value)}
+                                onChange={(e) => {
+                                  setEditText(e.target.value);
+                                  updateMentionState('edit', e.target.value, e.target.selectionStart);
+                                }}
+                                onClick={(e) => updateMentionState('edit', e.target.value, e.target.selectionStart)}
                                 className="w-full rounded-lg border border-stone-200 bg-stone-50 p-2 text-sm text-[#0F172A] outline-none focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60"
                               />
+                              {mentionTarget === 'edit' && (
+                                <MentionPicker
+                                  value={mentionQuery}
+                                  position="reply"
+                                  onSelect={(selectedUser) => insertMention('edit', selectedUser)}
+                                  onClose={() => setMentionTarget(null)}
+                                />
+                              )}
                               <div className="mt-2 flex justify-end gap-2">
                                 <button
                                   type="button"

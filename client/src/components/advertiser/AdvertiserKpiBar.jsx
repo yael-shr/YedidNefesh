@@ -26,50 +26,50 @@ export default function AdvertiserKpiBar({ campaigns }) {
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className={CARD_CLASSES}>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
           סך חשיפות (Impressions)
         </p>
-        <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+        <p className="mt-2 text-3xl font-bold text-[#0F172A] dark:text-white">
           {kpis.impressions.toLocaleString('he-IL')}
         </p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
           {kpis.activeCount} פעילים · {kpis.pendingCount} ממתינים לאישור
         </p>
       </div>
 
       <div className={CARD_CLASSES}>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
           סך הקלקות (Clicks)
         </p>
-        <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+        <p className="mt-2 text-3xl font-bold text-[#0F172A] dark:text-white">
           {kpis.clicks.toLocaleString('he-IL')}
         </p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
           מתוך {campaigns.length} קמפיינים
         </p>
       </div>
 
       <div className={CARD_CLASSES}>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">CTR ממוצע</p>
-        <p className="mt-2 text-3xl font-bold text-amber-600 dark:text-amber-400">
+        <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">CTR ממוצע</p>
+        <p className="mt-2 text-3xl font-bold text-[#D81B45] dark:text-rose-400">
           {kpis.ctr.toFixed(2)}%
         </p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">יחס הקלקה לחשיפה</p>
+        <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">יחס הקלקה לחשיפה</p>
       </div>
 
       <div className={CARD_CLASSES}>
-        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+        <p className="text-xs font-medium text-[#64748B] dark:text-[#94A3B8]">
           ניצול תקציב כולל
         </p>
-        <p className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
+        <p className="mt-2 text-2xl font-bold text-[#0F172A] dark:text-white">
           {formatCurrency(kpis.spent)}
         </p>
-        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-0.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
           מתוך {formatCurrency(kpis.budget)} ({kpis.budgetPercent.toFixed(0)}%)
         </p>
-        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+        <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-[#0F1629]">
           <div
-            className="h-full rounded-full bg-amber-500 transition-all duration-300"
+            className="h-full rounded-full bg-[#D81B45] transition-all duration-300"
             style={{ width: `${kpis.budgetPercent}%` }}
           />
         </div>

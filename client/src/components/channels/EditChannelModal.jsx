@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { updateChannel } from '../../services/channelService';
 
 export default function EditChannelModal({ channel, isOpen, onClose, onChannelUpdated }) {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     name: channel?.name || '',
     description: channel?.description || '',
@@ -12,23 +14,6 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
   const [bannerMode, setBannerMode] = useState('url'); // 'url' | 'file'
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (isOpen && channel) {
-      const currentAvatar = channel.avatarUrl || '';
-      const currentBanner = channel.bannerUrl || '';
-
-      setFormData({
-        name: channel.name || '',
-        description: channel.description || '',
-        avatarUrl: currentAvatar,
-        bannerUrl: currentBanner,
-      });
-      setAvatarMode(currentAvatar.startsWith('data:') ? 'file' : 'url');
-      setBannerMode(currentBanner.startsWith('data:') ? 'file' : 'url');
-      setError('');
-    }
-  }, [isOpen, channel]);
 
   if (!isOpen) return null;
 
@@ -66,13 +51,13 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setError('ניתן להעלות קבצי תמונה בלבד (JPG, PNG, WebP)');
+      setError(t('channelModal.imageTypeError'));
       e.target.value = '';
       return;
     }
 
     if (file.size > 15 * 1024 * 1024) {
-      setError('גודל התמונה המקסימלי הוא 15MB');
+      setError(t('channelModal.imageSizeError'));
       e.target.value = '';
       return;
     }
@@ -86,7 +71,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
         [field]: compressedBase64,
       }));
     } catch (err) {
-      setError(err.message || 'שגיאה בעיבוד התמונה');
+      setError(err.message || t('channelModal.imageProcessError'));
     } finally {
       e.target.value = '';
     }
@@ -101,7 +86,10 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
       onChannelUpdated(updated);
       onClose();
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בעדכון פרטי הערוץ');
+      setError(
+        err.response?.data?.error?.message ||
+          t('channelModal.editError')
+      );
     } finally {
       setLoading(false);
     }
@@ -114,11 +102,11 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
     >
       <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl transition-colors dark:border-slate-800/80 dark:bg-[#161F33]">
         <div className="mb-5 flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
-          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">עריכת פרטי ערוץ</h2>
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">{t('channelModal.editTitle')}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="סגור"
+            aria-label={t('common.close')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-[#64748B] transition hover:bg-stone-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
           >
             ✕
@@ -134,7 +122,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              שם הערוץ *
+              {t('channelModal.name')} *
             </label>
             <input
               type="text"
@@ -150,7 +138,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              תיאור הערוץ
+              {t('channelModal.description')}
             </label>
             <textarea
               name="description"
@@ -166,7 +154,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-                תמונת פרופיל (Avatar)
+                {t('channelModal.avatarUrl')}
               </label>
               <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-xs dark:bg-[#0F1629]">
                 <button
@@ -178,7 +166,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                       : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
-                  קישור
+                  {t('channelModal.link')}
                 </button>
                 <button
                   type="button"
@@ -189,7 +177,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                       : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
-                  העלאת קובץ
+                  {t('channelModal.uploadFile')}
                 </button>
               </div>
             </div>
@@ -219,7 +207,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
               <div className="flex items-center gap-3 pt-1">
                 <img
                   src={formData.avatarUrl}
-                  alt="תצוגה מקדימה לתמונת פרופיל"
+                  alt={t('channelModal.avatarUrl')}
                   className="h-14 w-14 rounded-full border border-stone-200 object-cover dark:border-slate-700"
                 />
                 <button
@@ -227,7 +215,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                   onClick={() => setFormData((prev) => ({ ...prev, avatarUrl: '' }))}
                   className="text-xs font-medium text-[#D81B45] hover:underline dark:text-rose-400"
                 >
-                  הסר תמונה
+                  {t('channelModal.removeImage')}
                 </button>
               </div>
             )}
@@ -237,7 +225,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-                תמונת באנר (Banner)
+                {t('channelModal.bannerImage')}
               </label>
               <div className="flex gap-1 rounded-full bg-stone-100 p-1 text-xs dark:bg-[#0F1629]">
                 <button
@@ -249,7 +237,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                       : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
-                  קישור
+                  {t('channelModal.link')}
                 </button>
                 <button
                   type="button"
@@ -260,7 +248,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                       : 'text-[#64748B] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white'
                   }`}
                 >
-                  העלאת קובץ
+                  {t('channelModal.uploadFile')}
                 </button>
               </div>
             </div>
@@ -290,7 +278,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
               <div className="space-y-1.5 pt-1">
                 <img
                   src={formData.bannerUrl}
-                  alt="תצוגה מקדימה לתמונת באנר"
+                  alt={t('channelModal.bannerImage')}
                   className="h-24 w-full rounded-xl border border-stone-200 object-cover dark:border-slate-700"
                 />
                 <button
@@ -298,7 +286,7 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
                   onClick={() => setFormData((prev) => ({ ...prev, bannerUrl: '' }))}
                   className="text-xs font-medium text-[#D81B45] hover:underline dark:text-rose-400"
                 >
-                  הסר באנר
+                  {t('channelModal.removeImage')}
                 </button>
               </div>
             )}
@@ -310,14 +298,14 @@ export default function EditChannelModal({ channel, isOpen, onClose, onChannelUp
               onClick={onClose}
               className="rounded-full border border-stone-200 bg-white px-5 py-2 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
             >
-              ביטול
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? 'שומר...' : 'שמור שינויים'}
+              {loading ? t('channelModal.saving') : t('channelModal.save')}
             </button>
           </div>
         </form>

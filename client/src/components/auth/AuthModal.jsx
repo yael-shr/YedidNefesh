@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAuth } from '../../hooks/useAuth';
 
 export const AuthModal = () => {
   // שליפה ישירה מה-AuthContext - ללא תלות ב-props חיצוניים!

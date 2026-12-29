@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import { useVideoForumSocket } from '../socket/socketClient';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '../../hooks/useAuth';
+import api from '../../services/api';
+import { useVideoForumSocket } from '../../socket/socketClient';
 
-function formatTimeRange(opensAt, closesAt) {
+function formatTimeRange(opensAt, closesAt, language) {
   const fmt = (d) =>
-    new Date(d).toLocaleString('he-IL', {
+    new Date(d).toLocaleString(language === 'en' ? 'en-US' : 'he-IL', {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -14,29 +15,30 @@ function formatTimeRange(opensAt, closesAt) {
   return `${fmt(opensAt)} – ${fmt(closesAt)}`;
 }
 
-function getStatusMeta(status) {
+function getStatusMeta(status, language) {
   if (status === 'active') {
     return {
-      label: '🟢 פתוח לדיון',
+      label: language === 'en' ? '🟢 Open for discussion' : '🟢 פתוח לדיון',
       badge:
         'border border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
     };
   }
   if (status === 'scheduled') {
     return {
-      label: 'טרם נפתח',
+      label: language === 'en' ? 'Not opened yet' : 'טרם נפתח',
       badge:
         'border border-amber-200 bg-amber-50 text-[#B45309] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
     };
   }
   return {
-    label: 'נעול (ארכיון)',
+    label: language === 'en' ? 'Locked (archive)' : 'נעול (ארכיון)',
     badge:
       'border border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]',
   };
 }
 
 export default function ScheduledForumSection({ videoId, video }) {
+  const { i18n } = useTranslation();
   const { user, isAuthenticated } = useAuth();
   const currentUserId = String(user?._id || user?.id || '');
 
@@ -68,24 +70,30 @@ export default function ScheduledForumSection({ videoId, video }) {
   const [drafts, setDrafts] = useState({});
   const [sendingTopicId, setSendingTopicId] = useState(null);
 
-  const loadTopics = useCallback(async () => {
-    if (!videoId) return;
-    try {
-      setLoading(true);
-      setError('');
-      const res = await api.get(`/videos/${videoId}/forums`);
-      const list = res.data?.data?.topics ?? [];
-      setTopics(Array.isArray(list) ? list : []);
-    } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בטעינת הפורום המתוזמן');
-    } finally {
-      setLoading(false);
-    }
-  }, [videoId]);
-
   useEffect(() => {
-    loadTopics();
-  }, [loadTopics]);
+    let active = true;
+    api
+      .get(`/videos/${videoId}/forums`)
+      .then((res) => {
+        if (!active) return;
+        const list = res.data?.data?.topics ?? [];
+        setTopics(Array.isArray(list) ? list : []);
+        setLoading(false);
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(
+          err.response?.data?.error?.message ||
+            'שגיאה בטעינת הפורום המתוזמן'
+        );
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [videoId]);
 
   const handleIncomingTopic = useCallback((newTopic) => {
     if (!newTopic?._id) return;
@@ -170,7 +178,7 @@ export default function ScheduledForumSection({ videoId, video }) {
     <section dir="rtl" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
         <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
-          פורומים מתוזמנים
+          {i18n.language === 'en' ? 'Scheduled forums' : 'פורומים מתוזמנים'}
         </h2>
 
         {canCreateTopic && (
@@ -179,7 +187,9 @@ export default function ScheduledForumSection({ videoId, video }) {
             onClick={() => setShowCreateForm((prev) => !prev)}
             className="rounded-full bg-[#D81B45] px-4 py-1.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
-            {showCreateForm ? 'סגירה' : 'פתיחת נושא דיון חדש'}
+            {showCreateForm
+              ? (i18n.language === 'en' ? 'Close' : 'סגירה')
+              : (i18n.language === 'en' ? 'Open a new discussion' : 'פתיחת נושא דיון חדש')}
           </button>
         )}
       </div>
@@ -205,7 +215,7 @@ export default function ScheduledForumSection({ videoId, video }) {
             maxLength={150}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="כותרת נושא הדיון..."
+            placeholder={i18n.language === 'en' ? 'Discussion title...' : 'כותרת נושא הדיון...'}
             className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
           />
           <textarea
@@ -213,12 +223,12 @@ export default function ScheduledForumSection({ videoId, video }) {
             maxLength={1000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="תיאור קצר (אופציונלי)..."
+            placeholder={i18n.language === 'en' ? 'Short description (optional)...' : 'תיאור קצר (אופציונלי)...'}
             className="w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
           />
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
-              מועד פתיחה
+              {i18n.language === 'en' ? 'Opens at' : 'מועד פתיחה'}
               <input
                 type="datetime-local"
                 required
@@ -228,7 +238,7 @@ export default function ScheduledForumSection({ videoId, video }) {
               />
             </label>
             <label className="text-xs font-medium text-[#475569] dark:text-[#94A3B8]">
-              מועד סגירה
+              {i18n.language === 'en' ? 'Closes at' : 'מועד סגירה'}
               <input
                 type="datetime-local"
                 required
@@ -244,14 +254,16 @@ export default function ScheduledForumSection({ videoId, video }) {
               onClick={() => setShowCreateForm(false)}
               className="rounded-full border border-stone-200 bg-white px-4 py-1.5 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]"
             >
-              ביטול
+              {i18n.language === 'en' ? 'Cancel' : 'ביטול'}
             </button>
             <button
               type="submit"
               disabled={creating}
               className="rounded-full bg-[#D81B45] px-5 py-1.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
             >
-              {creating ? 'פותח...' : 'שמור נושא'}
+              {creating
+                ? (i18n.language === 'en' ? 'Opening...' : 'פותח...')
+                : (i18n.language === 'en' ? 'Save topic' : 'שמור נושא')}
             </button>
           </div>
         </form>
@@ -268,12 +280,14 @@ export default function ScheduledForumSection({ videoId, video }) {
         </div>
       ) : topics.length === 0 ? (
         <p className="rounded-xl border border-dashed border-stone-300 bg-stone-50/70 p-6 text-center text-sm text-[#64748B] dark:border-slate-800/80 dark:bg-[#0F1629]/60 dark:text-[#94A3B8]">
-          אין נושאי דיון מתוזמנים לסרטון זה.
+          {i18n.language === 'en'
+            ? 'There are no scheduled discussions for this video.'
+            : 'אין נושאי דיון מתוזמנים לסרטון זה.'}
         </p>
       ) : (
         <div className="space-y-3">
           {topics.map((topic) => {
-            const statusMeta = getStatusMeta(topic.status);
+            const statusMeta = getStatusMeta(topic.status, i18n.language);
             const isExpanded = expandedTopicId === topic._id;
             const isActive = topic.status === 'active';
             const posts = Array.isArray(topic.posts) ? topic.posts : [];
@@ -304,7 +318,7 @@ export default function ScheduledForumSection({ videoId, video }) {
                     className="text-xs text-[#64748B] dark:text-[#94A3B8]"
                     dir="ltr"
                   >
-                    {formatTimeRange(topic.opensAt, topic.closesAt)}
+                    {formatTimeRange(topic.opensAt, topic.closesAt, i18n.language)}
                   </span>
                 </button>
 
@@ -319,7 +333,9 @@ export default function ScheduledForumSection({ videoId, video }) {
                     <div className="space-y-2.5">
                       {posts.length === 0 ? (
                         <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                          אין עדיין הודעות בדיון.
+                          {i18n.language === 'en'
+                            ? 'No messages in this discussion yet.'
+                            : 'אין עדיין הודעות בדיון.'}
                         </p>
                       ) : (
                         posts.map((post) => {
@@ -359,7 +375,9 @@ export default function ScheduledForumSection({ videoId, video }) {
                               [topic._id]: e.target.value,
                             }))
                           }
-                          placeholder="כתבי הודעה בדיון..."
+                          placeholder={i18n.language === 'en'
+                            ? 'Write a discussion message...'
+                            : 'כתבי הודעה בדיון...'}
                           className="flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60"
                         />
                         <button
@@ -370,7 +388,9 @@ export default function ScheduledForumSection({ videoId, video }) {
                           }
                           className="rounded-full bg-[#D81B45] px-5 py-2 text-xs font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
                         >
-                          {sendingTopicId === topic._id ? 'שולח...' : 'שליחה'}
+                          {sendingTopicId === topic._id
+                            ? (i18n.language === 'en' ? 'Sending...' : 'שולח...')
+                            : (i18n.language === 'en' ? 'Send' : 'שליחה')}
                         </button>
                       </form>
                     )}

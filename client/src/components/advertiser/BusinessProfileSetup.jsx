@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../hooks/useAuth';
 import { getMeApi } from '../../services/userService';
 import { createBusinessProfile } from '../../services/businessService';
 import {
@@ -11,6 +12,7 @@ import {
 } from './advertiserUtils';
 
 export default function BusinessProfileSetup({ onSuccess }) {
+  const { i18n } = useTranslation();
   const { user, updateUserState } = useAuth();
   const [form, setForm] = useState({
     companyName: '',
@@ -20,14 +22,6 @@ export default function BusinessProfileSetup({ onSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (user?.email) {
-      setForm((prev) =>
-        prev.contactEmail ? prev : { ...prev, contactEmail: user.email }
-      );
-    }
-  }, [user?.email]);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -35,16 +29,20 @@ export default function BusinessProfileSetup({ onSuccess }) {
     const payload = {
       companyName: form.companyName.trim(),
       businessIdNumber: form.businessIdNumber.trim(),
-      contactEmail: form.contactEmail.trim().toLowerCase(),
+      contactEmail: (form.contactEmail || user?.email || '').trim().toLowerCase(),
     };
 
     if (payload.companyName.length < 2 || payload.companyName.length > 100) {
-      setError('שם החברה / העסק חייב להכיל בין 2 ל-100 תווים.');
+      setError(i18n.language === 'en'
+        ? 'Business name must contain 2–100 characters.'
+        : 'שם החברה / העסק חייב להכיל בין 2 ל-100 תווים.');
       return;
     }
 
     if (!payload.businessIdNumber || !payload.contactEmail) {
-      setError('יש למלא את כל שדות החובה להקמת הפרופיל העסקי.');
+      setError(i18n.language === 'en'
+        ? 'Please fill all required business profile fields.'
+        : 'יש למלא את כל שדות החובה להקמת הפרופיל העסקי.');
       return;
     }
 
@@ -69,30 +67,36 @@ export default function BusinessProfileSetup({ onSuccess }) {
   return (
     <div
       dir="rtl"
-      className="mx-auto min-h-[calc(100vh-8rem)] max-w-2xl rounded-3xl bg-slate-50 px-4 py-10 dark:bg-slate-900 sm:px-8"
+      className="mx-auto max-w-2xl px-4 py-10 sm:px-6"
     >
       <div className="mb-8 text-center">
-        <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-300">
-          מודול מפרסמים · YedidNefesh
+        <span className="inline-flex items-center rounded-full border border-[#D81B45]/25 bg-[#D81B45]/10 px-3.5 py-1 text-xs font-semibold text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300">
+          {i18n.language === 'en'
+            ? 'Advertiser module · YedidNefesh'
+            : 'מודול מפרסמים · YedidNefesh'}
         </span>
-        <h1 className="mt-4 text-3xl font-bold text-slate-900 dark:text-white">
-          הקמת פרופיל עסקי למפרסם
+        <h1 className="mt-4 text-3xl font-bold text-[#0F172A] dark:text-white">
+          {i18n.language === 'en'
+            ? 'Create advertiser business profile'
+            : 'הקמת פרופיל עסקי למפרסם'}
         </h1>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          השלימו את פרטי העסק פעם אחת כדי לנהל קמפיינים, למקד קהל יעד ולעקוב אחר ביצועים ותקציב בזמן אמת.
+        <p className="mt-2 text-sm text-[#64748B] dark:text-[#94A3B8]">
+          {i18n.language === 'en'
+            ? 'Complete your business details once to manage campaigns, target audiences and track budget and performance.'
+            : 'השלימו את פרטי העסק פעם אחת כדי לנהל קמפיינים, למקד קהל יעד ולעקוב אחר ביצועים ותקציב בזמן אמת.'}
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className={`${CARD_CLASSES} space-y-5`}>
         {error && (
-          <div className="rounded-xl border border-red-300 bg-red-50 p-3.5 text-sm font-medium text-red-800 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-300">
+          <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm font-medium text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300">
             {error}
           </div>
         )}
 
         <div>
           <label htmlFor="companyName" className={LABEL_CLASSES}>
-            שם חברה / עסק <span className="text-amber-500">*</span>
+            שם חברה / עסק <span className="text-[#D81B45]">*</span>
           </label>
           <input
             id="companyName"
@@ -109,7 +113,7 @@ export default function BusinessProfileSetup({ onSuccess }) {
 
         <div>
           <label htmlFor="businessIdNumber" className={LABEL_CLASSES}>
-            מספר ח.פ. / ע.מ. <span className="text-amber-500">*</span>
+            מספר ח.פ. / ע.מ. <span className="text-[#D81B45]">*</span>
           </label>
           <input
             id="businessIdNumber"
@@ -125,31 +129,31 @@ export default function BusinessProfileSetup({ onSuccess }) {
 
         <div>
           <label htmlFor="contactEmail" className={LABEL_CLASSES}>
-            אימייל ליצירת קשר <span className="text-amber-500">*</span>
+            אימייל ליצירת קשר <span className="text-[#D81B45]">*</span>
           </label>
           <input
             id="contactEmail"
             type="email"
             required
             dir="ltr"
-            value={form.contactEmail}
+            value={form.contactEmail || user?.email || ''}
             onChange={(e) => setForm((p) => ({ ...p, contactEmail: e.target.value }))}
             placeholder="ads@company.co.il"
             className={`${INPUT_CLASSES} text-left`}
           />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-200/80 pt-4 dark:border-slate-800/80">
           <Link
             to="/profile"
-            className="text-sm font-medium text-slate-600 transition hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+            className="text-sm font-medium text-[#64748B] transition hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-white"
           >
             חזרה לפרופיל האישי
           </Link>
           <button
             type="submit"
             disabled={loading}
-            className="rounded-xl bg-amber-600 px-6 py-2.5 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-full bg-[#D81B45] px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? 'מקים פרופיל עסקי...' : 'הקם פרופיל עסקי'}
           </button>

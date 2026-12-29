@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import { updateMeApi, getMeApi } from '../services/userService';
 import { createBusinessProfile } from '../services/businessService';
 import CreateChannelModal from '../components/channels/CreateChannelModal';
+import { getMySubscriptions } from '../services/subscriptionService';
 
 export const ProfilePage = () => {
+  const { t, i18n } = useTranslation();
   const { user, updateUserState } = useAuth();
   const navigate = useNavigate();
 
@@ -25,6 +28,30 @@ export const ProfilePage = () => {
   const [businessIdNumber, setBusinessIdNumber] = useState('');
   const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [businessLoading, setBusinessLoading] = useState(false);
+  const [subscribedChannels, setSubscribedChannels] = useState([]);
+  const [subscriptionsLoading, setSubscriptionsLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const loadSubscriptions = async () => {
+      try {
+        const channels = await getMySubscriptions();
+        if (active) {
+          setSubscribedChannels(Array.isArray(channels) ? channels : []);
+        }
+      } catch {
+        if (active) setSubscribedChannels([]);
+      } finally {
+        if (active) setSubscriptionsLoading(false);
+      }
+    };
+
+    loadSubscriptions();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // טיפול בשמירת פרטים אישיים
   const handleSave = async (e) => {
@@ -37,7 +64,9 @@ export const ProfilePage = () => {
       await updateMeApi({ displayName, bio });
       const freshUser = await getMeApi();
       updateUserState(freshUser);
-      setMessage('הפרופיל עודכן בהצלחה!');
+      setMessage(i18n.language === 'en'
+        ? 'Profile updated successfully.'
+        : 'הפרופיל עודכן בהצלחה!');
     } catch (err) {
       setIsError(true);
       setMessage(err.response?.data?.error?.message || 'שגיאה בעדכון הפרופיל');
@@ -58,7 +87,9 @@ export const ProfilePage = () => {
   const freshUser = await getMeApi();
   updateUserState(freshUser);
   setShowBusinessForm(false);
-  setMessage('הפרופיל העסקי הופעל בהצלחה! עכשיו יש לך גישה לדשבורד מפרסם.');
+  setMessage(i18n.language === 'en'
+    ? 'Business profile activated. You can now access the advertiser dashboard.'
+    : 'הפרופיל העסקי הופעל בהצלחה! עכשיו יש לך גישה לדשבורד מפרסם.');
   navigate('/advertiser');
 } catch (err) {
   setIsError(true);
@@ -105,20 +136,32 @@ export const ProfilePage = () => {
         {/* סטטוסים: ערוץ יוצר ופרופיל עסקי */}
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-stone-200/70 pt-4 dark:border-slate-800/60">
           <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs dark:border-slate-700/80 dark:bg-[#0F1629]">
-            <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">ערוץ יוצר:</span>
+            <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {i18n.language === 'en' ? 'Creator channel:' : 'ערוץ יוצר:'}
+            </span>
             {user?.hasChannel ? (
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">פעיל</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                {i18n.language === 'en' ? 'Active' : 'פעיל'}
+              </span>
             ) : (
-              <span className="text-[#64748B] dark:text-[#94A3B8]">לא פתוח</span>
+              <span className="text-[#64748B] dark:text-[#94A3B8]">
+                {i18n.language === 'en' ? 'Not open' : 'לא פתוח'}
+              </span>
             )}
           </div>
 
           <div className="flex items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-3.5 py-1.5 text-xs dark:border-slate-700/80 dark:bg-[#0F1629]">
-            <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">פרופיל עסקי:</span>
+            <span className="font-semibold text-[#475569] dark:text-[#94A3B8]">
+              {i18n.language === 'en' ? 'Business profile:' : 'פרופיל עסקי:'}
+            </span>
             {user?.hasBusinessProfile ? (
-              <span className="font-semibold text-emerald-600 dark:text-emerald-400">פעיל</span>
+              <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                {i18n.language === 'en' ? 'Active' : 'פעיל'}
+              </span>
             ) : (
-              <span className="text-[#64748B] dark:text-[#94A3B8]">לא פתוח</span>
+              <span className="text-[#64748B] dark:text-[#94A3B8]">
+                {i18n.language === 'en' ? 'Not open' : 'לא פתוח'}
+              </span>
             )}
           </div>
         </div>
@@ -145,7 +188,7 @@ export const ProfilePage = () => {
             onClick={() => setIsCreateChannelOpen(true)}
             className="rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
-            + פתיחת ערוץ יוצר תוכן
+            + {i18n.language === 'en' ? 'Open creator channel' : 'פתיחת ערוץ יוצר תוכן'}
           </button>
         )}
 
@@ -155,7 +198,7 @@ export const ProfilePage = () => {
             onClick={() => navigate('/advertiser')}
             className="rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
-            מעבר לדשבורד מפרסם
+            {i18n.language === 'en' ? 'Go to advertiser dashboard' : 'מעבר לדשבורד מפרסם'}
           </button>
         ) : (
           <button
@@ -163,10 +206,71 @@ export const ProfilePage = () => {
             onClick={() => setShowBusinessForm(!showBusinessForm)}
             className="rounded-full border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]"
           >
-            {showBusinessForm ? 'ביטול פתיחת פרופיל עסקי' : 'הפעלת פרופיל עסקי למפרסם'}
+            {showBusinessForm
+              ? (i18n.language === 'en' ? 'Cancel business profile setup' : 'ביטול פתיחת פרופיל עסקי')
+              : (i18n.language === 'en' ? 'Activate advertiser profile' : 'הפעלת פרופיל עסקי למפרסם')}
           </button>
         )}
       </div>
+
+      <section className="space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">
+            {t('profile.subscribedChannels')}
+          </h2>
+          <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+            {subscribedChannels.length}
+          </span>
+        </div>
+
+        {subscriptionsLoading ? (
+          <p className="text-sm text-[#64748B] dark:text-[#94A3B8]">
+            {i18n.language === 'en'
+              ? 'Loading subscribed channels...'
+              : (i18n.language === 'en' ? 'Loading subscribed channels...' : 'טוען ערוצים במעקב...')}
+          </p>
+        ) : subscribedChannels.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-[#64748B] dark:border-slate-700 dark:text-[#94A3B8]">
+            {i18n.language === 'en'
+              ? 'You have not followed any channels yet.'
+              : (i18n.language === 'en'
+                ? 'You have not followed any channels yet.'
+                : 'עדיין לא עקבת אחר ערוצים.')}
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {subscribedChannels.map((channel) => (
+              <Link
+                key={channel._id}
+                to={`/channel/${channel._id}`}
+                className="flex items-center gap-3 rounded-2xl border border-stone-200 p-4 transition hover:border-[#D81B45]/40 hover:bg-stone-50 dark:border-slate-800/80 dark:hover:bg-[#1D2840]"
+              >
+                {channel.avatarUrl ? (
+                  <img
+                    src={channel.avatarUrl}
+                    alt=""
+                    className="h-12 w-12 rounded-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D81B45] text-lg font-bold text-white">
+                    {channel.name?.[0]?.toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate font-bold text-[#0F172A] dark:text-white">
+                    {channel.name}
+                  </p>
+                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8]">
+                    {Number(channel.followersCount || 0).toLocaleString(i18n.language === 'en' ? 'en-US' : 'he-IL')}
+                    {' '}
+                    {i18n.language === 'en' ? 'subscribers' : 'עוקבים'}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
       
       {/* מודאל פתיחת ערוץ */}
       <CreateChannelModal
@@ -189,12 +293,14 @@ export const ProfilePage = () => {
           className="space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]"
         >
           <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
-            הגדרת פרופיל עסקי למפרסם
+            {i18n.language === 'en'
+              ? 'Business profile setup'
+              : 'הגדרת פרופיל עסקי למפרסם'}
           </h3>
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              שם העסק / העמותה
+              {i18n.language === 'en' ? 'Business / organization name' : 'שם העסק / העמותה'}
             </label>
             <input
               type="text"
@@ -207,7 +313,7 @@ export const ProfilePage = () => {
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              מספר ח.פ / ע.מ
+              {i18n.language === 'en' ? 'Business ID' : 'מספר ח.פ / ע.מ'}
             </label>
             <input
               type="text"
@@ -220,7 +326,7 @@ export const ProfilePage = () => {
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              אימייל ליצירת קשר
+              {i18n.language === 'en' ? 'Contact email' : 'אימייל ליצירת קשר'}
             </label>
             <input
               type="email"
@@ -238,7 +344,9 @@ export const ProfilePage = () => {
               disabled={businessLoading}
               className="rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
             >
-              {businessLoading ? 'מפעיל...' : 'הפעל פרופיל עסקי'}
+              {businessLoading
+                ? (i18n.language === 'en' ? 'Activating...' : 'מפעיל...')
+                : (i18n.language === 'en' ? 'Activate business profile' : 'הפעל פרופיל עסקי')}
             </button>
           </div>
         </form>
@@ -249,11 +357,11 @@ export const ProfilePage = () => {
         onSubmit={handleSave}
         className="space-y-5 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm transition-colors dark:border-slate-800/60 dark:bg-[#161F33]"
       >
-        <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">עריכת פרטי פרופיל</h2>
+        <h2 className="text-lg font-bold text-[#0F172A] dark:text-white">{t('profile.editProfile')}</h2>
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-            שם תצוגה
+            {t('profile.displayName')}
           </label>
           <input
             type="text"
@@ -265,13 +373,15 @@ export const ProfilePage = () => {
 
         <div>
           <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-            אודות (Bio)
+            {t('profile.bio')}
           </label>
           <textarea
             rows="4"
             value={bio}
             onChange={(e) => setBio(e.target.value)}
-            placeholder="ספרו קצת על עצמכם..."
+            placeholder={i18n.language === 'en'
+              ? 'Tell us a little about yourself...'
+              : 'ספרו קצת על עצמכם...'}
             className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
           />
         </div>
@@ -282,7 +392,7 @@ export const ProfilePage = () => {
             disabled={saving}
             className="rounded-full bg-[#D81B45] px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
           >
-            {saving ? 'שומר...' : 'שמור שינויים'}
+            {saving ? t('common.saving') : t('profile.saveChanges')}
           </button>
         </div>
       </form>

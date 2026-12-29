@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -15,42 +16,9 @@ import {
   Legend,
   LabelList,
 } from 'recharts';
-import { fetchAdminAnalytics } from '../../services/adminAnalytics';
-
-// פלטת צבעים ייעודית לקטגוריות עם ניגודיות גבוהה ומותאמת למצב בהיר וכהה
-const CATEGORY_COLOR_MAP = {
-  'חיזוק אישי': '#D81B45', // ארגמן-אדום ראשי
-  'הלכה יומי': '#D97706', // כתום-ענבר
-  'הלכה יומית': '#D97706', // כתום-ענבר
-  'סיפורי השגחה': '#10B981', // ירוק אמרלד
-  'השגחה פרטית': '#10B981', // ירוק אמרלד
-  'פרשת שבוע': '#3B82F6', // כחול רויאל בולט
-  'סיפורי צדיקים': '#8B5CF6', // סגול-ויולט
-  'מחשבה ומוסר': '#0284C7', // כחול-שמיים עמוק
-};
-
-const CATEGORY_FALLBACK_PALETTE = [
-  '#D81B45',
-  '#D97706',
-  '#10B981',
-  '#3B82F6',
-  '#8B5CF6',
-  '#0284C7',
-  '#EC4899',
-  '#64748B',
-];
-
-function getCategoryColor(name, index) {
-  if (name && CATEGORY_COLOR_MAP[name]) {
-    return CATEGORY_COLOR_MAP[name];
-  }
-  if (name) {
-    for (const [key, color] of Object.entries(CATEGORY_COLOR_MAP)) {
-      if (name.includes(key) || key.includes(name)) return color;
-    }
-  }
-  return CATEGORY_FALLBACK_PALETTE[index % CATEGORY_FALLBACK_PALETTE.length];
-}
+import { useAdminAnalytics } from '../../hooks/useAdminAnalytics';
+import { getCategoryColor } from './chartUtils';
+import { translateCategoryName } from '../../i18n/categoryNames';
 
 function useIsDarkMode() {
   const [isDark, setIsDark] = useState(() =>
@@ -161,18 +129,11 @@ function renderChannelBarLabel(topChannelsData, isDark) {
 }
 
 export default function AdminDashboardCharts() {
+  const { i18n } = useTranslation();
+  const isEnglish = i18n.language === 'en';
   const isDark = useIsDarkMode();
   const [days, setDays] = useState(30);
-  const [data, setData] = useState({
-    trends: [],
-    trendsMeta: null,
-    categories: [],
-    categoriesMeta: null,
-    topChannels: [],
-    campaigns: [],
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { data, loading, error } = useAdminAnalytics(days);
 
   const chartTheme = isDark
     ? {
@@ -185,8 +146,8 @@ export default function AdminDashboardCharts() {
           color: '#FFFFFF',
           fontSize: '12px',
           boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.6)',
-          direction: 'rtl',
-          textAlign: 'right',
+          direction: isEnglish ? 'ltr' : 'rtl',
+          textAlign: isEnglish ? 'left' : 'right',
         },
         pieStroke: '#161F33',
         signupsStroke: '#D81B45',
@@ -207,8 +168,8 @@ export default function AdminDashboardCharts() {
           color: '#0F172A',
           fontSize: '12px',
           boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)',
-          direction: 'rtl',
-          textAlign: 'right',
+          direction: isEnglish ? 'ltr' : 'rtl',
+          textAlign: isEnglish ? 'left' : 'right',
         },
         pieStroke: '#FFFFFF',
         signupsStroke: '#D81B45',
@@ -220,46 +181,14 @@ export default function AdminDashboardCharts() {
         clicksFill: '#D81B45',
       };
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError('');
-
-    fetchAdminAnalytics(days)
-      .then((res) => {
-        if (!active) return;
-        setData({
-          trends: Array.isArray(res?.trends) ? res.trends : [],
-          trendsMeta: res?.trendsMeta ?? res?.meta ?? null,
-          categories: Array.isArray(res?.categories) ? res.categories : [],
-          categoriesMeta: res?.categoriesMeta ?? null,
-          topChannels: Array.isArray(res?.topChannels) ? res.topChannels : [],
-          campaigns: Array.isArray(res?.campaigns) ? res.campaigns : [],
-        });
-      })
-      .catch((err) => {
-        if (!active) return;
-        setError(
-          err?.response?.data?.message || 'שגיאה בטעינת נתוני האנליטיקה מהשרת'
-        );
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [days]);
-
   if (loading) {
     return (
       <div
-        dir="rtl"
+        dir={isEnglish ? 'ltr' : 'rtl'}
         className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-slate-500 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-slate-400"
       >
         <div className="mx-auto mb-3 h-7 w-7 animate-spin rounded-full border-3 border-[#D81B45] border-t-transparent" />
-        טוען נתוני אנליטיקה וגרפים...
+        {isEnglish ? 'Loading analytics and chart data...' : 'טוען נתוני אנליטיקה וגרפים...'}
       </div>
     );
   }
@@ -267,7 +196,7 @@ export default function AdminDashboardCharts() {
   if (error) {
     return (
       <div
-        dir="rtl"
+        dir={isEnglish ? 'ltr' : 'rtl'}
         className="rounded-2xl border border-red-200 bg-red-50 p-5 text-right text-sm font-medium text-red-700 shadow-sm dark:border-red-900/60 dark:bg-red-950/40 dark:text-rose-300"
       >
         {error}
@@ -295,13 +224,13 @@ export default function AdminDashboardCharts() {
   }));
 
   return (
-    <div dir="rtl" className="space-y-4">
+    <div dir={isEnglish ? 'ltr' : 'rtl'} className="space-y-4">
       {/* כותרת סקשן אנליטיקה עם נקודה אדומה ותיבת בחירת טווח כקפסולה */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-2.5">
           <span className="h-3 w-3 rounded-full bg-[#D81B45] ring-4 ring-[#D81B45]/20" />
           <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-            אנליטיקה וביצועי מערכת
+            {isEnglish ? 'Analytics and system performance' : 'אנליטיקה וביצועי מערכת'}
           </h2>
         </div>
 
@@ -310,20 +239,20 @@ export default function AdminDashboardCharts() {
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
             style={{ colorScheme: isDark ? 'dark' : 'light' }}
-            aria-label="טווח זמן לאנליטיקה"
+            aria-label={isEnglish ? 'Analytics time range' : 'טווח זמן לאנליטיקה'}
             className="cursor-pointer appearance-none rounded-full border border-slate-200 bg-white py-1.5 pe-8 ps-4 text-xs font-semibold text-[#0F172A] shadow-xs transition hover:border-[#D81B45]/40 hover:bg-slate-50 focus:border-[#D81B45] focus:outline-none focus:ring-2 focus:ring-[#D81B45]/20 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:border-[#D81B45]/50 dark:hover:bg-[#1D2840]"
           >
             <option value={7} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
-              7 ימים אחרונים
+              {isEnglish ? 'Last 7 days' : '7 ימים אחרונים'}
             </option>
             <option value={14} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
-              14 ימים אחרונים
+              {isEnglish ? 'Last 14 days' : '14 ימים אחרונים'}
             </option>
             <option value={30} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
-              30 ימים אחרונים
+              {isEnglish ? 'Last 30 days' : '30 ימים אחרונים'}
             </option>
             <option value={90} className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
-              90 ימים אחרונים
+              {isEnglish ? 'Last 90 days' : '90 ימים אחרונים'}
             </option>
           </select>
           <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-[10px] text-slate-400">
@@ -339,10 +268,12 @@ export default function AdminDashboardCharts() {
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800/60">
             <div>
               <h3 className="font-bold text-[#0F172A] dark:text-white">
-                מגמת הרשמות ({days} ימים)
+                {isEnglish ? `Registration trend (${days} days)` : `מגמת הרשמות (${days} ימים)`}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                מעקב יומי אחר נרשמים חדשים וצפיות בסרטונים
+                {isEnglish
+                  ? 'Daily tracking of new registrations and video views'
+                  : 'מעקב יומי אחר נרשמים חדשים וצפיות בסרטונים'}
               </p>
             </div>
             {hasDailyStatsTrends && (
@@ -390,7 +321,7 @@ export default function AdminDashboardCharts() {
                 <Area
                   type="monotone"
                   dataKey="signups"
-                  name="הרשמות"
+                  name={isEnglish ? 'Registrations' : 'הרשמות'}
                   stroke={chartTheme.signupsStroke}
                   fill="url(#signupsGradient)"
                   strokeWidth={2.5}
@@ -401,7 +332,7 @@ export default function AdminDashboardCharts() {
                   <Area
                     type="monotone"
                     dataKey="views"
-                    name="צפיות"
+                    name={isEnglish ? 'Views' : 'צפיות'}
                     stroke={chartTheme.viewsStroke}
                     fill="url(#viewsGradient)"
                     strokeWidth={2.5}
@@ -420,11 +351,17 @@ export default function AdminDashboardCharts() {
             <div>
               <h3 className="font-bold text-[#0F172A] dark:text-white">
                 {isCategoryFilteredByPeriod
-                  ? `התפלגות צפיות לפי קטגוריה (${days} ימים)`
-                  : 'התפלגות צפיות לפי קטגוריה'}
+                  ? (isEnglish
+                      ? `Views by category (${days} days)`
+                      : `התפלגות צפיות לפי קטגוריה (${days} ימים)`)
+                  : (isEnglish
+                      ? 'Views by category'
+                      : 'התפלגות צפיות לפי קטגוריה')}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                חלוקת היקף הצפיות לפי תחומי התוכן באתר
+                {isEnglish
+                  ? 'Distribution of views across website content categories'
+                  : 'חלוקת היקף הצפיות לפי תחומי התוכן באתר'}
               </p>
             </div>
             {isCategoryFilteredByPeriod && (
@@ -435,13 +372,16 @@ export default function AdminDashboardCharts() {
           </div>
 
           {!hasCategoryData ? (
-            <EmptyChartState text="אין עדיין צפיות שמשויכות לקטגוריות" />
+            <EmptyChartState text={isEnglish ? 'No views are currently linked to categories' : 'אין עדיין צפיות שמשויכות לקטגוריות'} />
           ) : (
             <div className="h-[280px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
                 <PieChart>
                   <Pie
-                    data={data.categories}
+                    data={data.categories.map((category) => ({
+                      ...category,
+                      name: translateCategoryName(category.name, i18n.language),
+                    }))}
                     dataKey="value"
                     nameKey="name"
                     innerRadius={60}
@@ -460,7 +400,9 @@ export default function AdminDashboardCharts() {
                   <Tooltip
                     contentStyle={chartTheme.tooltipStyle}
                     formatter={(val, name) => [
-                      `${Number(val).toLocaleString()} צפיות`,
+                      isEnglish
+                        ? `${Number(val).toLocaleString()} views`
+                        : `${Number(val).toLocaleString()} צפיות`,
                       name,
                     ]}
                   />
@@ -482,15 +424,17 @@ export default function AdminDashboardCharts() {
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md dark:border-slate-800/60 dark:bg-[#161F33]">
           <div className="mb-4 border-b border-slate-100 pb-3 dark:border-slate-800/60">
             <h3 className="font-bold text-[#0F172A] dark:text-white">
-              ביצועי קמפיינים
+              {isEnglish ? 'Campaign performance' : 'ביצועי קמפיינים'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              השוואת חשיפות מול הקלקות ושיעור המרה (CTR)
+              {isEnglish
+                ? 'Comparison of impressions, clicks and conversion rate (CTR)'
+                : 'השוואת חשיפות מול הקלקות ושיעור המרה (CTR)'}
             </p>
           </div>
 
           {data.campaigns.length === 0 ? (
-            <EmptyChartState text="אין עדיין נתוני קמפיינים להצגה" />
+            <EmptyChartState text={isEnglish ? 'No campaign data to display yet' : 'אין עדיין נתוני קמפיינים להצגה'} />
           ) : (
             <div className="h-[280px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
@@ -511,7 +455,7 @@ export default function AdminDashboardCharts() {
                   <Tooltip
                     contentStyle={chartTheme.tooltipStyle}
                     formatter={(value, name, props) => {
-                      if (name === 'הקלקות' && props?.payload?.ctr != null) {
+                      if ((name === 'הקלקות' || name === 'Clicks') && props?.payload?.ctr != null) {
                         return [`${Number(value).toLocaleString()} (CTR: ${props.payload.ctr}%)`, name];
                       }
                       return [Number(value).toLocaleString(), name];
@@ -527,13 +471,13 @@ export default function AdminDashboardCharts() {
                   />
                   <Bar
                     dataKey="impressions"
-                    name="חשיפות"
+                    name={isEnglish ? 'Impressions' : 'חשיפות'}
                     fill={chartTheme.impressionsFill}
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
                     dataKey="clicks"
-                    name="הקלקות"
+                    name={isEnglish ? 'Clicks' : 'הקלקות'}
                     fill={chartTheme.clicksFill}
                     radius={[6, 6, 0, 0]}
                   />
@@ -547,15 +491,17 @@ export default function AdminDashboardCharts() {
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md dark:border-slate-800/60 dark:bg-[#161F33]">
           <div className="mb-4 border-b border-slate-100 pb-3 dark:border-slate-800/60">
             <h3 className="font-bold text-[#0F172A] dark:text-white">
-              5 ערוצים מובילים
+              {isEnglish ? 'Top 5 channels' : '5 ערוצים מובילים'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              הערוצים בעלי כמות הצפיות הגבוהה ביותר
+              {isEnglish
+                ? 'Channels with the highest view counts'
+                : 'הערוצים בעלי כמות הצפיות הגבוהה ביותר'}
             </p>
           </div>
 
           {topChannelsData.length === 0 ? (
-            <EmptyChartState text="אין עדיין נתוני ערוצים להצגה" />
+            <EmptyChartState text={isEnglish ? 'No channel data to display yet' : 'אין עדיין נתוני ערוצים להצגה'} />
           ) : (
             <div className="h-[280px] w-full min-w-0">
               <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
@@ -579,11 +525,16 @@ export default function AdminDashboardCharts() {
                   />
                   <Tooltip
                     contentStyle={chartTheme.tooltipStyle}
-                    formatter={(val) => [`${Number(val).toLocaleString()} צפיות`, 'צפיות']}
+                    formatter={(val) => [
+                      isEnglish
+                        ? `${Number(val).toLocaleString()} views`
+                        : `${Number(val).toLocaleString()} צפיות`,
+                      isEnglish ? 'Views' : 'צפיות',
+                    ]}
                   />
                   <Bar
                     dataKey="viewsValue"
-                    name="צפיות"
+                    name={isEnglish ? 'Views' : 'צפיות'}
                     fill={chartTheme.channelsFill}
                     radius={[0, 8, 8, 0]}
                     barSize={30}

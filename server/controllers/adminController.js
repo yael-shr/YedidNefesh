@@ -76,8 +76,8 @@ export const resolveReportHandler = async (req, res, next) => {
   try {
     const report = await adminService.resolveReport(
       req.params.id,
-      req.user._id,
-      { action: req.body.action }
+      req.body.action,
+      req.user._id
     );
     return sendSuccess(res, { report }, 200);
   } catch (err) {
@@ -87,8 +87,12 @@ export const resolveReportHandler = async (req, res, next) => {
 
 export const listChannelsHandler = async (req, res, next) => {
   try {
-    const channels = await adminService.listChannelsForAdmin();
-    return sendSuccess(res, { channels }, 200);
+    const result = await adminService.listChannelsForAdmin({
+      search: req.query.search,
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+    return sendSuccess(res, result, 200);
   } catch (err) {
     next(err);
   }

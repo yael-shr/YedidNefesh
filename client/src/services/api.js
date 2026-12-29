@@ -31,8 +31,10 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const url = originalRequest?.url || '';
+    const isRefreshRequest = url.includes('/auth/refresh');
 
     if (
+      !isRefreshRequest &&
       error.response?.status === 401 &&
       originalRequest &&
       !originalRequest._retry &&

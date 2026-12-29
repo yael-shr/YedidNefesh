@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import FavoriteButton from './FavoriteButton';
+import { useTranslation } from 'react-i18next';
+import FavoriteButton from '../social/FavoriteButton';
+import { translateCategoryName } from '../../i18n/categoryNames';
 
 const VideoCard = ({
   video,
@@ -15,6 +17,7 @@ const VideoCard = ({
   isDeleting = false,
   watchedAt,
 }) => {
+  const { t, i18n } = useTranslation();
   const isChannelVariant = variant === 'channel';
   const channelId =
     video.channelId?._id ||
@@ -25,8 +28,11 @@ const VideoCard = ({
     video.channel?.name ||
     (typeof video.channel === 'string' ? video.channel : '') ||
     (typeof video.channelName === 'string' ? video.channelName : '') ||
-    'ערוץ';
-  const categoryName = video.categoryId?.name;
+    t('videoCard.channel');
+  const categoryName = translateCategoryName(
+    video.categoryId?.name,
+    i18n.language
+  );
   const hasFavoriteButton = typeof isFavorite === 'boolean';
 
   const stopActionPropagation = (event) => {
@@ -35,7 +41,7 @@ const VideoCard = ({
 
   const uploaderPrefix = !isChannelVariant ? (
     <span className="text-xs font-normal text-[#64748B] dark:text-[#94A3B8]">
-      הועלה על ידי{' '}
+      {t('videoCard.uploadedBy')}{' '}
     </span>
   ) : null;
 
@@ -95,10 +101,12 @@ const VideoCard = ({
                 />
               </svg>
               <span>
-                נצפה לאחרונה:{' '}
+                {t('videoCard.lastWatched')}:{' '}
                 {watchedAt
-                  ? new Date(watchedAt).toLocaleString('he-IL')
-                  : 'לא ידוע'}
+                  ? new Date(watchedAt).toLocaleString(
+                      i18n.language === 'en' ? 'en-US' : 'he-IL'
+                    )
+                  : t('videoCard.unknown')}
               </span>
             </p>
           </div>
@@ -128,7 +136,7 @@ const VideoCard = ({
           />
           {isChannelVariant && video.status === 'draft' && (
             <span className="absolute right-2.5 top-2.5 rounded-full border border-amber-300/80 bg-amber-50/95 px-2.5 py-0.5 text-xs font-semibold text-[#92400E] shadow-xs dark:border-amber-500/30 dark:bg-[#0F1629]/90 dark:text-amber-300">
-              טיוטה
+              {t('videoCard.draft')}
             </span>
           )}
         </div>
@@ -143,7 +151,9 @@ const VideoCard = ({
           )}
           {showViews && typeof video.viewsCount === 'number' && (
             <p className="mt-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
-              {video.viewsCount.toLocaleString('he-IL')} צפיות
+              {video.viewsCount.toLocaleString(
+                i18n.language === 'en' ? 'en-US' : 'he-IL'
+              )} {i18n.language === 'en' ? 'views' : 'צפיות'}
             </p>
           )}
         </div>
@@ -155,7 +165,9 @@ const VideoCard = ({
             {channelLink}
             {typeof video.viewsCount === 'number' && (
               <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                {video.viewsCount.toLocaleString('he-IL')} צפיות
+                {video.viewsCount.toLocaleString(
+                  i18n.language === 'en' ? 'en-US' : 'he-IL'
+                )} {i18n.language === 'en' ? 'views' : 'צפיות'}
               </span>
             )}
           </div>
@@ -170,7 +182,7 @@ const VideoCard = ({
                   onClick={onEdit}
                   className="rounded-full border border-stone-300 bg-white px-3.5 py-1 text-xs font-medium text-[#0F172A] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-slate-200 dark:hover:bg-[#1D2840]"
                 >
-                  עריכה
+                  {t('videoCard.edit')}
                 </button>
               )}
               {onDelete && (
@@ -180,7 +192,7 @@ const VideoCard = ({
                   onClick={onDelete}
                   className="rounded-full border border-rose-200 bg-white px-3.5 py-1 text-xs font-medium text-[#D81B45] transition hover:bg-rose-50 disabled:opacity-50 dark:border-[#D81B45]/30 dark:bg-[#161F33] dark:text-rose-400 dark:hover:bg-[#D81B45]/15"
                 >
-                  {isDeleting ? 'מוחק...' : 'מחיקה'}
+                  {isDeleting ? t('videoCard.deleting') : t('videoCard.delete')}
                 </button>
               )}
             </div>
