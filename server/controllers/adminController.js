@@ -76,8 +76,8 @@ export const resolveReportHandler = async (req, res, next) => {
   try {
     const report = await adminService.resolveReport(
       req.params.id,
-      req.user._id,
-      { action: req.body.action }
+      req.body.action,
+      req.user._id
     );
     return sendSuccess(res, { report }, 200);
   } catch (err) {

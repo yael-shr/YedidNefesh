@@ -12,9 +12,11 @@ import VideoPlayer from '../components/video/VideoPlayer';
 import RelatedVideosSidebar from '../components/video/RelatedVideosSidebar';
 import PreRollAdModal from '../components/advertiser/PreRollAdModal';
 import ShareVideoModal from '../components/video/ShareVideoModal';
+import ReportModal from '../components/common/ReportModal';
 
 const WatchPage = () => {
   const { t, i18n } = useTranslation();
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const { videoId } = useParams();
   const location = useLocation();
   const auth = useAuth();
@@ -200,6 +202,14 @@ const WatchPage = () => {
                     {t('watch.share')}
                   </button>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setIsReportOpen(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-rose-50 hover:text-[#D81B45] active:scale-95 dark:bg-[#1E293B] dark:text-slate-200 dark:hover:bg-[#D81B45]/20 dark:hover:text-rose-300"
+                >
+                  <span>🚫</span>
+                  <span>דיווח</span>
+                </button>
               </div>
             </div>
 
@@ -250,6 +260,15 @@ const WatchPage = () => {
             <ShareVideoModal
               videoId={activeVideoId}
               onClose={() => setIsShareOpen(false)}
+            />
+          )}
+
+          {isReportOpen && (
+            <ReportModal
+              targetType="video"
+              targetId={activeVideoId}
+              targetName={video.title}
+              onClose={() => setIsReportOpen(false)}
             />
           )}
 
