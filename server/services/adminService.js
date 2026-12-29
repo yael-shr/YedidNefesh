@@ -5,6 +5,7 @@ import { AppError } from '../utils/responseEnvelope.js';
 import AuditLog from '../models/Advertising/AuditLog.js';
 import Campaign from '../models/Advertising/Campaign.js';
 import Report from '../models/Advertising/Report.js';
+import Video from '../models/Content/Video.js';     // התאימי לנתיב אצלך
 
 // כללי אכיפה מרכזיים
 export const MODERATION_RULES = {
@@ -185,33 +186,30 @@ export const listReportsForAdmin = async ({ status = 'pending' } = {}) => {
   return reports;
 };
 
-// טיפול בדיווח (נקיטת פעולה או דחייה) + תיעוד ב-AuditLog
-export const resolveReport = async (reportId, adminId, { action }) => {
-  if (!mongoose.Types.ObjectId.isValid(reportId)) {
-    throw new AppError('מזהה דיווח אינו תקין', 400, 'VALIDATION_ERROR');
-  }
 
-  if (!['actioned', 'dismissed'].includes(action)) {
-    throw new AppError('פעולה חייבת להיות actioned או dismissed', 400, 'VALIDATION_ERROR');
-  }
-
-  const report = await Report.findByIdAndUpdate(
-    reportId,
-    { $set: { status: action } },
-    { new: true }
-  );
-
+export const resolveReport = async (reportId, action, adminUserId) => {
+  const report = await Report.findById(reportId);
   if (!report) {
-    throw new AppError('הדיווח המבוקש לא נמצא', 404, 'NOT_FOUND');
+    throw new AppError('הדיווח לא נמצא', 404);
   }
 
-  await AuditLog.create({
-    actorId: adminId,
-    action: action === 'actioned' ? 'REPORT_ACTIONED' : 'REPORT_DISMISSED',
-    targetType: 'Report',
-    targetId: report._id,
-    details: { status: action },
-  });
+  report.status = action; // 'actioned' | 'dismissed'
+  report.handledBy = adminUserId; // אופציונלי - טוב למעקב
+  await report.save();
+
+  // אם המנהל החליט לנקוט פעולה - הסתרה/חסימה אוטומטית לפי סוג היעד
+  if (action === 'actioned') {
+    if (report.targetType === 'video') {
+      await Video.findByIdAndUpdate(report.targetId, {
+        status: 'hidden',
+      });
+    } else if (report.targetType === 'channel') {
+      await Channel.findByIdAndUpdate(report.targetId, {
+        isBlocked: true,
+        blockedReason: report.reason || 'חסימה בעקבות דיווח משתמש',
+      });
+    }
+  }
 
   return report;
 };
