@@ -1,6 +1,18 @@
 import * as userService from '../services/userService.js';
 import { sendSuccess } from '../utils/responseEnvelope.js';
 
+export const searchMentionUsers = async (req, res, next) => {
+  try {
+    const users = await userService.searchMentionUsers({
+      search: req.query.search,
+      limit: req.query.limit,
+    });
+    return sendSuccess(res, { users }, 200);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const getMe = async (req, res, next) => {
   try {
     const user = await userService.getUserProfile(req.user._id);

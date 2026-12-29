@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { getMyCampaigns, getCategories } from '../services/businessService';
@@ -9,6 +10,7 @@ import CampaignCard from '../components/advertiser/CampaignCard';
 import { CARD_CLASSES, extractErrorMessage } from '../components/advertiser/advertiserUtils';
 
 export default function AdvertiserDashboard() {
+  const { i18n } = useTranslation();
   const { user } = useAuth();
   const [businessActivatedLocally, setBusinessActivatedLocally] = useState(false);
   const hasBusinessProfile = Boolean(user?.hasBusinessProfile || businessActivatedLocally);
@@ -67,7 +69,9 @@ export default function AdvertiserDashboard() {
           setDataError(
             extractErrorMessage(
               campaignsResult.reason,
-              'לא ניתן לטעון את רשימת הקמפיינים כרגע.'
+              i18n.language === 'en'
+                ? 'Could not load the campaigns.'
+                : 'לא ניתן לטעון את רשימת הקמפיינים כרגע.'
             )
           );
         }
@@ -88,7 +92,7 @@ export default function AdvertiserDashboard() {
     return () => {
       active = false;
     };
-  }, [hasBusinessProfile]);
+  }, [hasBusinessProfile, i18n.language]);
 
   const categoryNameMap = useMemo(() => {
     const map = {};
@@ -132,10 +136,12 @@ export default function AdvertiserDashboard() {
       <div className="flex flex-col justify-between gap-4 border-b border-stone-200/80 pb-5 dark:border-slate-800/80 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold text-[#0F172A] dark:text-white sm:text-3xl">
-            דשבורד מפרסם
+            {i18n.language === 'en' ? 'Advertiser dashboard' : 'דשבורד מפרסם'}
           </h1>
           <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
-            ניהול קמפיינים, מיקוד קטגוריות ל-AI ומעקב אחר חשיפות, הקלקות וניצול תקציב.
+            {i18n.language === 'en'
+              ? 'Manage campaigns, category targeting and advertising performance.'
+              : 'ניהול קמפיינים, מיקוד קטגוריות ל-AI ומעקב אחר חשיפות, הקלקות וניצול תקציב.'}
           </p>
         </div>
 
@@ -144,14 +150,16 @@ export default function AdvertiserDashboard() {
             to="/profile"
             className="rounded-full border border-stone-200/80 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] shadow-xs transition hover:bg-stone-100 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-slate-100 dark:hover:bg-[#1D2840]"
           >
-            הפרופיל שלי
+            {i18n.language === 'en' ? 'My profile' : 'הפרופיל שלי'}
           </Link>
           <button
             type="button"
             onClick={() => setShowCreateForm((prev) => !prev)}
             className="rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
           >
-            {showCreateForm ? 'סגירת טופס' : '+ קמפיין חדש'}
+            {showCreateForm
+              ? (i18n.language === 'en' ? 'Close form' : 'סגירת טופס')
+              : `+ ${i18n.language === 'en' ? 'New campaign' : 'קמפיין חדש'}`}
           </button>
         </div>
       </div>
@@ -196,7 +204,9 @@ export default function AdvertiserDashboard() {
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">
-            הקמפיינים שלי ({campaigns.length})
+            {i18n.language === 'en'
+              ? `My campaigns (${campaigns.length})`
+              : `הקמפיינים שלי (${campaigns.length})`}
           </h2>
           <button
             type="button"
@@ -204,7 +214,9 @@ export default function AdvertiserDashboard() {
             disabled={loadingData}
             className="rounded-full border border-stone-200/80 bg-white px-3.5 py-1.5 text-xs font-medium text-[#475569] shadow-xs transition hover:bg-stone-100 hover:text-[#0F172A] disabled:opacity-50 dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
           >
-            {loadingData ? 'מרענן...' : 'רענן נתונים'}
+            {loadingData
+              ? (i18n.language === 'en' ? 'Refreshing...' : 'מרענן...')
+              : (i18n.language === 'en' ? 'Refresh data' : 'רענן נתונים')}
           </button>
         </div>
 
@@ -216,7 +228,7 @@ export default function AdvertiserDashboard() {
               onClick={loadDashboardData}
               className="rounded-full bg-[#D81B45] px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-[#B01235]"
             >
-              נסה שוב
+              {i18n.language === 'en' ? 'Try again' : 'נסה שוב'}
             </button>
           </div>
         )}
@@ -233,10 +245,12 @@ export default function AdvertiserDashboard() {
         ) : campaigns.length === 0 && !dataError ? (
           <div className={`${CARD_CLASSES} py-12 text-center`}>
             <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
-              עדיין אין לך קמפיינים
+              {i18n.language === 'en' ? 'You have no campaigns yet' : 'עדיין אין לך קמפיינים'}
             </h3>
             <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
-              צרו את הקמפיין הראשון למעלה כדי להופיע בפיד ובמודעות Pre-roll לפני סרטונים.
+              {i18n.language === 'en'
+                ? 'Create your first campaign to appear in the feed and pre-roll ads.'
+                : 'צרו את הקמפיין הראשון למעלה כדי להופיע בפיד ובמודעות Pre-roll לפני סרטונים.'}
             </p>
             {!showCreateForm && (
               <button
@@ -244,7 +258,7 @@ export default function AdvertiserDashboard() {
                 onClick={() => setShowCreateForm(true)}
                 className="mt-5 rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
               >
-                + צור קמפיין ראשון
+                + {i18n.language === 'en' ? 'Create first campaign' : 'צור קמפיין ראשון'}
               </button>
             )}
           </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useTranslation } from 'react-i18next';
 import {
   getFavoriteErrorMessage,
   toggleFavorite,
@@ -14,6 +15,7 @@ const FavoriteButton = ({
   onError,
   onToggle,
 }) => {
+  const { t } = useTranslation();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -63,9 +65,9 @@ const FavoriteButton = ({
         aria-label={
           isAuthenticated
             ? isFavorite
-              ? 'הסרה מהמועדפים'
-              : 'הוספה למועדפים'
-            : 'התחברות כדי לשמור למועדפים'
+              ? t('common.remove')
+              : t('common.save')
+            : t('common.loginRequired')
         }
         className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-medium shadow-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D81B45] focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-[#0B1120] dark:disabled:opacity-70 ${
           isFavorite && isAuthenticated
@@ -85,12 +87,12 @@ const FavoriteButton = ({
         </span>
         <span>
           {saving
-            ? 'מעדכן...'
+            ? t('common.saving')
             : !isAuthenticated
-              ? 'התחברות לשמירה'
+              ? t('nav.login')
               : isFavorite
-                ? 'נשמר'
-                : 'שמירה'}
+                ? t('common.saved')
+                : t('common.save')}
         </span>
       </button>
       {error && (

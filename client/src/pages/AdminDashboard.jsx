@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../hooks/useAuth';
 import { useAdminDashboard } from '../hooks/useAdminDashboard';
 const AdminDashboardCharts = lazy(
@@ -45,10 +46,10 @@ class ChartsErrorBoundary extends Component {
 }
 
 const TABS = [
-  { id: 'campaigns', label: 'אישור קמפיינים', icon: '📢' },
-  { id: 'reports', label: 'טיפול בדיווחים', icon: '🚩' },
-  { id: 'users', label: 'ניהול משתמשים', icon: '👥' },
-  { id: 'channels', label: 'ערוצי תוכן', icon: '📺' },
+  { id: 'campaigns', labelKey: 'admin.campaignsTab', icon: '📢' },
+  { id: 'reports', labelKey: 'admin.reportsTab', icon: '🚩' },
+  { id: 'users', labelKey: 'admin.usersTab', icon: '👥' },
+  { id: 'channels', labelKey: 'admin.channelsTab', icon: '📺' },
 ];
 
 export function AdminDashboard() {
@@ -82,6 +83,10 @@ export function AdminDashboard() {
     resolveReport,
     toggleUserBlock,
     toggleChannelBlock,
+    usersPagination,
+    channelsPagination,
+    loadMoreUsers,
+    loadMoreChannels,
   } = useAdminDashboard(showMessage);
 
   const handleReviewCampaign = (campaignId, status) =>
@@ -90,8 +95,8 @@ export function AdminDashboard() {
   const tabCounts = {
     campaigns: campaigns.length,
     reports: reports.length,
-    users: usersList.length,
-    channels: channelsList.length,
+    users: usersPagination.total ?? usersList.length,
+    channels: channelsPagination.total ?? channelsList.length,
   };
 
   return (
@@ -105,8 +110,8 @@ export function AdminDashboard() {
       <DashboardKpis
         campaignsCount={campaigns.length}
         reportsCount={reports.length}
-        usersCount={usersList.length}
-        channelsCount={channelsList.length}
+        usersCount={usersPagination.total ?? usersList.length}
+        channelsCount={channelsPagination.total ?? channelsList.length}
       />
 
       <ChartsErrorBoundary />
@@ -156,6 +161,8 @@ export function AdminDashboard() {
               searchQuery={userSearchQuery}
               onSearchChange={setUserSearchQuery}
               onToggleBlock={toggleUserBlock}
+              pagination={usersPagination}
+              onLoadMore={loadMoreUsers}
             />
           )}
           {activeTab === 'channels' && (
@@ -164,6 +171,8 @@ export function AdminDashboard() {
               searchQuery={channelSearchQuery}
               onSearchChange={setChannelSearchQuery}
               onToggleBlock={toggleChannelBlock}
+              pagination={channelsPagination}
+              onLoadMore={loadMoreChannels}
             />
           )}
         </>
@@ -173,12 +182,17 @@ export function AdminDashboard() {
 }
 
 function DashboardHeader({ user, loading, onRefresh }) {
+  const { t, i18n } = useTranslation();
+  const isEnglish = i18n.language === 'en';
+
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 className="text-2xl font-black text-[#0F172A] sm:text-3xl">דשבורד מנהל מערכת</h1>
+        <h1 className="text-2xl font-black text-[#0F172A] sm:text-3xl">{t('admin.title')}</h1>
         <p className="mt-1 text-sm text-slate-500">
-          שלום {user?.displayName || user?.username}, מעקב וניהול אחר קמפיינים, דיווחים, משתמשים וערוצים.
+          {isEnglish
+            ? `Hello ${user?.displayName || user?.username}, monitor and manage campaigns, reports, users and channels.`
+            : `שלום ${user?.displayName || user?.username}, מעקב וניהול אחר קמפיינים, דיווחים, משתמשים וערוצים.`}
         </p>
       </div>
       <button
@@ -187,18 +201,21 @@ function DashboardHeader({ user, loading, onRefresh }) {
         disabled={loading}
         className="rounded-full border px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
       >
-        {loading ? 'מרענן נתונים...' : '🔄 רענון נתונים'}
+        {loading
+          ? (isEnglish ? 'Refreshing...' : 'מרענן נתונים...')
+          : `🔄 ${isEnglish ? 'Refresh data' : 'רענון נתונים'}`}
       </button>
     </div>
   );
 }
 
 function DashboardKpis({ campaignsCount, reportsCount, usersCount, channelsCount }) {
+  const { t } = useTranslation();
   const cards = [
-    ['📢', 'קמפיינים ממתינים', campaignsCount],
-    ['🚩', 'דיווחים פתוחים', reportsCount],
-    ['👥', 'משתמשים רשומים', usersCount],
-    ['📺', 'ערוצי תוכן', channelsCount],
+    ['📢', t('admin.pendingCampaigns'), campaignsCount],
+    ['🚩', t('admin.openReports'), reportsCount],
+    ['👥', t('admin.registeredUsers'), usersCount],
+    ['📺', t('admin.channels'), channelsCount],
   ];
 
   return (
@@ -217,6 +234,7 @@ function DashboardKpis({ campaignsCount, reportsCount, usersCount, channelsCount
 }
 
 function TabNavigation({ activeTab, counts, onTabChange }) {
+  const { t } = useTranslation();
   return (
     <nav className="flex gap-2 overflow-x-auto border-b" aria-label="לשוניות ניהול">
       {TABS.map((tab) => {
@@ -233,7 +251,7 @@ function TabNavigation({ activeTab, counts, onTabChange }) {
             }`}
           >
             <span>{tab.icon}</span>
-            <span>{tab.label}</span>
+            <span>{t(tab.labelKey)}</span>
             <span className="rounded-full bg-slate-100 px-2.5 text-xs">{counts[tab.id]}</span>
           </button>
         );

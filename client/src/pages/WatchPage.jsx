@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { translateCategoryName } from '../i18n/categoryNames';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useWatchPage } from '../hooks/useWatchPage';
@@ -13,6 +15,7 @@ import ShareVideoModal from '../components/video/ShareVideoModal';
 import ReportModal from '../components/common/ReportModal';
 
 const WatchPage = () => {
+  const { t, i18n } = useTranslation();
   const [isReportOpen, setIsReportOpen] = useState(false);
   const { videoId } = useParams();
   const location = useLocation();
@@ -42,13 +45,13 @@ const WatchPage = () => {
     return (
       <div className="mx-auto flex min-h-[50vh] max-w-xl flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
         <h1 className="text-xl font-bold text-[#0F172A] dark:text-white">
-          {error || 'הסרטון לא נמצא'}
+          {error || t('watch.notFound')}
         </h1>
         <Link
           to="/"
           className="rounded-full bg-[#D81B45] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#B01235] active:scale-95"
         >
-          חזרה לדף הבית
+          {t('watch.backHome')}
         </Link>
       </div>
     );
@@ -90,7 +93,10 @@ const WatchPage = () => {
     video.channel?._id ||
     (typeof video.channelId === 'string' ? video.channelId : null);
   const channelName = video.channelId?.name || video.channel?.name || '';
-  const categoryName = video.categoryId?.name || video.category?.name || '';
+  const categoryName = translateCategoryName(
+    video.categoryId?.name || video.category?.name || '',
+    i18n.language
+  );
   const views =
     typeof video.viewsCount === 'number'
       ? video.viewsCount
@@ -193,9 +199,8 @@ const WatchPage = () => {
                         d="m8.6 13.5 6.8 4m0-11-6.8 4"
                       />
                     </svg>
-                    שתף
+                    {t('watch.share')}
                   </button>
-                  
                 )}
                 <button
                   type="button"
@@ -205,8 +210,8 @@ const WatchPage = () => {
                   <span>🚫</span>
                   <span>דיווח</span>
                 </button>
-                        </div>
-                      </div>
+              </div>
+            </div>
 
             <div className="flex flex-wrap items-center gap-2.5 text-sm">
               {channelName &&
@@ -229,7 +234,7 @@ const WatchPage = () => {
               )}
               {views !== null && (
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {views.toLocaleString('he-IL')} צפיות
+                  {views.toLocaleString(i18n.language === 'en' ? 'en-US' : 'he-IL')} {t('watch.views')}
                 </span>
               )}
             </div>
@@ -248,7 +253,7 @@ const WatchPage = () => {
 
           {/* תיאור הסרטון */}
           <div className="whitespace-pre-line rounded-2xl bg-slate-100/80 p-5 text-sm leading-relaxed text-slate-700 shadow-xs dark:bg-[#161F33] dark:text-slate-300">
-            {video.description || 'אין תיאור לסרטון זה.'}
+            {video.description || t('watch.noDescription')}
           </div>
 
           {isShareOpen && (
@@ -259,13 +264,13 @@ const WatchPage = () => {
           )}
 
           {isReportOpen && (
-  <ReportModal
-    targetType="video"
-    targetId={activeVideoId}
-    targetName={video.title}
-    onClose={() => setIsReportOpen(false)}
-  />
-)}
+            <ReportModal
+              targetType="video"
+              targetId={activeVideoId}
+              targetName={video.title}
+              onClose={() => setIsReportOpen(false)}
+            />
+          )}
 
           {/* תגובות */}
           {activeVideoId && <CommentSection videoId={activeVideoId} />}

@@ -1,6 +1,8 @@
 
 // client/src/pages/HomePage.jsx
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { translateCategoryName } from '../i18n/categoryNames';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import VideoCard from '../components/video/VideoCard.jsx';
@@ -23,6 +25,7 @@ import {
 const FEED_PAGE_LIMIT = 30;
 
 export default function HomePage({ onCategoryBarChange }) {
+  const { t, i18n } = useTranslation();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -234,7 +237,7 @@ export default function HomePage({ onCategoryBarChange }) {
 
   const handleDeleteCategory = async (catId, catName, event) => {
     event.stopPropagation();
-    if (!window.confirm(`האם את בטוחה שברצונך למחוק את הקטגוריה "${catName}"?`)) return;
+    if (!window.confirm(t('categoryModal.deleteConfirm', { name: catName }))) return;
     try {
       await deleteCategoryApi(catId);
       setCategories((prev) => prev.filter((c) => String(c._id) !== String(catId)));
@@ -242,14 +245,14 @@ export default function HomePage({ onCategoryBarChange }) {
         handleSelectCategory('');
       }
     } catch (err) {
-      alert(err?.response?.data?.error?.message || 'שגיאה במחיקת הקטגוריה');
+      alert(err?.response?.data?.error?.message || t('categoryModal.deleteError'));
     }
   };
 
   const handleSaveCategory = async (e) => {
     e.preventDefault();
     if (!categoryNameInput.trim()) {
-      setCategoryModalError('שם הקטגוריה הוא שדה חובה');
+      setCategoryModalError(t('categoryModal.nameRequired'));
       return;
     }
     try {
@@ -273,7 +276,7 @@ export default function HomePage({ onCategoryBarChange }) {
       setIsCategoryModalOpen(false);
     } catch (err) {
       setCategoryModalError(
-        err?.response?.data?.error?.message || 'שגיאה בשמירת הקטגוריה'
+        err?.response?.data?.error?.message || t('categoryModal.saveError')
       );
     } finally {
       setSubmittingCategory(false);
@@ -292,7 +295,10 @@ export default function HomePage({ onCategoryBarChange }) {
   const remainingChunk = items.slice(6);
 
   return (
-    <main dir="rtl" className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8">
+    <main
+      dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
+      className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8"
+    >
       {/* 📌 פס הקטגוריות בלבד בראש העמוד */}
       <div className="mb-6 flex items-center justify-between gap-2 overflow-x-auto pb-2">
         <div className="flex items-center gap-2 overflow-x-auto">
@@ -305,7 +311,7 @@ export default function HomePage({ onCategoryBarChange }) {
                 : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >
-            הכל
+            {t('feed.all')}
           </button>
 
           {categories.map((category) => {
@@ -325,7 +331,7 @@ export default function HomePage({ onCategoryBarChange }) {
                   onClick={() => handleSelectCategory(id)}
                   className="outline-none"
                 >
-                  {category.name}
+                  {translateCategoryName(category.name, i18n.language)}
                 </button>
 
                 {isAdmin && (
@@ -333,7 +339,7 @@ export default function HomePage({ onCategoryBarChange }) {
                     <button
                       type="button"
                       onClick={(e) => handleOpenEditCategoryModal(category, e)}
-                      title="ערוך קטגוריה"
+                      title={t('categoryModal.editCategory')}
                       className="text-xs hover:text-amber-400 transition"
                     >
                       ✏️
@@ -341,7 +347,7 @@ export default function HomePage({ onCategoryBarChange }) {
                     <button
                       type="button"
                       onClick={(e) => handleDeleteCategory(id, category.name, e)}
-                      title="מחק קטגוריה"
+                      title={t('categoryModal.deleteCategory')}
                       className="text-xs hover:text-red-400 transition"
                     >
                       🗑️
@@ -359,7 +365,7 @@ export default function HomePage({ onCategoryBarChange }) {
             onClick={handleOpenAddCategoryModal}
             className="shrink-0 rounded-full bg-red-600 px-4 py-1.5 text-xs font-bold text-white shadow hover:bg-red-700 transition"
           >
-            + הוסף קטגוריה
+            + {t('feed.addCategory')}
           </button>
         )}
       </div>
@@ -397,8 +403,8 @@ export default function HomePage({ onCategoryBarChange }) {
         <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600 dark:border-slate-800 dark:bg-slate-900">
           <p>
             {hasFilters
-              ? 'לא נמצאו סרטונים התואמים לחיפוש או לקטגוריה שנבחרו.'
-              : 'עדיין לא פורסמו סרטונים.'}
+              ? t('feed.noResults')
+              : t('feed.noVideos')}
           </p>
         </div>
       ) : (
@@ -449,7 +455,7 @@ export default function HomePage({ onCategoryBarChange }) {
                 onClick={() => navigate('/shorts')}
                 className="text-xs font-bold text-red-600 hover:underline dark:text-red-400"
               >
-                הצג הכל ←
+                {t('nav.showAll')} ←
               </button>
             </div>
 
@@ -464,7 +470,7 @@ export default function HomePage({ onCategoryBarChange }) {
               </div>
             ) : shortsList.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
-                עדיין לא הועלו סרטוני שורטס
+                {t('feed.noShorts')}
               </div>
             ) : (
               <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700">
@@ -485,7 +491,7 @@ export default function HomePage({ onCategoryBarChange }) {
                         {short.title}
                       </h3>
                       <p className="mt-1 text-[10px] text-slate-300 truncate">
-                        {short.channelId?.name || 'ערוץ'}
+                        {short.channelId?.name || t('feed.channelFallback')}
                       </p>
                     </div>
                   </button>
@@ -540,7 +546,7 @@ export default function HomePage({ onCategoryBarChange }) {
                 onClick={handleLoadMore}
                 className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
               >
-                {loading ? 'טוען...' : 'טען עוד'}
+                {loading ? t('feed.loading') : t('feed.loadMore')}
               </button>
             </div>
           )}
@@ -550,9 +556,14 @@ export default function HomePage({ onCategoryBarChange }) {
       {/* 💡 מודאל להוספה / עריכה של קטגוריה עבור Admin */}
       {isCategoryModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dir-rtl dark:border-slate-800 dark:bg-slate-900">
+          <div
+            dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900"
+          >
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-              {editingCategory ? '✏️ עריכת קטגוריה' : '➕ הוספת קטגוריה חדשה'}
+              {editingCategory
+                ? `✏️ ${t('categoryModal.editTitle')}`
+                : `➕ ${t('categoryModal.addTitle')}`}
             </h3>
 
             {categoryModalError && (
@@ -564,12 +575,12 @@ export default function HomePage({ onCategoryBarChange }) {
             <form onSubmit={handleSaveCategory} className="mt-4 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  שם הקטגוריה *
+                  {t('categoryModal.nameLabel')} *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="לדוגמה: שיעורי עיון, מחשבה, הלכה..."
+                  placeholder={t('categoryModal.namePlaceholder')}
                   value={categoryNameInput}
                   onChange={(e) => setCategoryNameInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
@@ -578,11 +589,11 @@ export default function HomePage({ onCategoryBarChange }) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  תיאור (אופציונלי)
+                  {t('categoryModal.descriptionLabel')}
                 </label>
                 <textarea
                   rows={3}
-                  placeholder="תיאור קצר על סוג התוכן..."
+                  placeholder={t('categoryModal.descriptionPlaceholder')}
                   value={categoryDescInput}
                   onChange={(e) => setCategoryDescInput(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-sky-600 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
@@ -595,14 +606,18 @@ export default function HomePage({ onCategoryBarChange }) {
                   onClick={() => setIsCategoryModalOpen(false)}
                   className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
-                  ביטול
+                  {t('categoryModal.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={submittingCategory}
                   className="rounded-xl bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-50 transition"
                 >
-                  {submittingCategory ? 'שומר...' : editingCategory ? 'עדכן' : 'צור קטגוריה'}
+                  {submittingCategory
+                    ? t('categoryModal.saving')
+                    : editingCategory
+                      ? t('categoryModal.update')
+                      : t('categoryModal.create')}
                 </button>
               </div>
             </form>

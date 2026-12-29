@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import api from '../services/api';
 import { ensureSocketConnected, socket } from '../socket/socketClient';
 
-function formatTime(dateStr) {
+function formatTime(dateStr, language) {
   if (!dateStr) return '';
   try {
-    return new Date(dateStr).toLocaleString('he-IL', {
+    return new Date(dateStr).toLocaleString(language === 'en' ? 'en-US' : 'he-IL', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
@@ -19,37 +20,70 @@ function formatTime(dateStr) {
   }
 }
 
-function getNotificationBadge(type) {
+function getNotificationBadge(type, language) {
   switch (type) {
   case 'new_video':
     return {
-      label: 'סרטון חדש',
+      label: language === 'en' ? 'New video' : 'סרטון חדש',
       style: 'border border-red-200 bg-red-50 text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300',
     };
     case 'direct_share':
       return {
-        label: 'שיתוף סרטון',
+        label: language === 'en' ? 'Video share' : 'שיתוף סרטון',
         style: 'border border-rose-200 bg-rose-50 text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300',
       };
     case 'comment_tag':
       return {
-        label: 'תיוג בתגובה',
+        label: language === 'en' ? 'Comment mention' : 'תיוג בתגובה',
         style: 'border border-amber-200 bg-amber-50 text-[#B45309] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
       };
     case 'video_tag':
       return {
-        label: 'תיוג בסרטון',
+        label: language === 'en' ? 'Video mention' : 'תיוג בסרטון',
         style: 'border border-purple-200 bg-purple-50 text-purple-800 dark:border-purple-500/30 dark:bg-purple-500/10 dark:text-purple-300',
       };
     default:
       return {
-        label: 'התראה',
+        label: language === 'en' ? 'Notification' : 'התראה',
         style: 'border border-stone-200 bg-stone-100 text-[#475569] dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8]',
       };
   }
 }
 
+function getLocalizedNotificationMessage(item, language) {
+  const senderName =
+    item.senderId?.displayName ||
+    item.senderId?.username ||
+    (language === 'en' ? 'A user' : 'משתמש');
+  const videoTitle = item.videoId?.title
+    ? ` "${item.videoId.title}"`
+    : '';
+
+  if (item.type === 'direct_share') {
+    return language === 'en'
+      ? `${senderName} shared a video with you${videoTitle}`
+      : `${senderName} שיתף/ה איתך סרטון${videoTitle}`;
+  }
+  if (item.type === 'comment_tag') {
+    return language === 'en'
+      ? `${senderName} mentioned you in a comment${videoTitle}`
+      : `${senderName} תייג/ה אותך בתגובה${videoTitle}`;
+  }
+  if (item.type === 'video_tag') {
+    return language === 'en'
+      ? `${senderName} mentioned you in a video${videoTitle}`
+      : `${senderName} תייג/ה אותך בסרטון${videoTitle}`;
+  }
+  if (item.type === 'new_video') {
+    return language === 'en'
+      ? `${senderName} uploaded a new video${videoTitle}`
+      : `${senderName} העלה סרטון חדש${videoTitle}`;
+  }
+  return item.message || (language === 'en' ? 'Notification' : 'התראה');
+}
+
 export default function NotificationsPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const userId = user?._id || user?.id || null;
@@ -206,11 +240,11 @@ export default function NotificationsPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200/80 px-5 py-4 dark:border-slate-800/60 sm:px-6">
           <div className="flex items-center gap-3">
             <h1 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-              התראות
+              {t('notifications.title')}
             </h1>
             {unreadCount > 0 && (
               <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300">
-                {unreadCount} חדשות
+                {unreadCount} {i18n.language === 'en' ? 'new' : 'חדשות'}
               </span>
             )}
           </div>
@@ -225,7 +259,7 @@ export default function NotificationsPage() {
                   : 'border border-stone-200 bg-stone-50 text-[#475569] hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]'
               }`}
             >
-              הכל ({notifications.length})
+              {i18n.language === 'en' ? 'All' : 'הכל'} ({notifications.length})
             </button>
             <button
               type="button"
@@ -236,7 +270,7 @@ export default function NotificationsPage() {
                   : 'border border-stone-200 bg-stone-50 text-[#475569] hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840]'
               }`}
             >
-              לא נקראו ({unreadCount})
+              {i18n.language === 'en' ? 'Unread' : 'לא נקראו'} ({unreadCount})
             </button>
 
             {unreadCount > 0 && (
@@ -245,7 +279,7 @@ export default function NotificationsPage() {
                 onClick={handleMarkAllRead}
                 className="mr-1 rounded-full border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:bg-[#1D2840]"
               >
-                סמן הכל כנקרא
+                {t('notifications.markAllRead')}
               </button>
             )}
           </div>
@@ -283,13 +317,13 @@ export default function NotificationsPage() {
         ) : displayedNotifications.length === 0 ? (
           <div className="p-12 text-center">
             <p className="text-sm font-medium text-[#64748B] dark:text-[#94A3B8]">
-              {filter === 'unread' ? 'אין התראות שלא נקראו' : 'עדיין אין לך התראות'}
+              {filter === 'unread' ? t('notifications.noNotifications') : t('notifications.noNotifications')}
             </p>
           </div>
         ) : (
           <div className="divide-y divide-stone-200/70 dark:divide-slate-800/60">
             {displayedNotifications.map((item) => {
-              const badge = getNotificationBadge(item.type);
+              const badge = getNotificationBadge(item.type, i18n.language);
               const senderInitial = (
                 item.senderId?.displayName?.[0] ||
                 item.senderId?.username?.[0] ||
@@ -322,17 +356,19 @@ export default function NotificationsPage() {
                         {badge.label}
                       </span>
                       <span className="text-xs text-[#64748B] dark:text-[#94A3B8]">
-                        {formatTime(item.createdAt)}
+                        {formatTime(item.createdAt, i18n.language)}
                       </span>
                     </div>
 
                     <p className="text-sm font-semibold leading-relaxed text-[#0F172A] dark:text-white">
-                      {item.message}
+                      {getLocalizedNotificationMessage(item, i18n.language)}
                     </p>
 
                     {hasTargetVideo && (
                       <span className="mt-1.5 inline-block text-xs font-semibold text-[#D81B45] dark:text-rose-400">
-                        לחצי לצפייה בסרטון ←
+                        {i18n.language === 'en'
+                          ? 'Click to watch video'
+                          : 'לחצי לצפייה בסרטון ←'}
                       </span>
                     )}
                   </div>
