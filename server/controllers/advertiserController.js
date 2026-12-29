@@ -1,4 +1,5 @@
 import * as advertisingService from '../services/advertisingService.js';
+import { rankPreRollCampaigns } from '../services/adMatcherService.js';
 
 function handleControllerError(err, res, next) {
   if (err.statusCode) {
@@ -75,15 +76,27 @@ export async function trackAdEvent(req, res, next) {
   }
 }
 
-// 5. שליפת מודעות Pre-roll (מערך של עד 2 מודעות)
+// 5. שליפת מודעות Pre-roll (מערך של עד 2 מודעות, כולל התאמת AI ו-Fallback)
+// 5. שליפת מודעות Pre-roll ובאנר מלווה (כולל התאמת AI, גיוון מפרסמים ומכסת אורחים)
 export async function getPreRollAds(req, res, next) {
   try {
-    const { videoId, videoCategoryId, limit } = req.query ?? {};
+    const { videoId, videoCategoryId, limit, excludeIds: rawExcludeIds } = req.query ?? {};
+    const excludeIds =
+      typeof rawExcludeIds === 'string'
+        ? rawExcludeIds.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+
     const ads = await advertisingService.getPreRollAds({
       userId: req.user?._id || null,
       videoId: videoId || null,
       videoCategoryId: videoCategoryId || null,
       limit,
+      excludeIds,
+      aiRanker: (ctx) =>
+        rankPreRollCampaigns({
+          ...ctx,
+          userId: req.user?._id || null,
+        }),
     });
 
     return res.status(200).json({ success: true, data: ads });
