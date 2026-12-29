@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import logoLight from '../../assets/logo-light.png';
 import logoDark from '../../assets/logo-dark.png';
 
 const VideoPlayer = ({ youtubeVideoId, title, status }) => {
+  const { i18n } = useTranslation();
   const [started, setStarted] = useState(false);
   const isUnavailable =
     status === 'private' || status === 'hidden' || status === 'deleted';
@@ -115,16 +117,24 @@ const VideoPlayer = ({ youtubeVideoId, title, status }) => {
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10" />
 
           <div className="absolute bottom-4 left-4 z-10 flex h-[44px] items-center rounded-xl border border-white/20 bg-black/70 px-3 shadow-lg backdrop-blur-md sm:bottom-5 sm:left-5 sm:h-[52px] sm:px-4">
-            <img
-              src={logoLight}
-              alt="ידיד נפש"
-              className="h-7 w-auto object-contain dark:hidden sm:h-8"
-            />
-            <img
-              src={logoDark}
-              alt="ידיד נפש"
-              className="hidden h-7 w-auto object-contain dark:block sm:h-8"
-            />
+            {i18n.language === 'en' ? (
+              <span dir="ltr" className="text-sm font-black tracking-[0.08em] text-white">
+                YEDID NEFESH
+              </span>
+            ) : (
+              <>
+                <img
+                  src={logoLight}
+                  alt="ידיד נפש"
+                  className="h-7 w-auto object-contain dark:hidden sm:h-8"
+                />
+                <img
+                  src={logoDark}
+                  alt="ידיד נפש"
+                  className="hidden h-7 w-auto object-contain dark:block sm:h-8"
+                />
+              </>
+            )}
           </div>
 
           <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-[#D81B45] text-white shadow-2xl shadow-black/40 transition group-hover:scale-105 sm:h-20 sm:w-20">

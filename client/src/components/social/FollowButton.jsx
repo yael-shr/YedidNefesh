@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toggleSubscription } from '../../services/subscriptionService';
 
 function BellIcon({ filled = false }) {
@@ -26,6 +27,7 @@ export default function FollowButton({
   isOwner = false,
   onToggle,
 }) {
+  const { t } = useTranslation();
   const [subscriptionOverride, setSubscriptionOverride] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const overrideIsForChannel =
@@ -80,7 +82,7 @@ export default function FollowButton({
       }`}
     >
       <BellIcon filled={isSubscribed} />
-      <span>{isSubscribed ? 'עוקב' : 'עקוב'}</span>
+      <span>{isSubscribed ? t('channel.following') : t('channel.follow')}</span>
     </button>
   );
 }

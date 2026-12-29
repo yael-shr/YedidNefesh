@@ -30,6 +30,30 @@ const getAvailableVideoId = async (videoId) => {
   return video._id;
 };
 
+export const searchMentionUsers = async ({ search = '', limit = 8 } = {}) => {
+  const trimmed = typeof search === 'string' ? search.trim() : '';
+  const safeLimit = Math.min(Math.max(Number(limit) || 20, 1), 50);
+  const filter = {
+    deletedAt: null,
+    isAccountBlocked: { $ne: true },
+  };
+
+  if (trimmed) {
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escaped, 'i');
+    filter.$or = [
+      { username: regex },
+      { displayName: regex },
+    ];
+  }
+
+  return User.find(filter)
+    .select('_id username displayName avatarUrl')
+    .sort({ displayName: 1, username: 1 })
+    .limit(safeLimit)
+    .lean();
+};
+
 export const getFavorites = async (userId) => {
   const favorites = await Favorite.find({ userId })
     .sort({ createdAt: -1 })

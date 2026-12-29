@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { getMeApi } from '../../services/userService';
@@ -11,6 +12,7 @@ import {
 } from './advertiserUtils';
 
 export default function BusinessProfileSetup({ onSuccess }) {
+  const { i18n } = useTranslation();
   const { user, updateUserState } = useAuth();
   const [form, setForm] = useState({
     companyName: '',
@@ -31,12 +33,16 @@ export default function BusinessProfileSetup({ onSuccess }) {
     };
 
     if (payload.companyName.length < 2 || payload.companyName.length > 100) {
-      setError('שם החברה / העסק חייב להכיל בין 2 ל-100 תווים.');
+      setError(i18n.language === 'en'
+        ? 'Business name must contain 2–100 characters.'
+        : 'שם החברה / העסק חייב להכיל בין 2 ל-100 תווים.');
       return;
     }
 
     if (!payload.businessIdNumber || !payload.contactEmail) {
-      setError('יש למלא את כל שדות החובה להקמת הפרופיל העסקי.');
+      setError(i18n.language === 'en'
+        ? 'Please fill all required business profile fields.'
+        : 'יש למלא את כל שדות החובה להקמת הפרופיל העסקי.');
       return;
     }
 
@@ -65,13 +71,19 @@ export default function BusinessProfileSetup({ onSuccess }) {
     >
       <div className="mb-8 text-center">
         <span className="inline-flex items-center rounded-full border border-[#D81B45]/25 bg-[#D81B45]/10 px-3.5 py-1 text-xs font-semibold text-[#D81B45] dark:border-[#D81B45]/30 dark:bg-[#D81B45]/15 dark:text-rose-300">
-          מודול מפרסמים · YedidNefesh
+          {i18n.language === 'en'
+            ? 'Advertiser module · YedidNefesh'
+            : 'מודול מפרסמים · YedidNefesh'}
         </span>
         <h1 className="mt-4 text-3xl font-bold text-[#0F172A] dark:text-white">
-          הקמת פרופיל עסקי למפרסם
+          {i18n.language === 'en'
+            ? 'Create advertiser business profile'
+            : 'הקמת פרופיל עסקי למפרסם'}
         </h1>
         <p className="mt-2 text-sm text-[#64748B] dark:text-[#94A3B8]">
-          השלימו את פרטי העסק פעם אחת כדי לנהל קמפיינים, למקד קהל יעד ולעקוב אחר ביצועים ותקציב בזמן אמת.
+          {i18n.language === 'en'
+            ? 'Complete your business details once to manage campaigns, target audiences and track budget and performance.'
+            : 'השלימו את פרטי העסק פעם אחת כדי לנהל קמפיינים, למקד קהל יעד ולעקוב אחר ביצועים ותקציב בזמן אמת.'}
         </p>
       </div>
 

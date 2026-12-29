@@ -1,11 +1,11 @@
 // client/src/pages/ShortsPage.jsx
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../hooks/useAuth.js';
 import { getShortsApi } from '../services/videoService.js';
 
 export default function ShortsPage() {
-  const { user, isAuthenticated } = useAuth();
+  const { i18n } = useTranslation();
   const location = useLocation(); // מקבל את המידע מ-navigate של דף הבית
 
   const [shorts, setShorts] = useState([]);
@@ -83,16 +83,16 @@ export default function ShortsPage() {
       <div className="flex h-[70vh] flex-col items-center justify-center p-6 text-center dir-rtl">
         <div className="rounded-2xl bg-white p-8 shadow-sm dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-            🎬 אין סרטוני שורטס זמינים
+            🎬 {i18n.language === 'en' ? 'No shorts available' : 'אין סרטוני שורטס זמינים'}
           </h2>
           <p className="text-xs text-slate-500 mb-4">
-            {error || 'עדיין לא פורסמו סרטוני שורטס במערכת.'}
+            {error || (i18n.language === 'en' ? 'No shorts have been published yet.' : 'עדיין לא פורסמו סרטוני שורטס במערכת.')}
           </p>
           <Link
             to="/"
             className="rounded-full bg-red-600 px-5 py-2 text-xs font-bold text-white hover:bg-red-700 transition"
           >
-            חזרה לדף הבית
+            {i18n.language === 'en' ? 'Back to home' : 'חזרה לדף הבית'}
           </Link>
         </div>
       </div>
@@ -104,7 +104,10 @@ export default function ShortsPage() {
   const category = currentVideo.categoryId || {};
 
   return (
-    <main dir="rtl" className="flex h-[85vh] w-full items-center justify-center p-2 sm:p-4">
+    <main
+      dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
+      className="flex h-[85vh] w-full items-center justify-center p-2 sm:p-4"
+    >
       <div className="relative flex h-full max-h-[750px] w-full max-w-[420px] flex-col overflow-hidden rounded-3xl bg-black shadow-2xl ring-1 ring-slate-800">
 
         {/* 1. נגן הווידאו */}
@@ -120,7 +123,7 @@ export default function ShortsPage() {
             />
           ) : (
             <div className="flex h-full items-center justify-center text-xs text-slate-400">
-              נגן שורטס אינו זמין
+              {i18n.language === 'en' ? 'Shorts player unavailable' : 'נגן שורטס אינו זמין'}
             </div>
           )}
 
@@ -139,7 +142,7 @@ export default function ShortsPage() {
                     />
                   ) : (
                     <div className="flex h-9 w-9 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">
-                      {(channel.name || 'ע').charAt(0)}
+                      {(channel.name || (i18n.language === 'en' ? 'C' : 'ע')).charAt(0)}
                     </div>
                   )}
                 </Link>
@@ -148,7 +151,7 @@ export default function ShortsPage() {
                   to={`/channel/${channel._id}`}
                   className="text-xs font-bold text-white hover:underline truncate"
                 >
-                  @{channel.name || 'ערוץ תוכן'}
+                  @{channel.name || (i18n.language === 'en' ? 'Channel' : 'ערוץ תוכן')}
                 </Link>
 
                 {category.name && (
@@ -171,7 +174,7 @@ export default function ShortsPage() {
             type="button"
             onClick={handlePrev}
             disabled={currentIndex === 0}
-            title="שורט קודם"
+            title={i18n.language === 'en' ? 'Previous short' : 'שורט קודם'}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900/80 text-white shadow-lg backdrop-blur-md hover:bg-slate-800 disabled:opacity-30 transition"
           >
             ▲
@@ -185,7 +188,7 @@ export default function ShortsPage() {
             type="button"
             onClick={handleNext}
             disabled={currentIndex === shorts.length - 1}
-            title="שורט הבא"
+            title={i18n.language === 'en' ? 'Next short' : 'שורט הבא'}
             className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-900/80 text-white shadow-lg backdrop-blur-md hover:bg-slate-800 disabled:opacity-30 transition"
           >
             ▼

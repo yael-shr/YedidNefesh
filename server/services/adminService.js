@@ -81,7 +81,7 @@ export const updateUserBlockStatus = async (
   return user;
 };
 
-export const listUsersForAdmin = async ({ email = '', search = '', page = 1, limit = 20 } = {}) => {
+export const listUsersForAdmin = async ({ email = '', search = '', page = 1, limit = 8 } = {}) => {
   const filter = { deletedAt: null };
 
   if (email?.trim()) {
@@ -92,7 +92,7 @@ export const listUsersForAdmin = async ({ email = '', search = '', page = 1, lim
   }
 
   const pageNum = Math.max(Number(page) || 1, 1);
-  const limitNum = Math.min(Math.max(Number(limit) || 20, 1), 100);
+  const limitNum = Math.min(Math.max(Number(limit) || 8, 1), 100);
   const skip = (pageNum - 1) * limitNum;
 
   const [users, total] = await Promise.all([
@@ -217,13 +217,36 @@ export const resolveReport = async (reportId, adminId, { action }) => {
 };
 
 // שליפת כל הערוצים למנהל (כולל חסומים)
-export const listChannelsForAdmin = async () => {
-  const channels = await Channel.find({ deletedAt: null })
+export const listChannelsForAdmin = async ({ search = '', page = 1, limit = 8 } = {}) => {
+  const filter = { deletedAt: null };
+  if (search?.trim()) {
+    const regex = { $regex: search.trim(), $options: 'i' };
+    filter.$or = [{ name: regex }, { description: regex }];
+  }
+
+  const pageNum = Math.max(Number(page) || 1, 1);
+  const limitNum = Math.min(Math.max(Number(limit) || 8, 1), 50);
+  const skip = (pageNum - 1) * limitNum;
+
+  const [channels, total] = await Promise.all([
+    Channel.find(filter)
     .select('name description followersCount totalViews isBlocked blockedReason createdAt')
     .sort({ createdAt: -1 })
-    .lean();
+    .skip(skip)
+    .limit(limitNum)
+    .lean(),
+    Channel.countDocuments(filter),
+  ]);
 
-  return channels;
+  return {
+    channels,
+    pagination: {
+      page: pageNum,
+      limit: limitNum,
+      total,
+      totalPages: Math.ceil(total / limitNum),
+    },
+  };
 };
 
 // חסימה / שחרור ערוץ + תיעוד ב-AuditLog

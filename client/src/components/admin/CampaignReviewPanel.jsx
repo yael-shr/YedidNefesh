@@ -1,15 +1,28 @@
+import { useTranslation } from 'react-i18next';
+
 export function CampaignReviewPanel({
   campaigns,
   rejectionReasons,
   onReasonChange,
   onReview,
 }) {
+  const { i18n } = useTranslation();
   return (
     <div className="space-y-4">
-      <Header title="קמפיינים ממומנים הממתינים לאישור מנהל" count={campaigns.length} />
+      <Header
+        title={i18n.language === 'en'
+          ? 'Sponsored campaigns awaiting approval'
+          : 'קמפיינים ממומנים הממתינים לאישור מנהל'}
+        count={campaigns.length}
+      />
 
       {campaigns.length === 0 ? (
-        <EmptyState icon="🎉" title="אין כרגע קמפיינים חדשים הממתינים לאישור." />
+        <EmptyState
+          icon="🎉"
+          title={i18n.language === 'en'
+            ? 'No campaigns are currently awaiting approval.'
+            : 'אין כרגע קמפיינים חדשים הממתינים לאישור.'}
+        />
       ) : (
         <div className="space-y-4">
           {campaigns.map((campaign) => (
@@ -22,11 +35,11 @@ export function CampaignReviewPanel({
                   <div className="flex items-center gap-2">
                     <StatusBadge>⏳ {campaign.status || 'pending'}</StatusBadge>
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-[#0F1629] dark:text-slate-300">
-                      תקציב: ₪{Number(campaign.budgetTotal || 0).toLocaleString()}
+                      {i18n.language === 'en' ? 'Budget' : 'תקציב'}: ₪{Number(campaign.budgetTotal || 0).toLocaleString()}
                     </span>
                   </div>
                   <h3 className="text-lg font-bold text-[#0F172A] dark:text-white">
-                    {campaign.name || campaign.creative?.title || 'קמפיין פרסומי ללא שם'}
+                    {campaign.name || campaign.creative?.title || (i18n.language === 'en' ? 'Unnamed campaign' : 'קמפיין פרסומי ללא שם')}
                   </h3>
                   {campaign.creative?.targetUrl && (
                     <a
@@ -43,23 +56,25 @@ export function CampaignReviewPanel({
 
                 <div className="flex gap-2.5 self-end sm:self-auto">
                   <ActionButton onClick={() => onReview(campaign._id, 'approved')} tone="success">
-                    ✓ אישור לעלייה
+                    ✓ {i18n.language === 'en' ? 'Approve' : 'אישור לעלייה'}
                   </ActionButton>
                   <ActionButton onClick={() => onReview(campaign._id, 'rejected')} tone="danger">
-                    ✕ דחיית קמפיין
+                    ✕ {i18n.language === 'en' ? 'Reject campaign' : 'דחיית קמפיין'}
                   </ActionButton>
                 </div>
               </div>
 
               <label htmlFor={`rejection-${campaign._id}`} className="mt-4 mb-1.5 block text-xs font-medium text-slate-500">
-                נימוק לדחייה
+                {i18n.language === 'en' ? 'Rejection reason' : 'נימוק לדחייה'}
               </label>
               <input
                 id={`rejection-${campaign._id}`}
                 type="text"
                 value={rejectionReasons[campaign._id] || ''}
                 onChange={(event) => onReasonChange(campaign._id, event.target.value)}
-                placeholder="הזן נימוק ברור לדחייה..."
+                placeholder={i18n.language === 'en'
+                  ? 'Enter a clear rejection reason...'
+                  : 'הזן נימוק ברור לדחייה...'}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-[#0F172A] outline-none focus:border-[#D81B45] dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]"
               />
             </article>
@@ -71,10 +86,13 @@ export function CampaignReviewPanel({
 }
 
 export function Header({ title, count }) {
+  const { i18n } = useTranslation();
   return (
     <div className="flex items-center justify-between">
       <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">{title}</h2>
-      <span className="text-xs font-medium text-slate-500">סה״כ: {count}</span>
+      <span className="text-xs font-medium text-slate-500">
+        {i18n.language === 'en' ? 'Total' : 'סה״כ'}: {count}
+      </span>
     </div>
   );
 }

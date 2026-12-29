@@ -13,6 +13,14 @@ export function useAdminDashboard(showMessage) {
   const [usersList, setUsersList] = useState([]);
   const [channelsList, setChannelsList] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [usersPagination, setUsersPagination] = useState({
+    page: 1,
+    totalPages: 1,
+  });
+  const [channelsPagination, setChannelsPagination] = useState({
+    page: 1,
+    totalPages: 1,
+  });
 
   const fetchAdminData = useCallback(async () => {
     try {
@@ -20,8 +28,8 @@ export function useAdminDashboard(showMessage) {
         await Promise.allSettled([
           api.get('/admin/campaigns?status=pending'),
           api.get('/admin/reports?status=pending'),
-          api.get('/admin/users'),
-          api.get('/admin/channels'),
+          api.get('/admin/users', { params: { page: 1, limit: 8 } }),
+          api.get('/admin/channels', { params: { page: 1, limit: 8 } }),
         ]);
 
       if (campaignsRes.status === 'fulfilled') {
@@ -35,13 +43,15 @@ export function useAdminDashboard(showMessage) {
       }
 
       if (usersRes.status === 'fulfilled') {
-        const usersData = getPayloadList(usersRes.value, 'users');
-        setUsersList(Array.isArray(usersData) ? usersData : []);
+        const payload = usersRes.value?.data?.data;
+        setUsersList(Array.isArray(payload?.users) ? payload.users : []);
+        setUsersPagination(payload?.pagination || { page: 1, totalPages: 1 });
       }
 
       if (channelsRes.status === 'fulfilled') {
-        const channelsData = getPayloadList(channelsRes.value, 'channels');
-        setChannelsList(Array.isArray(channelsData) ? channelsData : []);
+        const payload = channelsRes.value?.data?.data;
+        setChannelsList(Array.isArray(payload?.channels) ? payload.channels : []);
+        setChannelsPagination(payload?.pagination || { page: 1, totalPages: 1 });
       }
     } catch {
       showMessage('error', 'שגיאה בטעינת נתוני הניהול מהשרת');
@@ -55,8 +65,8 @@ export function useAdminDashboard(showMessage) {
     Promise.allSettled([
       api.get('/admin/campaigns?status=pending'),
       api.get('/admin/reports?status=pending'),
-      api.get('/admin/users'),
-      api.get('/admin/channels'),
+      api.get('/admin/users', { params: { page: 1, limit: 8 } }),
+      api.get('/admin/channels', { params: { page: 1, limit: 8 } }),
     ]).then(([campaignsRes, reportsRes, usersRes, channelsRes]) => {
       if (!active) return;
       if (campaignsRes.status === 'fulfilled') {
@@ -68,12 +78,14 @@ export function useAdminDashboard(showMessage) {
         setReports(Array.isArray(data) ? data : []);
       }
       if (usersRes.status === 'fulfilled') {
-        const data = getPayloadList(usersRes.value, 'users');
-        setUsersList(Array.isArray(data) ? data : []);
+        const payload = usersRes.value?.data?.data;
+        setUsersList(Array.isArray(payload?.users) ? payload.users : []);
+        setUsersPagination(payload?.pagination || { page: 1, totalPages: 1 });
       }
       if (channelsRes.status === 'fulfilled') {
-        const data = getPayloadList(channelsRes.value, 'channels');
-        setChannelsList(Array.isArray(data) ? data : []);
+        const payload = channelsRes.value?.data?.data;
+        setChannelsList(Array.isArray(payload?.channels) ? payload.channels : []);
+        setChannelsPagination(payload?.pagination || { page: 1, totalPages: 1 });
       }
       setLoading(false);
     });
@@ -196,6 +208,70 @@ export function useAdminDashboard(showMessage) {
     [showMessage]
   );
 
+  const loadMoreUsers = useCallback(async () => {
+    if (usersPagination.page >= usersPagination.totalPages) return;
+    const nextPage = usersPagination.page + 1;
+
+    try {
+      const response = await api.get('/admin/users', {
+        params: { page: nextPage, limit: 8 },
+      });
+      const payload = response?.data?.data;
+      const nextUsers = Array.isArray(payload?.users) ? payload.users : [];
+      setUsersList((current) => {
+        const existingIds = new Set(current.map((user) => String(user._id)));
+        return [
+          ...current,
+          ...nextUsers.filter((user) => !existingIds.has(String(user._id))),
+        ];
+      });
+      setUsersPagination(payload?.pagination || {
+        page: nextPage,
+        totalPages: nextPage,
+      });
+    } catch (err) {
+      showMessage(
+        'error',
+        err.response?.data?.error?.message || 'שגיאה בטעינת משתמשים נוספים'
+      );
+    }
+  }, [showMessage, usersPagination]);
+
+  const loadMoreChannels = useCallback(async () => {
+    if (channelsPagination.page >= channelsPagination.totalPages) return;
+    const nextPage = channelsPagination.page + 1;
+
+    try {
+      const response = await api.get('/admin/channels', {
+        params: { page: nextPage, limit: 8 },
+      });
+      const payload = response?.data?.data;
+      const nextChannels = Array.isArray(payload?.channels)
+        ? payload.channels
+        : [];
+      setChannelsList((current) => {
+        const existingIds = new Set(
+          current.map((channel) => String(channel._id))
+        );
+        return [
+          ...current,
+          ...nextChannels.filter(
+            (channel) => !existingIds.has(String(channel._id))
+          ),
+        ];
+      });
+      setChannelsPagination(payload?.pagination || {
+        page: nextPage,
+        totalPages: nextPage,
+      });
+    } catch (err) {
+      showMessage(
+        'error',
+        err.response?.data?.error?.message || 'שגיאה בטעינת ערוצים נוספים'
+      );
+    }
+  }, [channelsPagination, showMessage]);
+
   return {
     campaigns,
     reports,
@@ -207,5 +283,9 @@ export function useAdminDashboard(showMessage) {
     resolveReport,
     toggleUserBlock,
     toggleChannelBlock,
+    usersPagination,
+    channelsPagination,
+    loadMoreUsers,
+    loadMoreChannels,
   };
 }

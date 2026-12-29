@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { publishVideo, getActiveCategories } from '../services/videoService';
+import { translateCategoryName } from '../i18n/categoryNames';
 
 const FALLBACK_CATEGORIES = [
   { _id: '65f1a2b3c4d5e6f7a8b9c011', name: 'פרשת שבוע' },
@@ -18,6 +20,7 @@ const extractYoutubeId = (url) => {
 };
 
 export default function PublishVideoPage() {
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
@@ -69,7 +72,9 @@ export default function PublishVideoPage() {
     setError('');
 
     if (!previewVideoId) {
-      setError('יש להזין קישור YouTube תקין');
+      setError(i18n.language === 'en'
+        ? 'Please enter a valid YouTube URL'
+        : 'יש להזין קישור YouTube תקין');
       return;
     }
 
@@ -92,7 +97,10 @@ export default function PublishVideoPage() {
       navigate(`/channel/${video.channelId}`);
     } catch (err) {
       setError(
-        err.response?.data?.error?.message || 'אירעה שגיאה בפרסום הסרטון'
+        err.response?.data?.error?.message ||
+          (i18n.language === 'en'
+            ? 'An error occurred while publishing'
+            : 'אירעה שגיאה בפרסום הסרטון')
       );
     } finally {
       setLoading(false);
@@ -105,11 +113,13 @@ export default function PublishVideoPage() {
         <div className="flex items-center gap-2.5">
           <span className="h-3 w-3 rounded-full bg-[#D81B45]" />
           <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white sm:text-3xl">
-            פרסום סרטון חדש לערוץ
+            {t('publish.title')}
           </h1>
         </div>
         <p className="mt-1.5 text-sm text-[#475569] dark:text-[#94A3B8]">
-          הדביקי קישור לסרטון YouTube ציבורי או לא-רשום (Unlisted) לצורך אימות והטמעה בערוץ.
+          {i18n.language === 'en'
+            ? 'Paste a public or unlisted YouTube video URL for verification and channel embedding.'
+            : 'הדביקי קישור לסרטון YouTube ציבורי או לא-רשום (Unlisted) לצורך אימות והטמעה בערוץ.'}
         </p>
       </div>
 
@@ -132,7 +142,7 @@ export default function PublishVideoPage() {
               htmlFor="publish-youtubeUrl"
               className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
             >
-              קישור YouTube *
+              {t('publish.youtubeUrl')} *
             </label>
             <input
               id="publish-youtubeUrl"
@@ -152,7 +162,7 @@ export default function PublishVideoPage() {
               htmlFor="publish-title"
               className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
             >
-              כותרת הסרטון *
+              {t('publish.videoTitle')} *
             </label>
             <input
               id="publish-title"
@@ -163,7 +173,9 @@ export default function PublishVideoPage() {
               maxLength={100}
               value={formData.title}
               onChange={handleChange}
-              placeholder="לדוגמה: שיעור שבועי בפרשת השבוע"
+              placeholder={i18n.language === 'en'
+                ? 'Example: Weekly Torah portion lecture'
+                : 'לדוגמה: שיעור שבועי בפרשת השבוע'}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
@@ -174,7 +186,7 @@ export default function PublishVideoPage() {
                 htmlFor="publish-categoryId"
                 className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
               >
-                קטגוריה *
+                {t('publish.category')} *
               </label>
               <select
                 id="publish-categoryId"
@@ -189,7 +201,7 @@ export default function PublishVideoPage() {
                     value={cat._id}
                     className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white"
                   >
-                    {cat.name}
+                    {translateCategoryName(cat.name, i18n.language)}
                   </option>
                 ))}
               </select>
@@ -200,7 +212,7 @@ export default function PublishVideoPage() {
                 htmlFor="publish-tagsText"
                 className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
               >
-                תגיות (מופרדות בפסיק)
+                {i18n.language === 'en' ? 'Tags (comma separated)' : 'תגיות (מופרדות בפסיק)'}
               </label>
               <input
                 id="publish-tagsText"
@@ -208,7 +220,9 @@ export default function PublishVideoPage() {
                 name="tagsText"
                 value={formData.tagsText}
                 onChange={handleChange}
-                placeholder="אמונה, פרשת שבוע, חיזוק"
+                placeholder={i18n.language === 'en'
+                  ? 'Faith, Torah portion, inspiration'
+                  : 'אמונה, פרשת שבוע, חיזוק'}
                 className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
               />
             </div>
@@ -219,7 +233,7 @@ export default function PublishVideoPage() {
               htmlFor="publish-description"
               className="mb-1.5 block text-sm font-semibold text-[#0F172A] dark:text-slate-200"
             >
-              תיאור הסרטון
+              {t('publish.description')}
             </label>
             <textarea
               id="publish-description"
@@ -228,14 +242,16 @@ export default function PublishVideoPage() {
               maxLength={2000}
               value={formData.description}
               onChange={handleChange}
-              placeholder="תקציר השיעור או ההרצאה..."
+              placeholder={i18n.language === 'en'
+                ? 'Lecture or talk summary...'
+                : 'תקציר השיעור או ההרצאה...'}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-4 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
             <span className="mb-2 block text-sm font-semibold text-[#0F172A] dark:text-slate-200">
-              סטטוס פרסום
+              {i18n.language === 'en' ? 'Publication status' : 'סטטוס פרסום'}
             </span>
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-sm text-[#0F172A] transition hover:border-[#D81B45]/40 hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:border-[#D81B45]/40 dark:hover:bg-[#1D2840]">
@@ -247,7 +263,7 @@ export default function PublishVideoPage() {
                   onChange={handleChange}
                   className="accent-[#D81B45]"
                 />
-                <span>מפורסם (published)</span>
+                <span>{i18n.language === 'en' ? 'Published' : 'מפורסם (published)'}</span>
               </label>
               <label className="flex cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-stone-50 px-4 py-2 text-sm text-[#0F172A] transition hover:border-amber-400/50 hover:bg-stone-100 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:border-amber-500/40 dark:hover:bg-[#1D2840]">
                 <input
@@ -258,7 +274,7 @@ export default function PublishVideoPage() {
                   onChange={handleChange}
                   className="accent-[#D97706]"
                 />
-                <span>טיוטה (draft)</span>
+                <span>{i18n.language === 'en' ? 'Draft' : 'טיוטה (draft)'}</span>
               </label>
             </div>
           </div>
@@ -269,14 +285,14 @@ export default function PublishVideoPage() {
               onClick={() => navigate(-1)}
               className="rounded-full border border-stone-200 bg-white px-5 py-2.5 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
             >
-              ביטול
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-6 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loading ? 'מאמת ומפרסם...' : 'פרסם סרטון'}
+              {loading ? t('common.saving') : t('publish.publish')}
             </button>
           </div>
         </form>
@@ -284,13 +300,13 @@ export default function PublishVideoPage() {
         {/* פאנל תצוגה מקדימה של הסרטון משמאל */}
         <aside className="space-y-4 rounded-2xl border border-stone-200/80 bg-white p-6 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] lg:col-span-2 lg:self-start">
           <h2 className="text-base font-bold text-[#0F172A] dark:text-white">
-            תצוגה מקדימה
+            {i18n.language === 'en' ? 'Preview' : 'תצוגה מקדימה'}
           </h2>
           {previewVideoId ? (
             <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-stone-100 dark:border-slate-800/80 dark:bg-[#0F1629]">
               <img
                 src={`https://img.youtube.com/vi/${previewVideoId}/hqdefault.jpg`}
-                alt="תצוגה מקדימה של הסרטון"
+                alt={i18n.language === 'en' ? 'Video preview' : 'תצוגה מקדימה של הסרטון'}
                 className="aspect-video w-full object-cover"
               />
               <div
@@ -305,13 +321,18 @@ export default function PublishVideoPage() {
               <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-[#D81B45]/10 text-[#D81B45] dark:bg-[#D81B45]/15 dark:text-rose-400">
                 ▶
               </span>
-              התצוגה המקדימה תופיע כאן לאחר הדבקת קישור YouTube תקין.
+              {i18n.language === 'en'
+                ? 'The preview will appear after a valid YouTube URL is pasted.'
+                : 'התצוגה המקדימה תופיע כאן לאחר הדבקת קישור YouTube תקין.'}
             </div>
           )}
 
           <div className="space-y-2 border-t border-stone-200/70 pt-4 dark:border-slate-800/60">
             <p className="line-clamp-2 text-base font-bold text-[#0F172A] dark:text-white">
-              {formData.title || 'כותרת הסרטון תוצג כאן'}
+              {formData.title ||
+                (i18n.language === 'en'
+                  ? 'Video title will appear here'
+                  : 'כותרת הסרטון תוצג כאן')}
             </p>
             {formData.tagsText && (
               <div className="flex flex-wrap gap-1.5 pt-1">

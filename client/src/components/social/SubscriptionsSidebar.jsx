@@ -45,7 +45,7 @@ export default function SubscriptionsSidebar() {
             to="/profile"
             className="text-[11px] font-semibold text-[#D81B45] hover:underline"
           >
-            הצג הכל
+            {t('nav.showAll')}
           </Link>
         </div>
 

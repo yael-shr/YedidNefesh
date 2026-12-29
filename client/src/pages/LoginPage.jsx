@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import Logo from '../components/common/Logo';
 
 export const LoginPage = ({ isModal = false, onSuccess }) => {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -40,10 +42,10 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
           <Logo />
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-white">
-              התחברות לחשבון
+              {t('auth.loginTitle')}
             </h1>
             <p className="mt-1 text-sm text-[#64748B] dark:text-[#94A3B8]">
-              {isModal ? 'התחברי כדי לסמן לייק ולהשתתף בקהילה' : 'שמחים לראות אותך שוב ב-YedidNefesh'}
+              {isModal ? t('auth.modalLoginSubtitle') : t('auth.loginSubtitle')}
             </p>
           </div>
         </div>
@@ -63,7 +65,7 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
               htmlFor="login-email"
               className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]"
             >
-              דוא"ל
+              {t('auth.email')}
             </label>
             <input
               id="login-email"
@@ -83,7 +85,7 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
               htmlFor="login-password"
               className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]"
             >
-              סיסמה
+              {t('auth.password')}
             </label>
             <input
               id="login-password"
@@ -102,7 +104,7 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
             to="/forgot-password"
             className="text-xs font-medium text-[#D81B45] hover:underline dark:text-rose-400"
           >
-            שכחתי סיסמה?
+            {t('auth.forgotPassword')}
           </Link>
         </div>
           <button
@@ -110,18 +112,18 @@ export const LoginPage = ({ isModal = false, onSuccess }) => {
             disabled={submitting}
             className="mt-2 w-full rounded-full bg-[#D81B45] px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'מתחבר...' : 'התחברות'}
+            {submitting ? t('auth.loggingIn') : t('nav.login')}
           </button>
         </form>
          
 
         <p className="mt-6 border-t border-stone-200/70 pt-5 text-center text-sm text-[#475569] dark:border-slate-800/60 dark:text-[#94A3B8]">
-          עדיין אין לך חשבון?{' '}
+          {t('auth.noAccount')}{' '}
           <Link
             to="/register"
             className="font-semibold text-[#D81B45] transition hover:underline dark:text-rose-400"
           >
-            הרשמה כאן
+            {t('auth.registerHere')}
           </Link>
         </p>
       </div>

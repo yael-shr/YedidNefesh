@@ -1,6 +1,7 @@
 // src/App.jsx
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 
 import { AuthProvider } from './context/AuthContext.jsx';
 import { useAuth } from './hooks/useAuth.js';
@@ -8,6 +9,7 @@ import { ProtectedRoute } from './components/Guards/ProtectedRoute';
 import { RoleGuard } from './components/Guards/RoleGuard';
 import Logo from './components/common/Logo';
 import ThemeToggle from './components/common/ThemeToggle';
+import LanguageToggle from './components/common/LanguageToggle';
 import NotificationBell from './components/notifications/NotificationBell.jsx';
 import { getMySubscriptions } from './services/subscriptionService';
 
@@ -42,6 +44,7 @@ const RouteLoading = () => (
 // סרגל ניווט עליון דינמי
 const Navigation = () => {
   const { user, logout, isAuthenticated } = useAuth();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [isPersonalMenuOpen, setIsPersonalMenuOpen] = useState(false);
@@ -150,7 +153,7 @@ const Navigation = () => {
                 ref={personalMenuButtonRef}
                 type="button"
                 onClick={() => setIsPersonalMenuOpen(true)}
-                aria-label="פתח תפריט אישי"
+                aria-label={t('nav.menu')}
                 aria-expanded={isPersonalMenuOpen}
                 aria-controls="personal-navigation-menu"
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-200/80 bg-white text-[#475569] shadow-xs transition hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-slate-300 dark:hover:bg-[#1D2840] dark:hover:text-white"
@@ -170,12 +173,12 @@ const Navigation = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="חיפוש הרצאות, מרצים או נושאים..."
+                placeholder={t('nav.searchPlaceholder')}
                 className="w-full bg-transparent px-4 py-1.5 text-sm text-slate-900 placeholder-slate-400 outline-none dark:text-slate-100 dark:placeholder-slate-500"
               />
               <button
                 type="submit"
-                aria-label="חיפוש"
+                aria-label={t('nav.search')}
                 className="flex h-9 items-center justify-center border-r border-slate-200 bg-slate-100 px-4 text-slate-600 transition hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-700/60 dark:text-slate-300 dark:hover:bg-slate-700"
               >
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -188,6 +191,7 @@ const Navigation = () => {
           {/* צד שמאל: מצב כהה/בהיר, התראות, יצירה ופרופיל */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeToggle />
+            <LanguageToggle />
             {isAuthenticated ? (
               <>
                 {/* כפתור דשבורד מנהל (מוצג למנהלי מערכת בלבד) */}
@@ -197,7 +201,7 @@ const Navigation = () => {
                     className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-[#92400E] shadow-xs transition hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
                   >
                     <span>🛡️</span>
-                    <span>דשבורד מנהל</span>
+                    <span>{t('nav.adminDashboard')}</span>
                   </Link>
                 )}
 
@@ -208,7 +212,7 @@ const Navigation = () => {
                     to="/publish"
                     className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-600 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
                   >
-                    + יצירה
+                    + {t('nav.create')}
                   </Link>
                 )}
 
@@ -221,7 +225,7 @@ const Navigation = () => {
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 text-xs font-bold text-white dark:bg-slate-200 dark:text-slate-900">
                       {user?.displayName?.[0]?.toUpperCase() || 'U'}
                     </span>
-                    <span className="hidden sm:inline">{user?.displayName || 'פרופיל'}</span>
+                    <span className="hidden sm:inline">{user?.displayName || t('nav.profile')}</span>
                   </Link>
                   <div className="invisible absolute left-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:opacity-100">
                     <div className="w-44 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-700 dark:bg-slate-800">
@@ -230,7 +234,7 @@ const Navigation = () => {
                           to={`/channel/${user.channelId}`}
                           className="mt-1 block rounded-lg px-3 py-2 text-right text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
                         >
-                          הערוץ שלי
+                          {t('nav.myChannel')}
                         </Link>
                       )}
                       <button
@@ -238,7 +242,7 @@ const Navigation = () => {
                         onClick={logout}
                         className="mt-1 block w-full rounded-lg px-3 py-2 text-right text-sm font-medium text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50"
                       >
-                        התנתק
+                        {t('nav.logout')}
                       </button>
                     </div>
                   </div>
@@ -250,13 +254,13 @@ const Navigation = () => {
                   to="/login"
                   className="rounded-full border border-slate-200 px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
-                  התחברות
+                  {t('nav.login')}
                 </Link>
                 <Link
                   to="/register"
                   className="rounded-full bg-red-600 px-4 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
                 >
-                  הרשמה
+                  {t('nav.register')}
                 </Link>
               </>
             )}
@@ -270,7 +274,7 @@ const Navigation = () => {
           <button
             type="button"
             tabIndex={isPersonalMenuOpen ? 0 : -1}
-            aria-label="סגור תפריט אישי"
+            aria-label={t('common.close')}
             aria-hidden={!isPersonalMenuOpen}
             onClick={closePersonalMenu}
             className={`fixed inset-0 z-[60] bg-black/50 transition-opacity duration-300 ${
@@ -282,10 +286,12 @@ const Navigation = () => {
             id="personal-navigation-menu"
             role="dialog"
             aria-modal={isPersonalMenuOpen}
-            aria-label="תפריט אישי"
+            aria-label={t('nav.menu')}
             aria-hidden={!isPersonalMenuOpen}
-            className={`fixed inset-y-0 right-0 z-[70] flex h-dvh w-80 max-w-[85vw] flex-col border-l border-stone-200 bg-white shadow-2xl transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-[#0F1629] ${
-              isPersonalMenuOpen ? 'translate-x-0' : 'translate-x-full'
+            className={`fixed inset-y-0 z-[70] flex h-dvh w-80 max-w-[85vw] flex-col border-stone-200 bg-white shadow-2xl transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-[#0F1629] ${
+              i18n.language === 'en'
+                ? `left-0 border-r ${isPersonalMenuOpen ? 'translate-x-0' : '-translate-x-full'}`
+                : `right-0 border-l ${isPersonalMenuOpen ? 'translate-x-0' : 'translate-x-full'}`
             }`}
           >
             <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4 dark:border-slate-800">
@@ -294,7 +300,7 @@ const Navigation = () => {
                 ref={personalMenuCloseRef}
                 type="button"
                 onClick={closePersonalMenu}
-                aria-label="סגור תפריט אישי"
+                aria-label={t('common.close')}
                 className="flex h-9 w-9 items-center justify-center rounded-full text-slate-500 transition hover:bg-stone-100 hover:text-[#0F172A] dark:text-slate-300 dark:hover:bg-[#1D2840] dark:hover:text-white"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -302,41 +308,41 @@ const Navigation = () => {
                 </svg>
               </button>
             </div>
-            <nav aria-label="קישורים אישיים" className="flex-1 space-y-1 overflow-y-auto p-4">
+            <nav aria-label={t('nav.menu')} className="flex-1 space-y-1 overflow-y-auto p-4">
               <Link
                 to="/history"
                 onClick={closePersonalMenu}
                 className="block rounded-xl px-4 py-3 text-right text-sm font-medium text-[#0F172A] transition hover:bg-stone-100 dark:text-slate-100 dark:hover:bg-[#1D2840]"
               >
-                היסטוריית צפייה
+                {t('nav.history')}
               </Link>
               <Link
                 to="/favorites"
                 onClick={closePersonalMenu}
                 className="block rounded-xl px-4 py-3 text-right text-sm font-medium text-[#0F172A] transition hover:bg-stone-100 dark:text-slate-100 dark:hover:bg-[#1D2840]"
               >
-                מועדפים
+                {t('nav.favorites')}
               </Link>
               <div className="mt-3 border-t border-stone-200 pt-3 dark:border-slate-800">
                 <div className="mb-2 flex items-center justify-between px-4">
                   <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
-                    ערוצים במעקב
+                    {t('nav.subscriptions')}
                   </h3>
                   <Link
                     to="/profile"
                     onClick={closePersonalMenu}
                     className="text-xs font-semibold text-[#D81B45] hover:underline"
                   >
-                    הצג הכל
+                    {t('nav.showAll')}
                   </Link>
                 </div>
                 {subscriptionsLoading ? (
                   <p className="px-4 py-3 text-xs text-[#64748B] dark:text-[#94A3B8]">
-                    טוען ערוצים...
+                    {t('nav.loadingSubscriptions')}
                   </p>
                 ) : subscribedChannels.length === 0 ? (
                   <p className="mx-4 rounded-xl border border-dashed border-stone-300 px-3 py-4 text-center text-xs leading-5 text-[#64748B] dark:border-slate-700 dark:text-[#94A3B8]">
-                    עקוב אחר ערוצים כדי לראות אותם כאן.
+                    {t('nav.noSubscriptions')}
                   </p>
                 ) : (
                   <div className="space-y-1">
@@ -396,11 +402,18 @@ function AppContent() {
 }
 
 function AppShell() {
+  const { i18n } = useTranslation();
   const [categoryBar, setCategoryBar] = useState(null);
+
+  useEffect(() => {
+    const language = i18n.language === 'en' ? 'en' : 'he';
+    document.documentElement.lang = language;
+    document.documentElement.dir = language === 'he' ? 'rtl' : 'ltr';
+  }, [i18n.language]);
 
   return (
     <div
-      dir="rtl"
+      dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
       className="min-h-screen bg-slate-50 text-slate-900 transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100"
     >
       <Navigation />

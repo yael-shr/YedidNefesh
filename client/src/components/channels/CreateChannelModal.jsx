@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { createChannel } from '../../services/channelService';
 
 export default function CreateChannelModal({ isOpen, onClose, onChannelCreated }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
@@ -29,7 +31,10 @@ export default function CreateChannelModal({ isOpen, onClose, onChannelCreated }
         navigate(`/channel/${createdChannel._id}`);
       }
     } catch (err) {
-      setError(err.response?.data?.error?.message || 'שגיאה בפתיחת הערוץ');
+      setError(
+        err.response?.data?.error?.message ||
+          (t('channelModal.createError') || 'שגיאה בפתיחת הערוץ')
+      );
     } finally {
       setLoading(false);
     }
@@ -42,11 +47,11 @@ export default function CreateChannelModal({ isOpen, onClose, onChannelCreated }
     >
       <div className="w-full max-w-lg rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl transition-colors dark:border-slate-800/80 dark:bg-[#161F33]">
         <div className="mb-5 flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
-          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">פתיחת ערוץ יוצר חדש</h2>
+          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">{t('channelModal.createTitle')}</h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="סגור"
+            aria-label={t('common.close')}
             className="flex h-8 w-8 items-center justify-center rounded-full text-[#64748B] transition hover:bg-stone-100 hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
           >
             ✕
@@ -62,7 +67,7 @@ export default function CreateChannelModal({ isOpen, onClose, onChannelCreated }
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              שם הערוץ *
+              {t('channelModal.name')} *
             </label>
             <input
               type="text"
@@ -71,28 +76,28 @@ export default function CreateChannelModal({ isOpen, onClose, onChannelCreated }
               maxLength={50}
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="לדוגמה: שיעורי הרב..."
+              placeholder={t('channelModal.placeholderName')}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              תיאור הערוץ
+              {t('channelModal.description')}
             </label>
             <textarea
               rows={3}
               maxLength={2000}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="ספרו בקצרה על התכנים שיעלו בערוץ..."
+              placeholder={t('channelModal.placeholderDescription')}
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-sm text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
             />
           </div>
 
           <div>
             <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-              קישור לתמונת באנר (אופציונלי)
+              {t('channelModal.bannerUrl')}
             </label>
             <input
               type="url"
@@ -110,14 +115,14 @@ export default function CreateChannelModal({ isOpen, onClose, onChannelCreated }
               onClick={onClose}
               className="rounded-full border border-stone-200 bg-white px-5 py-2 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
             >
-              ביטול
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
               disabled={loading}
               className="rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:opacity-50"
             >
-              {loading ? 'פותח ערוץ...' : 'צור ערוץ'}
+              {loading ? t('channelModal.creating') : t('channelModal.create')}
             </button>
           </div>
         </form>

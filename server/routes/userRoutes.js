@@ -5,6 +5,7 @@ import {
   getMyFavorites,
   removeFavorite,
   updateMe,
+  searchMentionUsers,
 } from '../controllers/userController.js';
 import {
   clearWatchHistory,
@@ -15,6 +16,7 @@ import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
+router.get('/mentions', protect, searchMentionUsers);
 router.get('/me/favorites', protect, getMyFavorites);
 router.put('/me/favorites/:videoId', protect, addFavorite);
 router.delete('/me/favorites/:videoId', protect, removeFavorite);

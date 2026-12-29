@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useParams, Link } from 'react-router-dom';
 import { getChannelById } from '../services/channelService';
 import { updateVideo, deleteVideo } from '../services/videoService';
@@ -8,6 +9,7 @@ import EditChannelModal from '../components/channels/EditChannelModal';
 import { useAuth } from '../hooks/useAuth';
 
 export default function ChannelPage() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
   const [channel, setChannel] = useState(null);
   const [videos, setVideos] = useState([]);
@@ -16,7 +18,7 @@ export default function ChannelPage() {
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [expandedBio, setExpandedBio] = useState(false);
 
-  // State לעריכה ומחיקה של סרטון
+  // State ל  {i18n.language === 'en' ? 'Edit' : 'עריכה'} ומחיקה של סרטון
   const [editingVideo, setEditingVideo] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
@@ -119,7 +121,12 @@ export default function ChannelPage() {
       );
       setEditingVideo(null);
     } catch (err) {
-      alert(err.response?.data?.error?.message || 'שגיאה בעדכון הסרטון');
+      alert(
+        err.response?.data?.error?.message ||
+          (i18n.language === 'en'
+            ? 'Could not update the video'
+            : 'שגיאה בעדכון הסרטון')
+      );
     } finally {
       setVideoSaving(false);
     }
@@ -127,14 +134,22 @@ export default function ChannelPage() {
 
   // מחיקת סרטון
   const handleDeleteVideo = async (videoId) => {
-    if (!window.confirm('האם למחוק לצמיתות סרטון זה מהערוץ?')) return;
+    if (!window.confirm(
+      i18n.language === 'en'
+        ? 'Are you sure you want to permanently delete this video?'
+        : 'האם למחוק לצמיתות סרטון זה מהערוץ?'
+    )) return;
 
     try {
       setDeletingVideoId(videoId);
       await deleteVideo(videoId);
       setVideos((prev) => prev.filter((v) => v._id !== videoId));
     } catch (err) {
-      alert(err.response?.data?.error?.message || 'שגיאה במחיקת הסרטון');
+      alert(err.response?.data?.error?.message || (
+        i18n.language === 'en'
+          ? 'Could not delete the video'
+          : 'שגיאה במחיקת הסרטון'
+      ));
     } finally {
       setDeletingVideoId(null);
     }
@@ -174,13 +189,13 @@ export default function ChannelPage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 rounded-2xl border border-stone-200/80 bg-white px-4 py-12 text-center shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]">
         <p className="text-lg font-semibold text-[#D81B45] dark:text-rose-400">
-          {error || 'הערוץ לא נמצא'}
+          {error || t('channel.notFound')}
         </p>
         <Link
           to="/"
           className="rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235]"
         >
-          חזרה לדף הבית
+          {t('watch.backHome')}
         </Link>
       </div>
     );
@@ -225,9 +240,12 @@ export default function ChannelPage() {
           )}
 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5 text-sm font-medium text-[#64748B] dark:text-[#94A3B8]">
-            <span>{channel.followersCount} עוקבים</span>
+            <span>            {channel.followersCount} {i18n.language === 'en' ? 'subscribers' : t('channel.subscribers')}</span>
             <span>•</span>
-            <span>{videos.length} סרטונים</span>
+            <span>
+              {videos.length}{' '}
+              {i18n.language === 'en' ? 'videos' : 'סרטונים'}
+            </span>
           </div>
 
           {channel.description && (
@@ -241,7 +259,9 @@ export default function ChannelPage() {
                   onClick={() => setExpandedBio((prev) => !prev)}
                   className="mt-1 text-xs font-semibold text-[#D81B45] hover:underline dark:text-rose-400"
                 >
-                  {expandedBio ? 'הצג פחות' : '...עוד'}
+                  {expandedBio
+                    ? (i18n.language === 'en' ? 'Show less' : 'הצג פחות')
+                    : (i18n.language === 'en' ? '...more' : '...עוד')}
                 </button>
               )}
             </div>
@@ -261,7 +281,7 @@ export default function ChannelPage() {
                 onClick={() => setIsEditOpen(true)}
                 className="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-5 py-2 text-sm font-semibold text-[#0F172A] shadow-xs transition hover:border-[#D81B45]/40 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:border-[#D81B45]/40 dark:hover:bg-[#1D2840]"
               >
-                ערוך ערוץ
+                {t('common.edit')} {t('channel.title')}
               </button>
             )}
           </div>
@@ -273,13 +293,13 @@ export default function ChannelPage() {
         <div className="flex items-center justify-between border-b border-stone-200/80 pb-3 dark:border-slate-800/60">
           <div className="flex items-center gap-2.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#D81B45]" />
-            <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">תכני הערוץ</h2>
+            <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">{t('channel.content')}</h2>
           </div>
         </div>
 
         {videos.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-stone-300 bg-white p-12 text-center text-[#64748B] shadow-sm dark:border-slate-800/80 dark:bg-[#161F33] dark:text-[#94A3B8]">
-            טרם פורסמו סרטונים בערוץ זה.
+            {t('channel.noVideos')}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -318,14 +338,17 @@ export default function ChannelPage() {
       {/* חלונית עריכת פרטי סרטון */}
       {editingVideo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl dark:border-slate-800/80 dark:bg-[#161F33]">
+          <div
+            dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
+            className="w-full max-w-lg rounded-2xl border border-stone-200/80 bg-white p-6 shadow-2xl dark:border-slate-800/80 dark:bg-[#161F33]"
+          >
             <h3 className="mb-4 text-lg font-bold text-[#0F172A] dark:text-white">
-              עריכת פרטי סרטון
+              {i18n.language === 'en' ? 'Edit video details' : 'עריכת פרטי סרטון'}
             </h3>
             <form onSubmit={handleSaveVideoEdit} className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-                  כותרת הסרטון
+                  {i18n.language === 'en' ? 'Video title' : 'כותרת הסרטון'}
                 </label>
                 <input
                   type="text"
@@ -338,7 +361,7 @@ export default function ChannelPage() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-                  תיאור
+                  {i18n.language === 'en' ? 'Description' : 'תיאור'}
                 </label>
                 <textarea
                   rows="3"
@@ -350,20 +373,22 @@ export default function ChannelPage() {
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-                  תגיות (מופרדות בפסיק)
+                  {i18n.language === 'en' ? 'Tags (comma separated)' : 'תגיות (מופרדות בפסיק)'}
                 </label>
                 <input
                   type="text"
                   value={editTags}
                   onChange={(e) => setEditTags(e.target.value)}
-                  placeholder="אמונה, פרשת שבוע, חיזוק"
+                  placeholder={i18n.language === 'en'
+                    ? 'Faith, weekly Torah, inspiration'
+                    : 'אמונה, פרשת שבוע, חיזוק'}
                   className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-[#0F172A] placeholder-[#64748B] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:placeholder-[#94A3B8]/60 dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
                 />
               </div>
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-[#475569] dark:text-[#94A3B8]">
-                  סטטוס פרסום
+                  {i18n.language === 'en' ? 'Publication status' : 'סטטוס פרסום'}
                 </label>
                 <select
                   value={editStatus}
@@ -371,10 +396,10 @@ export default function ChannelPage() {
                   className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-[#0F172A] outline-none transition focus:border-[#D81B45]/60 focus:bg-white focus:ring-2 focus:ring-[#D81B45]/15 dark:border-slate-700/80 dark:bg-[#0F1629] dark:text-white dark:focus:border-[#D81B45]/60 dark:focus:bg-[#0F1629]"
                 >
                   <option value="published" className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
-                    מפורסם (Published)
+                    {i18n.language === 'en' ? 'Published' : 'מפורסם (Published)'}
                   </option>
                   <option value="draft" className="bg-white text-[#0F172A] dark:bg-[#161F33] dark:text-white">
-                    טיוטה (Draft)
+                    {i18n.language === 'en' ? 'Draft' : 'טיוטה (Draft)'}
                   </option>
                 </select>
               </div>
@@ -385,14 +410,16 @@ export default function ChannelPage() {
                   onClick={() => setEditingVideo(null)}
                   className="rounded-full border border-stone-200 bg-white px-4 py-2 text-sm font-medium text-[#475569] transition hover:bg-stone-100 dark:border-slate-700 dark:bg-[#0F1629] dark:text-[#94A3B8] dark:hover:bg-[#1D2840] dark:hover:text-white"
                 >
-                  ביטול
+                  {i18n.language === 'en' ? 'Cancel' : 'ביטול'}
                 </button>
                 <button
                   type="submit"
                   disabled={videoSaving}
                   className="inline-flex items-center gap-2 rounded-full bg-[#D81B45] px-5 py-2 text-sm font-semibold text-white shadow-sm shadow-[#D81B45]/25 transition hover:bg-[#B01235] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {videoSaving ? 'שומר...' : 'שמור שינויים'}
+                  {videoSaving
+                    ? t('common.saving')
+                    : t('common.save')}
                 </button>
               </div>
             </form>

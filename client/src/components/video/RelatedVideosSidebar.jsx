@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getRelatedVideosApi } from '../../services/videoService';
+import { useTranslation } from 'react-i18next';
 
 export const RelatedVideosSidebar = ({ currentVideoId }) => {
+  const { i18n } = useTranslation();
   const [relatedVideos, setRelatedVideos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -41,7 +43,7 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
     return (
       <aside dir="rtl" className="w-full space-y-4">
         <h3 className="mb-3 text-base font-bold text-[#0F172A] dark:text-white">
-          סרטונים מומלצים
+          {i18n.language === 'en' ? 'Related videos' : 'סרטונים מומלצים'}
         </h3>
         {Array.from({ length: 5 }).map((_, idx) => (
           <div key={idx} className="flex animate-pulse gap-3">
@@ -62,8 +64,8 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
 
   return (
     <aside dir="rtl" className="w-full space-y-3">
-      <h3 className="mb-3 text-base font-bold text-[#0F172A] dark:text-white">
-        סרטונים מומלצים
+        <h3 className="mb-3 text-base font-bold text-[#0F172A] dark:text-white">
+        {i18n.language === 'en' ? 'Related videos' : 'סרטונים מומלצים'}
       </h3>
 
       <div className="flex flex-col gap-3">
@@ -100,7 +102,7 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
                 </div>
 
                 <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8]/80">
-                  {viewsCount.toLocaleString('he-IL')} צפיות
+                  {viewsCount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'he-IL')} {i18n.language === 'en' ? 'views' : 'צפיות'}
                 </div>
               </div>
             </Link>

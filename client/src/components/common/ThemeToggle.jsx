@@ -1,13 +1,15 @@
 import { useTheme } from '../../hooks/useTheme';
+import { useTranslation } from 'react-i18next';
 
 export default function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
+  const { t } = useTranslation();
 
   return (
     <button
       type="button"
       onClick={toggleTheme}
-      title={theme === 'dark' ? 'מעבר למצב בהיר' : 'מעבר למצב כהה'}
+      title={theme === 'dark' ? t('common.lightMode') : t('common.darkMode')}
       aria-label="החלפת ערכת נושא"
       className="flex h-9 w-9 items-center justify-center rounded-full border border-stone-200/80 bg-white text-[#475569] shadow-xs transition hover:border-stone-300 hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-amber-400 dark:hover:border-slate-700 dark:hover:bg-[#1D2840]"
     >
