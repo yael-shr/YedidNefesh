@@ -120,7 +120,10 @@ export default function ShareVideoModal({ videoId, onClose }) {
                   : 'text-[#0F172A] hover:bg-stone-50 dark:text-white dark:hover:bg-[#1E293B]'
               }`}
             >
-              {user.displayName || user.username}
+              <span className="font-medium">{user.displayName}</span>
+              {user.username && (
+                <span className="ms-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">@{user.username}</span>
+              )}
             </button>
           ))}
         </div>

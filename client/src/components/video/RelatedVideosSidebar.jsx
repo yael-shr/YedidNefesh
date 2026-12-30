@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getRelatedVideosApi } from '../../services/videoService';
 import { useTranslation } from 'react-i18next';
+import { timeAgo } from '../../utils/timeAgo';
 
 export const RelatedVideosSidebar = ({ currentVideoId }) => {
   const { i18n } = useTranslation();
@@ -103,6 +104,10 @@ export const RelatedVideosSidebar = ({ currentVideoId }) => {
 
                 <div className="text-[10px] text-[#64748B] dark:text-[#94A3B8]/80">
                   {viewsCount.toLocaleString(i18n.language === 'en' ? 'en-US' : 'he-IL')} {i18n.language === 'en' ? 'views' : 'צפיות'}
+                  {video.createdAt && (
+                    <span className="mx-1">·</span>
+                  )}
+                  {video.createdAt && timeAgo(video.createdAt, i18n.language)}
                 </div>
               </div>
             </Link>
