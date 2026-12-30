@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import FavoriteButton from '../social/FavoriteButton';
 import { translateCategoryName } from '../../i18n/categoryNames';
+import { timeAgo } from '../../utils/timeAgo';
 
 const VideoCard = ({
   video,
@@ -154,6 +155,11 @@ const VideoCard = ({
               {video.viewsCount.toLocaleString(
                 i18n.language === 'en' ? 'en-US' : 'he-IL'
               )} {i18n.language === 'en' ? 'views' : 'צפיות'}
+            </p>
+          )}
+          {video.createdAt && (
+            <p className="mt-1 text-xs text-[#94A3B8] dark:text-[#64748B]">
+              {timeAgo(video.createdAt, i18n.language)}
             </p>
           )}
         </div>

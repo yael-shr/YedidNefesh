@@ -4,6 +4,7 @@ import { translateCategoryName } from '../i18n/categoryNames';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { useWatchPage } from '../hooks/useWatchPage';
+import { timeAgo } from '../utils/timeAgo';
 import FavoriteButton from '../components/social/FavoriteButton';
 import LikeDislikeButton from '../components/social/LikeDislikeButton';
 import CommentSection from '../components/social/CommentSection';
@@ -252,6 +253,11 @@ const WatchPage = () => {
               {views !== null && (
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                   {views.toLocaleString(i18n.language === 'en' ? 'en-US' : 'he-IL')} {t('watch.views')}
+                </span>
+              )}
+              {video.createdAt && (
+                <span className="text-xs font-medium text-slate-400 dark:text-slate-500">
+                  {timeAgo(video.createdAt, i18n.language)}
                 </span>
               )}
             </div>
