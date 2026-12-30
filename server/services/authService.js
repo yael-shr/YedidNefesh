@@ -157,7 +157,7 @@ export const resetPassword = async (token, newPassword) => {
     throw err;
   }
 
-  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
   user.resetPasswordToken = null;
   user.resetPasswordExpires = null;
   await user.save();
@@ -178,19 +178,19 @@ export const refreshUserToken = async (token) => {
     throw new AppError('לא נמצא טוקן רענון בעוגייה', 401, 'TOKEN_EXPIRED');
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
-    const user = await User.findById(decoded.userId);
-
-    if (!user || user.isAccountBlocked || user.deletedAt) {
-      throw new AppError('משתמש לא קיים או חסום', 401, 'UNAUTHORIZED');
-    }
-
-    const newAccessToken = generateAccessToken(user._id);
-    return { accessToken: newAccessToken };
-  } catch (error) {
+    decoded = jwt.verify(token, process.env.JWT_REFRESH_SECRET);
+  } catch {
     throw new AppError('טוקן הרענון פג תוקף או אינו תקין', 401, 'TOKEN_EXPIRED');
   }
- 
-  
+
+  const user = await User.findById(decoded.userId);
+
+  if (!user || user.isAccountBlocked || user.deletedAt) {
+    throw new AppError('משתמש לא קיים או חסום', 401, 'UNAUTHORIZED');
+  }
+
+  const newAccessToken = generateAccessToken(user._id);
+  return { accessToken: newAccessToken };
 };

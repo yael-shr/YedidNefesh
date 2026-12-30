@@ -8,7 +8,7 @@ import {
   logout,
   forgotPassword,
   resetPassword,
-} from '../controllers/authController.js';import { protect } from '../middleware/authMiddleware.js';
+} from '../controllers/authController.js';
 
 const router = express.Router();
 
@@ -27,7 +27,7 @@ const authLimiter = rateLimit({
   },
 });
 
-router.use(['/login', '/register', '/forgot-password', '/reset-password'], authLimiter);
+router.use(['/login', '/register', '/forgot-password', '/reset-password', '/refresh'], authLimiter);
 
 router.post('/register', validateRequest({
   body: {
@@ -44,7 +44,7 @@ router.post('/login', validateRequest({
   },
 }), login);
 router.post('/refresh', refreshToken);
-router.post('/logout', protect, logout);
+router.post('/logout', logout);
 router.post('/forgot-password', validateRequest({
   body: {
     email: { required: true, type: 'string', maxLength: 254, email: true },

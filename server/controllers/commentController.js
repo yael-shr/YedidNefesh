@@ -81,6 +81,7 @@ export const deleteVideoComment = async (req, res, next) => {
       videoId: req.params.videoId,
       commentId: req.params.commentId,
       userId,
+      isAdmin: req.user?.roles?.includes('admin'),
     });
 
     const io = getIO();

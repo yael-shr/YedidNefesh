@@ -123,6 +123,7 @@ export async function createComment({ videoId, authorId, text, parentCommentId =
     text: trimmedText,
     taggedUserIds,
   });
+  await Video.updateOne({ _id: videoId }, { $inc: { commentsCount: 1 } });
 
   const recipientsToNotify = taggedUsers.filter(
     (u) => String(u._id) !== String(authorId)
@@ -253,7 +254,7 @@ export async function updateComment({ videoId, commentId, userId, text }) {
   };
 }
 
-export async function deleteComment({ videoId, commentId, userId }) {
+export async function deleteComment({ videoId, commentId, userId, isAdmin = false }) {
   if (
     !mongoose.Types.ObjectId.isValid(videoId) ||
     !mongoose.Types.ObjectId.isValid(commentId)
@@ -271,13 +272,21 @@ export async function deleteComment({ videoId, commentId, userId }) {
     throw new AppError('התגובה לא נמצאה', 404, 'NOT_FOUND');
   }
 
-  if (String(comment.authorId) !== String(userId)) {
+  if (!isAdmin && String(comment.authorId) !== String(userId)) {
     throw new AppError('אין לך הרשאה למחוק תגובה זו', 403, 'FORBIDDEN');
   }
 
-  comment.deletedAt = new Date();
-  comment.deletedBy = userId;
-  await comment.save();
+  const deletedComment = await Comment.findOneAndUpdate(
+    { _id: commentId, videoId, deletedAt: null },
+    { $set: { deletedAt: new Date(), deletedBy: userId } },
+    { new: true }
+  );
 
-  return { deletedId: comment._id };
+  if (!deletedComment) {
+    throw new AppError('התגובה לא נמצאה', 404, 'NOT_FOUND');
+  }
+
+  await Video.updateOne({ _id: videoId }, { $inc: { commentsCount: -1 } });
+
+  return { deletedId: deletedComment._id };
 }

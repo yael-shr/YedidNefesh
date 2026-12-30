@@ -147,6 +147,7 @@ export const reviewCampaign = async (campaignId, adminId, { status, rejectionRea
 
   const updateFields = {
     status,
+    ...(status === 'approved' ? { rejectionReason: null } : {}),
     ...(status === 'rejected' && finalReason ? { rejectionReason: finalReason } : {}),
   };
 

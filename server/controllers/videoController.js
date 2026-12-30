@@ -51,7 +51,7 @@ export const updateVideo = async (req, res, next) => {
 
 export const deleteVideo = async (req, res, next) => {
   try {
-    await videoService.deleteVideo(req.params.id, req.user._id);
+    await videoService.deleteVideo(req.params.id);
     return sendSuccess(res, { message: 'הסרטון נמחק בהצלחה' }, 200);
   } catch (err) {
     next(err);
