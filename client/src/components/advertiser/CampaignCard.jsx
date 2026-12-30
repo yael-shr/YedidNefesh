@@ -7,7 +7,13 @@ import {
   formatDate,
 } from './advertiserUtils';
 
-export default function CampaignCard({ campaign, categoryNameMap = {} }) {
+export default function CampaignCard({
+  campaign,
+  categoryNameMap = {},
+  onEdit,
+  onDelete,
+  isDeleting = false,
+}) {
   const [showPreview, setShowPreview] = useState(false);
 
   const statusInfo = STATUS_META[campaign.status] || {
@@ -143,31 +149,59 @@ export default function CampaignCard({ campaign, categoryNameMap = {} }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200/80 pt-3 text-xs text-[#64748B] dark:border-slate-800/80 dark:text-[#94A3B8]">
-        <span>
-          {formatDate(campaign.startDate)} – {formatDate(campaign.endDate)}
-        </span>
-        <div className="flex items-center gap-3">
-          {embedUrl && (
-            <button
-              type="button"
-              onClick={() => setShowPreview((prev) => !prev)}
-              className="font-semibold text-[#D81B45] transition hover:text-[#B01235] dark:text-rose-400 dark:hover:text-rose-300"
-            >
-              {showPreview ? 'הסתר וידאו' : 'צפה בווידאו'}
-            </button>
-          )}
-          {campaign.creative?.targetUrl && (
-            <a
-              href={campaign.creative.targetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium text-[#475569] underline transition hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white"
-            >
-              קישור יעד
-            </a>
-          )}
+      <div className="space-y-3 border-t border-stone-200/80 pt-3 text-xs text-[#64748B] dark:border-slate-800/80 dark:text-[#94A3B8]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {formatDate(campaign.startDate)} – {formatDate(campaign.endDate)}
+          </span>
+          <div className="flex items-center gap-3">
+            {embedUrl && (
+              <button
+                type="button"
+                onClick={() => setShowPreview((prev) => !prev)}
+                className="font-semibold text-[#D81B45] transition hover:text-[#B01235] dark:text-rose-400 dark:hover:text-rose-300"
+              >
+                {showPreview ? 'הסתר וידאו' : 'צפה בווידאו'}
+              </button>
+            )}
+            {campaign.creative?.targetUrl && (
+              <a
+                href={campaign.creative.targetUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#475569] underline transition hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white"
+              >
+                קישור יעד
+              </a>
+            )}
+          </div>
         </div>
+
+        {(onEdit || onDelete) && (
+          <div className="flex items-center gap-2">
+            {onEdit && (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => onEdit(campaign)}
+                title="עריכה תחזיר את הקמפיין לממתין לאישור מנהל"
+                className="flex-1 cursor-pointer rounded-xl border border-stone-200/80 bg-stone-50 px-3 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-amber-300 hover:bg-amber-50 hover:text-amber-800 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-[#0F1629] dark:text-slate-200 dark:hover:border-amber-500/40 dark:hover:bg-amber-500/10 dark:hover:text-amber-300"
+              >
+                עריכה
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => onDelete(campaign._id)}
+                className="flex-1 cursor-pointer rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-rose-300 dark:hover:bg-red-950/70"
+              >
+                {isDeleting ? 'מוחק...' : 'מחיקה'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </article>
   );

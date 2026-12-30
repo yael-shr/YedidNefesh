@@ -11,6 +11,7 @@ import ScheduledForumSection from '../components/social/ScheduledForumSection';
 import VideoPlayer from '../components/video/VideoPlayer';
 import RelatedVideosSidebar from '../components/video/RelatedVideosSidebar';
 import PreRollAdModal from '../components/advertiser/PreRollAdModal';
+import CompanionAdBanner from '../components/advertiser/CompanionAdBanner';
 import ShareVideoModal from '../components/video/ShareVideoModal';
 import ReportModal from '../components/common/ReportModal';
 
@@ -21,6 +22,7 @@ const WatchPage = () => {
   const location = useLocation();
   const auth = useAuth();
   const { user, isAuthenticated } = auth;
+  const isGuest = !isAuthenticated;
   const [isShareOpen, setIsShareOpen] = useState(false);
   const {
     video,
@@ -34,6 +36,7 @@ const WatchPage = () => {
     favoritesError,
     adStatus,
     preRollAds,
+    companionAd = null,
     completeAd,
   } = useWatchPage(videoId, location.state, auth);
 
@@ -125,7 +128,12 @@ const WatchPage = () => {
   return (
     <div dir="rtl" className="mx-auto w-full max-w-[1700px] pb-12">
       {adStatus === 'showing' && preRollAds.length > 0 && (
-        <PreRollAdModal key={videoId} ads={preRollAds} onAdComplete={completeAd} />
+        <PreRollAdModal
+          key={videoId}
+          ads={preRollAds}
+          isGuest={isGuest}
+          onAdComplete={completeAd}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -145,6 +153,15 @@ const WatchPage = () => {
               <div className="aspect-video w-full bg-black" />
             )}
           </div>
+
+          {/* באנר ממומן שקט מתחת לנגן — מוצג גם כשאין Pre-roll */}
+          {adStatus === 'done' && companionAd && (
+            <CompanionAdBanner
+              key={`${videoId}-${companionAd._id}`}
+              ad={companionAd}
+              isGuest={isGuest}
+            />
+          )}
 
           {/* כותרת, כפתורי פעולה ופרטי ערוץ */}
           <section className="space-y-4 border-b border-slate-200/80 pb-5 dark:border-slate-800/70">

@@ -1,24 +1,29 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { trackAdEvent } from '../../services/businessService';
 import { getYoutubeEmbedUrl, isValidHttpUrl } from '../advertiser/advertiserUtils';
+import { markPreRollShown, recordGuestAdImpression } from './adPacing';
 
 const SKIP_DELAY_SECONDS = 5;
+const AUTO_CLOSE_LAST_AD = true;
 
-export default function PreRollAdModal({ ads = [], onAdComplete }) {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [secondsState, setSecondsState] = useState({
-    adId: null,
-    seconds: SKIP_DELAY_SECONDS,
+export default function PreRollAdModal({ ads = [], isGuest = false, onAdComplete }) {
+  const [playback, setPlayback] = useState({
+    index: 0,
+    secondsLeft: SKIP_DELAY_SECONDS,
   });
-  const reportedIdsRef = useRef(new Set());
 
-  const currentAd = ads[currentIndex] || null;
-  const secondsLeft =
-    secondsState.adId === currentAd?._id
-      ? secondsState.seconds
-      : SKIP_DELAY_SECONDS;
+  const reportedIdsRef = useRef(new Set());
+  const markedShownRef = useRef(false);
+  const completedRef = useRef(false);
+  const onAdCompleteRef = useRef(onAdComplete);
+
+  useEffect(() => {
+    onAdCompleteRef.current = onAdComplete;
+  }, [onAdComplete]);
+
+  const currentAd = ads[playback.index] || null;
   const totalAds = ads.length;
-  const hasNextAd = currentIndex < totalAds - 1;
+  const hasNextAd = playback.index < totalAds - 1;
 
   const embedUrl = useMemo(() => {
     const base = getYoutubeEmbedUrl(currentAd?.creative?.youtubeUrl);
@@ -32,41 +37,64 @@ export default function PreRollAdModal({ ads = [], onAdComplete }) {
     return isValidHttpUrl(url) ? url : null;
   }, [currentAd?.creative?.targetUrl]);
 
-  // דיווח חשיפה חד-פעמי לכל מודעה (עמיד בפני StrictMode)
+  // עדכון טיימר ה-Cooldown ודיווח חשיפה חד-פעמי לכל מודעה (עמיד בפני StrictMode)
   useEffect(() => {
     const adId = currentAd?._id;
-    if (!adId || reportedIdsRef.current.has(adId)) return;
+    if (!adId) return;
+
+    if (!markedShownRef.current) {
+      markedShownRef.current = true;
+      markPreRollShown();
+    }
+
+    if (reportedIdsRef.current.has(adId)) return;
     reportedIdsRef.current.add(adId);
+
+    if (isGuest) {
+      recordGuestAdImpression(adId);
+    }
 
     trackAdEvent(adId, 'impression').catch(() => {
       // ממשיכים בנגינה גם אם תיעוד החשיפה נכשל
     });
-  }, [currentAd?._id]);
+  }, [currentAd?._id, isGuest]);
 
-  // טיימר ספירה לאחור של 5 שניות בכל החלפת מודעה
+  // טיימר ספירה לאחור של 5 שניות ומעבר למודעה הבאה (בלי setState ישיר בתוך useEffect)
   useEffect(() => {
     if (!currentAd?._id) return undefined;
 
     const timerId = setInterval(() => {
-      setSecondsState((current) => {
-        const previous =
-          current.adId === currentAd._id
-            ? current.seconds
-            : SKIP_DELAY_SECONDS;
-        if (previous <= 1) {
+      setPlayback((prev) => {
+        if (prev.secondsLeft <= 1) {
+          if (prev.index < totalAds - 1) {
+            return {
+              index: prev.index + 1,
+              secondsLeft: SKIP_DELAY_SECONDS,
+            };
+          }
           clearInterval(timerId);
-          return { adId: currentAd._id, seconds: 0 };
+          return { ...prev, secondsLeft: 0 };
         }
-        return { adId: currentAd._id, seconds: previous - 1 };
+        return { ...prev, secondsLeft: prev.secondsLeft - 1 };
       });
     }, 1000);
 
     return () => clearInterval(timerId);
-  }, [currentAd?._id]);
+  }, [playback.index, currentAd?._id, totalAds]);
+
+  // סגירה אוטומטית בתום המודעה האחרונה כדי להתחיל את הסרטון
+  useEffect(() => {
+    if (!currentAd?._id || playback.secondsLeft !== 0 || hasNextAd) return;
+
+    if (AUTO_CLOSE_LAST_AD && !completedRef.current) {
+      completedRef.current = true;
+      onAdCompleteRef.current?.();
+    }
+  }, [playback.secondsLeft, currentAd?._id, hasNextAd]);
 
   if (!currentAd) return null;
 
-  const canSkip = secondsLeft === 0;
+  const canFinishLastAd = !hasNextAd && playback.secondsLeft === 0;
 
   const handleLearnMoreClick = () => {
     if (!currentAd._id) return;
@@ -75,13 +103,10 @@ export default function PreRollAdModal({ ads = [], onAdComplete }) {
     });
   };
 
-  const handleSkipOrNext = () => {
-    if (!canSkip) return;
-    if (hasNextAd) {
-      setCurrentIndex((prev) => prev + 1);
-    } else {
-      onAdComplete();
-    }
+  const handleFinishClick = () => {
+    if (!canFinishLastAd || completedRef.current) return;
+    completedRef.current = true;
+    onAdCompleteRef.current?.();
   };
 
   return (
@@ -97,14 +122,14 @@ export default function PreRollAdModal({ ads = [], onAdComplete }) {
         <div className="flex items-center justify-between gap-3 border-b border-stone-200/80 px-4 py-3 dark:border-slate-800/80">
           <div className="flex min-w-0 items-center gap-2.5">
             <span className="shrink-0 rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-[#B45309] dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
-              ממומן{totalAds > 1 ? ` · ${currentIndex + 1} מתוך ${totalAds}` : ''}
+              ממומן{totalAds > 1 ? ` · ${playback.index + 1} מתוך ${totalAds}` : ''}
             </span>
             <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-white">
               {currentAd.creative?.title || currentAd.name}
             </p>
           </div>
           <span className="shrink-0 text-xs text-[#64748B] dark:text-[#94A3B8]">
-            הסרטון יתחיל מיד לאחר הפרסומת
+            הסרטון יתחיל מיד לאחר {totalAds > 1 ? 'הפרסומות' : 'הפרסומת'}
           </span>
         </div>
 
@@ -112,7 +137,7 @@ export default function PreRollAdModal({ ads = [], onAdComplete }) {
         {embedUrl ? (
           <div className="aspect-video w-full bg-black">
             <iframe
-              key={currentAd._id}
+              key={`${currentAd._id}-${playback.index}`}
               src={embedUrl}
               title={currentAd.creative?.title || 'פרסומת'}
               className="h-full w-full"
@@ -160,22 +185,30 @@ export default function PreRollAdModal({ ads = [], onAdComplete }) {
               </a>
             )}
 
-            <button
-              type="button"
-              disabled={!canSkip}
-              onClick={handleSkipOrNext}
-              className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
-                canSkip
-                  ? 'border-stone-200/80 bg-white text-[#0F172A] shadow-xs hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]'
-                  : 'cursor-not-allowed border-stone-200 bg-stone-100 text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]'
-              }`}
-            >
-              {canSkip
-                ? hasNextAd
-                  ? 'דלג למודעה הבאה ⏭️'
-                  : 'דלג על הפרסומת ⏭️'
-                : `ניתן לדלג בעוד ${secondsLeft} שניות...`}
-            </button>
+            {hasNextAd ? (
+              <span className="rounded-full border border-stone-200 bg-stone-100 px-5 py-2.5 text-sm font-semibold text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]">
+                מודעה הבאה בעוד {playback.secondsLeft} שניות...
+              </span>
+            ) : AUTO_CLOSE_LAST_AD ? (
+              <span className="rounded-full border border-stone-200 bg-stone-100 px-5 py-2.5 text-sm font-semibold text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]">
+                הסרטון יתחיל בעוד {playback.secondsLeft} שניות...
+              </span>
+            ) : (
+              <button
+                type="button"
+                disabled={!canFinishLastAd}
+                onClick={handleFinishClick}
+                className={`rounded-full border px-5 py-2.5 text-sm font-semibold transition ${
+                  canFinishLastAd
+                    ? 'border-stone-200/80 bg-white text-[#0F172A] shadow-xs hover:bg-stone-100 dark:border-slate-700 dark:bg-[#161F33] dark:text-white dark:hover:bg-[#1D2840]'
+                    : 'cursor-not-allowed border-stone-200 bg-stone-100 text-[#64748B] dark:border-slate-800 dark:bg-[#0F1629] dark:text-[#94A3B8]'
+                }`}
+              >
+                {canFinishLastAd
+                  ? 'לצפייה בסרטון ⏭️'
+                  : `ניתן להמשיך בעוד ${playback.secondsLeft} שניות...`}
+              </button>
+            )}
           </div>
         </div>
       </div>

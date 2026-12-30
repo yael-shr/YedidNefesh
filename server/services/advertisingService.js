@@ -16,6 +16,8 @@ import {
 
 export { EVENT_COSTS };
 
+const AI_TIMEOUT_MS = Number(process.env.AI_TIMEOUT_MS) || 3000;
+
 // 1. הקמת פרופיל עסקי ועדכון המשתמש
 export async function createBusinessProfile(
   userId,
@@ -242,32 +244,109 @@ export async function trackAdEvent(campaignId, eventType, userId = null) {
   };
 }
 
-// 5. שליפת עד `limit` מודעות Pre-roll זכאיות (עם Cap יומי ו-hook עתידי ל-AI)
+async function getLastShownBusinessId(userId) {
+  if (!userId || !mongoose.isValidObjectId(userId)) return null;
+  try {
+    const lastEvent = await AdEvent.findOne({
+      userId: new mongoose.Types.ObjectId(String(userId)),
+      eventType: 'impression',
+    })
+      .sort({ createdAt: -1 })
+      .populate('campaignId', 'businessId')
+      .lean();
+    return lastEvent?.campaignId?.businessId
+      ? String(lastEvent.campaignId.businessId)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+// גיוון מפרסמים: נמנע מהצגת אותו מפרסם פעמיים ברצף כשקיימים מפרסמים נוספים
+function applyBusinessDiversity(ordered, lastBusinessId, limit) {
+  if (ordered.length <= 1) return ordered;
+
+  let pool = [...ordered];
+
+  if (lastBusinessId) {
+    const others = pool.filter((c) => String(c.businessId || '') !== lastBusinessId);
+    const same = pool.filter((c) => String(c.businessId || '') === lastBusinessId);
+    if (others.length > 0) {
+      pool = [...others, ...same];
+    }
+  }
+
+  if (limit > 1) {
+    const picked = [];
+    const pickedBiz = new Set();
+    const deferred = [];
+
+    for (const item of pool) {
+      const bizKey = item.businessId ? String(item.businessId) : '';
+      if (picked.length < limit && (!bizKey || !pickedBiz.has(bizKey))) {
+        picked.push(item);
+        if (bizKey) pickedBiz.add(bizKey);
+      } else {
+        deferred.push(item);
+      }
+    }
+    pool = [...picked, ...deferred];
+  }
+
+  return pool;
+}
+
+// 5. שליפת עד `limit` מודעות זכאיות (Pre-roll / באנר מלווה, Cap יומי, גיוון מפרסמים ו-AI)
 export async function getPreRollAds({
   userId = null,
   videoCategoryId = null,
   videoId = null,
-  limit = 2,
+  limit = 1,
+  excludeIds = [],
   aiRanker = null,
 } = {}) {
-  const safeLimit = Math.max(1, Math.min(Number(limit) || 2, 2));
+  const parsedLimit = Number(limit);
+  const safeLimit =
+    Number.isFinite(parsedLimit) && parsedLimit > 0
+      ? Math.max(1, Math.min(Math.floor(parsedLimit), 2))
+      : 1;
+
   const now = new Date();
   let cappedCampaignIds = [];
+  let lastBusinessId = null;
 
   if (userId && mongoose.isValidObjectId(userId)) {
-    const cappedAgg = await AdEvent.aggregate([
-      {
-        $match: {
-          userId: new mongoose.Types.ObjectId(String(userId)),
-          eventType: 'impression',
-          createdAt: { $gte: getStartOfToday() },
+    const [cappedAgg, lastBiz] = await Promise.all([
+      AdEvent.aggregate([
+        {
+          $match: {
+            userId: new mongoose.Types.ObjectId(String(userId)),
+            eventType: 'impression',
+            createdAt: { $gte: getStartOfToday() },
+          },
         },
-      },
-      { $group: { _id: '$campaignId', count: { $sum: 1 } } },
-      { $match: { count: { $gte: DAILY_IMPRESSION_CAP } } },
+        { $group: { _id: '$campaignId', count: { $sum: 1 } } },
+        { $match: { count: { $gte: DAILY_IMPRESSION_CAP } } },
+      ]),
+      getLastShownBusinessId(userId),
     ]);
     cappedCampaignIds = cappedAgg.map((doc) => doc._id);
+    lastBusinessId = lastBiz;
   }
+
+  // מכסה מקומית של אורח מתקבלת מהלקוח רק כשאין userId מחובר
+  const guestExcludedIds =
+    !userId && Array.isArray(excludeIds)
+      ? [
+          ...new Set(
+            excludeIds
+              .filter((id) => mongoose.isValidObjectId(id))
+              .map((id) => new mongoose.Types.ObjectId(String(id)))
+          ),
+        ].slice(0, 100)
+      : [];
+
+  const allExcludedIds = [...cappedCampaignIds, ...guestExcludedIds];
 
   const baseFilter = {
     status: { $in: ELIGIBLE_STATUSES },
@@ -279,20 +358,18 @@ export async function getPreRollAds({
         '$budgetTotal',
       ],
     },
-    ...(cappedCampaignIds.length > 0 && { _id: { $nin: cappedCampaignIds } }),
-    // אם תרצי להציג ב-Pre-roll רק מודעות עם סרטון YouTube (בלי כרטיס טקסט), הסירי את ההערה:
-    // 'creative.youtubeUrl': { $ne: '' },
+    ...(allExcludedIds.length > 0 && { _id: { $nin: allExcludedIds } }),
   };
 
   const candidates = await Campaign.find(baseFilter)
-    .select('name creative targetCategories budgetTotal spent createdAt')
+    .select('businessId name creative targetCategories budgetTotal spent createdAt')
     .lean();
 
   if (candidates.length === 0) return [];
 
   let ordered = rankCandidatesDeterministically(candidates, videoCategoryId);
 
-  // הכנה לחיבור adMatcherService בהמשך (Timeout של 3000ms ו-Fallback אוטומטי)
+  // הפעלת דירוג AI (adMatcherService) עם Timeout ו-Fallback אוטומטי
   if (typeof aiRanker === 'function' && ordered.length > 1) {
     let timeoutId;
     try {
@@ -311,8 +388,20 @@ export async function getPreRollAds({
 
       if (Array.isArray(rankedIds) && rankedIds.length > 0) {
         const byId = new Map(ordered.map((c) => [String(c._id), c]));
-        const aiOrdered = rankedIds.map((id) => byId.get(String(id))).filter(Boolean);
-        const remaining = ordered.filter((c) => !rankedIds.includes(String(c._id)));
+        const seen = new Set();
+        const aiOrdered = [];
+
+        for (const rawId of rankedIds) {
+          const key = String(rawId);
+          if (seen.has(key)) continue;
+          const match = byId.get(key);
+          if (match) {
+            seen.add(key);
+            aiOrdered.push(match);
+          }
+        }
+
+        const remaining = ordered.filter((c) => !seen.has(String(c._id)));
         ordered = [...aiOrdered, ...remaining];
       }
     } catch {
@@ -322,10 +411,143 @@ export async function getPreRollAds({
     }
   }
 
+  ordered = applyBusinessDiversity(ordered, lastBusinessId, safeLimit);
+
+  // לא מחזירים businessId (userId של המפרסם) בתשובה הציבורית
   return ordered.slice(0, safeLimit).map((c) => ({
     _id: c._id,
     name: c.name,
     creative: c.creative,
     targetCategories: c.targetCategories,
   }));
+
+  
+}
+
+// 6. עריכת קמפיין של המשתמש והחזרתו אוטומטית ל-pending לאישור מנהל
+export async function updateCampaign(
+  userId,
+  campaignId,
+  { name, creative, targetCategories, budgetTotal, startDate, endDate }
+) {
+  if (!mongoose.isValidObjectId(campaignId)) {
+    throw createAppError('מזהה קמפיין לא תקין', 400);
+  }
+
+  const campaign = await Campaign.findOne({ _id: campaignId, businessId: userId }).lean();
+  if (!campaign) {
+    throw createAppError('הקמפיין לא נמצא או שאין לך הרשאה לערוך אותו', 404);
+  }
+
+  if (startDate === '' || startDate === null || endDate === '' || endDate === null) {
+    throw createAppError('תאריך ההתחלה או הסיום אינו תקין', 400);
+  }
+
+  const nextStart = startDate !== undefined ? new Date(startDate) : campaign.startDate;
+  const nextEnd = endDate !== undefined ? normalizeEndDate(endDate) : campaign.endDate;
+  if (Number.isNaN(nextStart.getTime()) || Number.isNaN(nextEnd.getTime())) {
+    throw createAppError('תאריך ההתחלה או הסיום אינו תקין', 400);
+  }
+  if (nextEnd < nextStart) {
+    throw createAppError('תאריך הסיום חייב להיות מאוחר או שווה לתאריך ההתחלה', 400);
+  }
+
+  const nextBudget = budgetTotal !== undefined ? Number(budgetTotal) : campaign.budgetTotal;
+  if (!Number.isFinite(nextBudget) || nextBudget <= 0) {
+    throw createAppError('budgetTotal חייב להיות מספר חיובי', 400);
+  }
+
+  const currentSpent = Number((campaign.spent || 0).toFixed(2));
+  if (nextBudget < currentSpent) {
+    throw createAppError(
+      `לא ניתן להוריד את התקציב מתחת לסכום שכבר נוצל (${currentSpent} ₪)`,
+      400
+    );
+  }
+
+  const cleanCreative = {
+    title:
+      creative?.title !== undefined
+        ? String(creative.title).trim()
+        : campaign.creative?.title || '',
+    description:
+      creative?.description !== undefined
+        ? String(creative.description).trim()
+        : campaign.creative?.description || '',
+    youtubeUrl:
+      creative?.youtubeUrl !== undefined
+        ? String(creative.youtubeUrl).trim()
+        : campaign.creative?.youtubeUrl || '',
+    targetUrl:
+      creative?.targetUrl !== undefined
+        ? String(creative.targetUrl).trim()
+        : campaign.creative?.targetUrl || '',
+  };
+
+  if (!cleanCreative.title || !cleanCreative.targetUrl) {
+    throw createAppError('חובה להזין כותרת מודעה וקישור יעד', 400);
+  }
+
+  const nextName = name !== undefined ? String(name).trim() : campaign.name;
+  const nextCategories = Array.isArray(targetCategories)
+    ? [...new Set(targetCategories.filter((id) => mongoose.isValidObjectId(id)).map(String))]
+    : campaign.targetCategories;
+
+  // בדיקת spent בתוך הפילטר למניעת race condition מול חיוב מקבילי
+  const updated = await Campaign.findOneAndUpdate(
+    {
+      _id: campaignId,
+      businessId: userId,
+      $expr: {
+        $lte: [{ $round: [{ $ifNull: ['$spent', 0] }, 2] }, nextBudget],
+      },
+    },
+    {
+      $set: {
+        name: nextName,
+        creative: cleanCreative,
+        targetCategories: nextCategories,
+        budgetTotal: nextBudget,
+        startDate: nextStart,
+        endDate: nextEnd,
+        status: 'pending', // כל עריכה מחייבת אישור מנהל מחדש
+      },
+    },
+    { new: true, runValidators: true }
+  )
+    .populate('targetCategories', 'name')
+    .lean();
+
+  if (!updated) {
+    const current = await Campaign.findOne({ _id: campaignId, businessId: userId })
+      .select('spent')
+      .lean();
+    if (!current) {
+      throw createAppError('הקמפיין לא נמצא או שאין לך הרשאה לערוך אותו', 404);
+    }
+    throw createAppError(
+      `לא ניתן להוריד את התקציב מתחת לסכום שכבר נוצל (${Number((current.spent || 0).toFixed(2))} ₪)`,
+      400
+    );
+  }
+
+  return withCtr(updated);
+}
+
+// 7. מחיקת קמפיין של המשתמש (שומר את AdEvent לצורך היסטוריית חיובים)
+export async function deleteCampaign(userId, campaignId) {
+  if (!mongoose.isValidObjectId(campaignId)) {
+    throw createAppError('מזהה קמפיין לא תקין', 400);
+  }
+
+  const deleted = await Campaign.findOneAndDelete({
+    _id: campaignId,
+    businessId: userId,
+  }).lean();
+
+  if (!deleted) {
+    throw createAppError('הקמפיין לא נמצא או שאין לך הרשאה למחוק אותו', 404);
+  }
+
+  return { deleted: true, _id: deleted._id };
 }

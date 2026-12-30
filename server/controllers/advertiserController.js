@@ -1,4 +1,5 @@
 import * as advertisingService from '../services/advertisingService.js';
+import { rankPreRollCampaigns } from '../services/adMatcherService.js';
 
 function handleControllerError(err, res, next) {
   if (err.statusCode) {
@@ -75,18 +76,56 @@ export async function trackAdEvent(req, res, next) {
   }
 }
 
-// 5. שליפת מודעות Pre-roll (מערך של עד 2 מודעות)
+// 5. שליפת מודעות Pre-roll ובאנר מלווה (כולל התאמת AI, גיוון מפרסמים ומכסת אורחים)
 export async function getPreRollAds(req, res, next) {
   try {
-    const { videoId, videoCategoryId, limit } = req.query ?? {};
+    const { videoId, videoCategoryId, limit, excludeIds: rawExcludeIds } = req.query ?? {};
+    const excludeIds =
+      typeof rawExcludeIds === 'string'
+        ? rawExcludeIds.split(',').map((s) => s.trim()).filter(Boolean)
+        : [];
+
     const ads = await advertisingService.getPreRollAds({
       userId: req.user?._id || null,
       videoId: videoId || null,
       videoCategoryId: videoCategoryId || null,
       limit,
+      excludeIds,
+      aiRanker: (ctx) =>
+        rankPreRollCampaigns({
+          ...ctx,
+          userId: req.user?._id || null,
+        }),
     });
 
     return res.status(200).json({ success: true, data: ads });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
+
+// 6. עריכת קמפיין — מחזיר אותו ל-pending לאישור מנהל מחדש
+export async function updateCampaignHandler(req, res, next) {
+  try {
+    const updated = await advertisingService.updateCampaign(
+      req.user._id,
+      req.params.id,
+      req.body ?? {}
+    );
+    return res.status(200).json({ success: true, data: updated });
+  } catch (err) {
+    return handleControllerError(err, res, next);
+  }
+}
+
+// 7. מחיקת קמפיין
+export async function deleteCampaignHandler(req, res, next) {
+  try {
+    const result = await advertisingService.deleteCampaign(
+      req.user._id,
+      req.params.id
+    );
+    return res.status(200).json({ success: true, data: result });
   } catch (err) {
     return handleControllerError(err, res, next);
   }

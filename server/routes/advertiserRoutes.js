@@ -5,6 +5,8 @@ import {
   getMyCampaigns,
   trackAdEvent,
   getPreRollAds,
+  updateCampaignHandler,
+  deleteCampaignHandler,
 } from '../controllers/advertiserController.js';
 import { protect, optionalAuth } from '../middleware/authMiddleware.js';
 
@@ -24,5 +26,11 @@ router.get('/ads/preroll', optionalAuth, getPreRollAds);
 
 // דיווח חשיפה או קליק (מאפשר גם לצופה לא מחובר דרך optionalAuth)
 router.post('/campaigns/:id/events', optionalAuth, trackAdEvent);
+
+// עריכת קמפיין (מחזיר ל-pending לאישור מנהל מחדש)
+router.put('/campaigns/:id', protect, updateCampaignHandler);
+
+// מחיקת קמפיין
+router.delete('/campaigns/:id', protect, deleteCampaignHandler);
 
 export default router;
