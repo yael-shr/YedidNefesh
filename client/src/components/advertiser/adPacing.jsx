@@ -1,164 +1,145 @@
-// client/src/components/advertiser/adPacing.js
-export const AD_PACING_CONFIG = Object.freeze({
-  PRE_ROLL_LIMIT: 1,
-  COOLDOWN_MS: 15 * 60 * 1000,       // 15 דקות בין פרסומות Pre-roll (וגם מתחילת סשן)
-  SESSION_GAP_MS: 30 * 60 * 1000,    // מעל 30 דקות ללא פעילות = סשן חדש (חסד לסרטון #1)
-  MIN_VIDEOS_SINCE_AD: 2,            // לפחות 2 פתיחות סרטון מאז הפרסומת האחרונה
-  MIN_WATCHED_SEC_SINCE_AD: 3 * 60,  // או לפחות 3 דקות צפייה פעילה מצטברות
-  MIN_VIDEO_DURATION_SEC: 120,       // דילוג על Pre-roll בסרטונים קצרים מתחת ל-2 דקות
-  GUEST_DAILY_IMPRESSION_CAP: 3,     // מכסה יומית למודעה לאורח לא מחובר
-});
-
 const PACING_STORAGE_KEY = 'yn_ad_pacing_state';
-const GUEST_CAP_STORAGE_KEY = 'yn_guest_ad_caps';
+const GUEST_IMPRESSIONS_STORAGE_KEY = 'yn_guest_ad_impressions';
 
-function safeReadJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
-}
+// הגדרות תזמון והגנה מפני הצפה
+const COOLDOWN_MS = 8 * 60 * 1000; // 8 דקות בין פרסומות Pre-roll // 15 דקות בין פרסומות Pre-roll
+const MIN_VIDEO_DURATION_SEC = 120; // דילוג על סרטונים קצרים מתחת ל-2 דקות
+const GUEST_DAILY_IMPRESSION_CAP = 3; // תואם ל-DAILY_IMPRESSION_CAP בשרת
 
-function safeWriteJson(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // מתעלמים במצב פרטי/חסימת storage כדי לא לשבור את נגני הסרטון
-  }
+function createEmptyPacingState() {
+  return {
+    lastPreRollAt: null,
+    videosSinceLastAd: 0,
+    watchedSecSinceLastAd: 0,
+  };
 }
 
 function getTodayKey() {
   const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 function loadPacingState() {
-  return safeReadJson(PACING_STORAGE_KEY, {
-    sessionStartedAt: 0,
-    lastPreRollAt: 0,
-    lastActivityAt: 0,
-    videosSinceLastAd: 0,
-    watchedSecSinceLastAd: 0,
-  });
+  try {
+    const raw = localStorage.getItem(PACING_STORAGE_KEY);
+    if (!raw) return createEmptyPacingState();
+
+    const parsed = JSON.parse(raw);
+    return {
+      lastPreRollAt:
+        typeof parsed?.lastPreRollAt === 'number' && Number.isFinite(parsed.lastPreRollAt)
+          ? parsed.lastPreRollAt
+          : null,
+      videosSinceLastAd:
+        typeof parsed?.videosSinceLastAd === 'number' && Number.isFinite(parsed.videosSinceLastAd)
+          ? Math.max(0, parsed.videosSinceLastAd)
+          : 0,
+      watchedSecSinceLastAd:
+        typeof parsed?.watchedSecSinceLastAd === 'number' && Number.isFinite(parsed.watchedSecSinceLastAd)
+          ? Math.max(0, parsed.watchedSecSinceLastAd)
+          : 0,
+    };
+  } catch {
+    return createEmptyPacingState();
+  }
 }
 
-// נבדק פעם אחת בכל פתיחת סרטון (ב-WatchPage מומלץ לעטוף ב-useRef למניעת כפילות ב-StrictMode)
-export function evaluatePreRollOnVideoOpen({ videoDurationSec = 0 } = {}) {
-  const now = Date.now();
-  const state = loadPacingState();
-
-  const isNewSession =
-    !state.lastActivityAt || now - Number(state.lastActivityAt) >= AD_PACING_CONFIG.SESSION_GAP_MS;
-
-  if (isNewSession) {
-    safeWriteJson(PACING_STORAGE_KEY, {
-      ...state,
-      sessionStartedAt: now,
-      lastActivityAt: now,
-      videosSinceLastAd: 1,
-      watchedSecSinceLastAd: 0,
-    });
-    return { shouldShow: false, reason: 'first_video_grace' };
+function savePacingState(state) {
+  try {
+    localStorage.setItem(PACING_STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // מתעלמים משגיאת אחסון (למשל גלישה פרטית חוסמת) כדי לא לשבור את הנגן
   }
+}
 
-  const nextState = {
-    ...state,
-    lastActivityAt: now,
-    videosSinceLastAd: (Number(state.videosSinceLastAd) || 0) + 1,
-  };
-  safeWriteJson(PACING_STORAGE_KEY, nextState);
+function loadGuestImpressions() {
+  const today = getTodayKey();
+  try {
+    const raw = localStorage.getItem(GUEST_IMPRESSIONS_STORAGE_KEY);
+    if (!raw) return { date: today, counts: {} };
 
+    const parsed = JSON.parse(raw);
+    if (parsed?.date !== today || typeof parsed?.counts !== 'object' || !parsed.counts) {
+      return { date: today, counts: {} };
+    }
+
+    return { date: today, counts: parsed.counts };
+  } catch {
+    return { date: today, counts: {} };
+  }
+}
+
+function saveGuestImpressions(data) {
+  try {
+    localStorage.setItem(GUEST_IMPRESSIONS_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // מתעלמים משגיאת אחסון
+  }
+}
+
+// 1. מחליט בפתיחת סרטון אם להציג Pre-roll (בלי חסד לסרטון ראשון כשאין היסטוריה)
+export function evaluatePreRollOnVideoOpen({ videoDurationSec = 0 } = {}) {
   const duration = Number(videoDurationSec) || 0;
-  if (duration > 0 && duration < AD_PACING_CONFIG.MIN_VIDEO_DURATION_SEC) {
+  const state = loadPacingState();
+  const now = Date.now();
+
+  // מדלגים רק כשידוע בוודאות שהסרטון קצר (0 = אורך לא ידוע, לא מדלגים)
+  if (duration > 0 && duration < MIN_VIDEO_DURATION_SEC) {
     return { shouldShow: false, reason: 'short_video' };
   }
 
-  const referenceTime = Math.max(
-    Number(nextState.lastPreRollAt) || 0,
-    Number(nextState.sessionStartedAt) || 0
-  );
-  const elapsedMs = now - referenceTime;
+  state.videosSinceLastAd += 1;
+  savePacingState(state);
 
-  if (elapsedMs < AD_PACING_CONFIG.COOLDOWN_MS) {
-    return {
-      shouldShow: false,
-      reason: 'cooldown',
-      remainingMs: AD_PACING_CONFIG.COOLDOWN_MS - elapsedMs,
-    };
+  // אין היסטוריה — עוד לא הוצגה פרסומת, לכן מציגים מיד
+  if (!state.lastPreRollAt) {
+    return { shouldShow: true, reason: 'no_ad_history' };
   }
 
-  const enoughActivity =
-    nextState.videosSinceLastAd >= AD_PACING_CONFIG.MIN_VIDEOS_SINCE_AD ||
-    (Number(nextState.watchedSecSinceLastAd) || 0) >= AD_PACING_CONFIG.MIN_WATCHED_SEC_SINCE_AD;
-
-  if (!enoughActivity) {
-    return { shouldShow: false, reason: 'insufficient_watch_activity' };
+  // יש היסטוריה — מפעילים Cooldown של 15 דקות נגד הצפה
+  if (now - state.lastPreRollAt < COOLDOWN_MS) {
+    return { shouldShow: false, reason: 'cooldown' };
   }
 
-  return { shouldShow: true, reason: 'eligible' };
+  return { shouldShow: true, reason: 'cooldown_elapsed' };
 }
 
-// נקרא רק כשמודעת Pre-roll באמת הוצגה למשתמש (לא כשחזרה רשימה ריקה)
+// 2. נקרא מ-PreRollAdModal רק כשמוצגת מודעת Pre-roll בפועל
 export function markPreRollShown() {
-  const now = Date.now();
-  const state = loadPacingState();
-  safeWriteJson(PACING_STORAGE_KEY, {
-    ...state,
-    lastPreRollAt: now,
-    lastActivityAt: now,
+  savePacingState({
+    lastPreRollAt: Date.now(),
     videosSinceLastAd: 0,
     watchedSecSinceLastAd: 0,
   });
 }
 
-export function addWatchedSeconds(seconds) {
-  const delta = Math.max(0, Number(seconds) || 0);
-  if (delta === 0) return;
+// 3. צובר שניות צפייה פעילה מתוך useWatchPage
+export function addWatchedSeconds(seconds = 0) {
+  const delta = Number(seconds);
+  if (!Number.isFinite(delta) || delta <= 0) return;
 
   const state = loadPacingState();
-  safeWriteJson(PACING_STORAGE_KEY, {
-    ...state,
-    lastActivityAt: Date.now(),
-    watchedSecSinceLastAd: (Number(state.watchedSecSinceLastAd) || 0) + delta,
-  });
+  state.watchedSecSinceLastAd += delta;
+  savePacingState(state);
 }
 
-// מכסה יומית לאורחים (מחושבת לפי תאריך מקומי)
-function loadGuestCaps() {
-  const today = getTodayKey();
-  const data = safeReadJson(GUEST_CAP_STORAGE_KEY, { date: today, counts: {} });
-  if (data.date !== today || !data.counts || typeof data.counts !== 'object') {
-    return { date: today, counts: {} };
-  }
-  return data;
-}
-
-export function getGuestCappedCampaignIds(
-  cap = AD_PACING_CONFIG.GUEST_DAILY_IMPRESSION_CAP
-) {
-  const { counts } = loadGuestCaps();
-  return Object.entries(counts)
-    .filter(([, count]) => Number(count) >= cap)
-    .map(([id]) => id);
-}
-
+// 4. תיעוד חשיפה מקומית לאורח לא מחובר (מתאפס בחצות)
 export function recordGuestAdImpression(campaignId) {
   if (!campaignId) return;
-  const id = String(campaignId);
-  const data = loadGuestCaps();
-  const nextCounts = {
-    ...data.counts,
-    [id]: (Number(data.counts[id]) || 0) + 1,
-  };
-  safeWriteJson(GUEST_CAP_STORAGE_KEY, {
-    date: data.date,
-    counts: nextCounts,
-  });
+  const key = String(campaignId);
+  const data = loadGuestImpressions();
+  const prev = Number(data.counts[key]) || 0;
+  data.counts[key] = prev + 1;
+  saveGuestImpressions(data);
+}
+
+// 5. מחזיר מזהי קמפיינים שהאורח כבר ראה 3 פעמים היום (נשלח לשרת ב-excludeIds)
+export function getGuestCappedCampaignIds() {
+  const data = loadGuestImpressions();
+  return Object.entries(data.counts)
+    .filter(([, count]) => Number(count) >= GUEST_DAILY_IMPRESSION_CAP)
+    .map(([id]) => id);
 }
