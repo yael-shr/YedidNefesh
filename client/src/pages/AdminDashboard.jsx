@@ -9,6 +9,7 @@ import { CampaignReviewPanel } from '../components/admin/CampaignReviewPanel';
 import { ReportReviewPanel } from '../components/admin/ReportReviewPanel';
 import { UserManagementPanel } from '../components/admin/UserManagementPanel';
 import { ChannelManagementPanel } from '../components/admin/ChannelManagementPanel';
+import { AdminIcon } from '../components/admin/AdminIcon';
 
 
 class ChartsErrorBoundary extends Component {
@@ -29,9 +30,10 @@ class ChartsErrorBoundary extends Component {
               hasError: false,
               retryKey: retryKey + 1,
             }))}
-            className="mt-3 rounded-full border px-5 py-2 text-xs font-semibold"
+            className="mt-3 inline-flex items-center gap-2 rounded-full border border-red-200 px-5 py-2 text-xs font-semibold transition hover:bg-red-100"
           >
-            🔄 נסה שוב
+            <AdminIcon name="refresh" className="h-4 w-4" />
+            נסה שוב
           </button>
         </div>
       );
@@ -46,10 +48,10 @@ class ChartsErrorBoundary extends Component {
 }
 
 const TABS = [
-  { id: 'campaigns', labelKey: 'admin.campaignsTab', icon: '📢' },
-  { id: 'reports', labelKey: 'admin.reportsTab', icon: '🚩' },
-  { id: 'users', labelKey: 'admin.usersTab', icon: '👥' },
-  { id: 'channels', labelKey: 'admin.channelsTab', icon: '📺' },
+  { id: 'campaigns', labelKey: 'admin.campaignsTab', icon: 'campaigns' },
+  { id: 'reports', labelKey: 'admin.reportsTab', icon: 'reports' },
+  { id: 'users', labelKey: 'admin.usersTab', icon: 'users' },
+  { id: 'channels', labelKey: 'admin.channelsTab', icon: 'channels' },
 ];
 
 export function AdminDashboard() {
@@ -119,10 +121,10 @@ export function AdminDashboard() {
       {actionMessage.text && (
         <div
           role="alert"
-          className={`rounded-2xl border p-4 text-sm font-semibold ${
+          className={`rounded-2xl border p-4 text-sm font-semibold shadow-sm ${
             actionMessage.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-red-200 bg-red-50 text-red-800'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
+              : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-rose-300'
           }`}
         >
           {actionMessage.text}
@@ -186,10 +188,15 @@ function DashboardHeader({ user, loading, onRefresh }) {
   const isEnglish = i18n.language === 'en';
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-black text-[#0F172A] sm:text-3xl">{t('admin.title')}</h1>
-        <p className="mt-1 text-sm text-slate-500">
+    <div className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-slate-800/60 dark:bg-[#161F33]">
+      <div className="min-w-0">
+        <div className="flex items-center gap-3">
+          <span className="h-3 w-3 shrink-0 rounded-full bg-[#D81B45] ring-4 ring-[#D81B45]/20" />
+          <h1 className="text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl dark:text-white">
+            {t('admin.title')}
+          </h1>
+        </div>
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
           {isEnglish
             ? `Hello ${user?.displayName || user?.username}, monitor and manage campaigns, reports, users and channels.`
             : `שלום ${user?.displayName || user?.username}, מעקב וניהול אחר קמפיינים, דיווחים, משתמשים וערוצים.`}
@@ -199,11 +206,15 @@ function DashboardHeader({ user, loading, onRefresh }) {
         type="button"
         onClick={onRefresh}
         disabled={loading}
-        className="rounded-full border px-5 py-2.5 text-xs font-semibold disabled:opacity-50"
+        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-xs font-semibold text-[#0F172A] shadow-xs transition hover:border-[#D81B45]/40 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#D81B45]/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:hover:border-[#D81B45]/50 dark:hover:bg-[#1D2840]"
       >
+        <AdminIcon
+          name="refresh"
+          className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`}
+        />
         {loading
           ? (isEnglish ? 'Refreshing...' : 'מרענן נתונים...')
-          : `🔄 ${isEnglish ? 'Refresh data' : 'רענון נתונים'}`}
+          : (isEnglish ? 'Refresh data' : 'רענון נתונים')}
       </button>
     </div>
   );
@@ -212,21 +223,26 @@ function DashboardHeader({ user, loading, onRefresh }) {
 function DashboardKpis({ campaignsCount, reportsCount, usersCount, channelsCount }) {
   const { t } = useTranslation();
   const cards = [
-    ['📢', t('admin.pendingCampaigns'), campaignsCount],
-    ['🚩', t('admin.openReports'), reportsCount],
-    ['👥', t('admin.registeredUsers'), usersCount],
-    ['📺', t('admin.channels'), channelsCount],
+    ['campaigns', t('admin.pendingCampaigns'), campaignsCount],
+    ['reports', t('admin.openReports'), reportsCount],
+    ['users', t('admin.registeredUsers'), usersCount],
+    ['channels', t('admin.channels'), channelsCount],
   ];
 
   return (
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
       {cards.map(([icon, label, count]) => (
-        <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500">{label}</span>
-            <span>{icon}</span>
+        <div
+          key={label}
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-slate-800/60 dark:bg-[#161F33]"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{label}</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D81B45]/10 text-[#D81B45]">
+              <AdminIcon name={icon} />
+            </span>
           </div>
-          <p className="mt-3 text-2xl font-black text-[#0F172A] sm:text-3xl">{count}</p>
+          <p className="mt-3 text-2xl font-black text-[#0F172A] sm:text-3xl dark:text-white">{count}</p>
         </div>
       ))}
     </div>
@@ -234,9 +250,13 @@ function DashboardKpis({ campaignsCount, reportsCount, usersCount, channelsCount
 }
 
 function TabNavigation({ activeTab, counts, onTabChange }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEnglish = i18n.language === 'en';
   return (
-    <nav className="flex gap-2 overflow-x-auto border-b" aria-label="לשוניות ניהול">
+    <nav
+      className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33]"
+      aria-label={isEnglish ? 'Management tabs' : 'לשוניות ניהול'}
+    >
       {TABS.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -244,15 +264,20 @@ function TabNavigation({ activeTab, counts, onTabChange }) {
             key={tab.id}
             type="button"
             onClick={() => onTabChange(tab.id)}
-            className={`flex shrink-0 items-center gap-2 border-b-2 px-5 py-3.5 text-sm font-bold ${
+            aria-current={isActive ? 'page' : undefined}
+            className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition ${
               isActive
-                ? 'border-[#D81B45] text-[#D81B45]'
-                : 'border-transparent text-slate-500'
+                ? 'bg-[#D81B45]/10 text-[#D81B45]'
+                : 'text-slate-500 hover:bg-slate-50 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#1D2840] dark:hover:text-white'
             }`}
           >
-            <span>{tab.icon}</span>
+            <AdminIcon name={tab.icon} className="h-4 w-4" />
             <span>{t(tab.labelKey)}</span>
-            <span className="rounded-full bg-slate-100 px-2.5 text-xs">{counts[tab.id]}</span>
+            <span className={`rounded-full px-2.5 text-xs ${
+              isActive
+                ? 'bg-white/80 text-[#D81B45] dark:bg-[#161F33]'
+                : 'bg-slate-100 text-slate-600 dark:bg-[#0F1629] dark:text-slate-300'
+            }`}>{counts[tab.id]}</span>
           </button>
         );
       })}
@@ -262,7 +287,7 @@ function TabNavigation({ activeTab, counts, onTabChange }) {
 
 function LoadingState() {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-slate-500">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-slate-500 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-slate-400">
       <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#D81B45] border-t-transparent" />
       <p className="mt-4 text-sm font-medium">טוען נתוני ניהול מהשרת...</p>
     </div>
@@ -271,7 +296,7 @@ function LoadingState() {
 
 function AdminChartsLoading() {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm dark:border-slate-800/60 dark:bg-[#161F33] dark:text-slate-400">
       טוען גרפים...
     </div>
   );

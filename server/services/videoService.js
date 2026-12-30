@@ -202,7 +202,11 @@ export const getVideoById = async (videoId) => {
     return null;
   }
 
-  const video = await Video.findOne({ _id: videoId, deletedAt: null })
+  const video = await Video.findOne({
+    _id: videoId,
+    deletedAt: null,
+    status: 'published',
+  })
     .populate('channelId')
     .populate('categoryId');
 
@@ -347,7 +351,7 @@ export const updateVideo = async (videoId, updateData) => {
 /**
  * מחיקה רכה של סרטון
  */
-export const deleteVideo = async (videoId, userId) => {
+export const deleteVideo = async (videoId) => {
   if (!mongoose.Types.ObjectId.isValid(videoId)) {
     throw new AppError('מזהה סרטון לא תקין', 400, 'VALIDATION_ERROR');
   }
@@ -362,9 +366,12 @@ export const deleteVideo = async (videoId, userId) => {
     throw new AppError('הסרטון המבוקש לא נמצא', 404, 'NOT_FOUND');
   }
 
-  await User.findByIdAndUpdate(userId, {
-    $set: { lastVideoDeletedAt: new Date() },
-  });
+  const channel = await Channel.findById(deletedVideo.channelId).select('ownerId');
+  if (channel) {
+    await User.findByIdAndUpdate(channel.ownerId, {
+      $set: { lastVideoDeletedAt: new Date() },
+    });
+  }
 
   return deletedVideo;
 };

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from './CampaignReviewPanel.jsx';
+import { AdminIcon } from './AdminIcon.jsx';
 import { useTranslation } from 'react-i18next';
 
 export function UserManagementPanel({
@@ -52,7 +53,7 @@ export function UserManagementPanel({
     >
       {filteredUsers.length === 0 ? (
         <EmptyState
-          icon="👥"
+          icon="users"
           title={query
             ? (i18n.language === 'en' ? 'No users match your search.' : 'לא נמצאו משתמשים התואמים את החיפוש.')
             : (i18n.language === 'en' ? 'No registered users.' : 'אין משתמשים רשומים במערכת.')}
@@ -66,7 +67,7 @@ export function UserManagementPanel({
               onClick={() => setExpandedUserId((current) =>
                 current === user._id ? null : user._id
               )}
-              className={`cursor-pointer rounded-xl border px-3 py-2.5 transition ${
+              className={`cursor-pointer rounded-xl border px-3 py-2.5 shadow-sm transition hover:shadow-md ${
                 user.isAccountBlocked
                   ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/30'
                   : 'border-slate-200 bg-white dark:border-slate-800/60 dark:bg-[#161F33]'
@@ -134,14 +135,20 @@ export function UserManagementPanel({
 function StatusBadge({ blocked }) {
   const { i18n } = useTranslation();
   return (
-    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
       blocked
         ? 'bg-rose-100 text-[#D81B45] dark:bg-rose-950/50 dark:text-rose-300'
         : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
     }`}>
-      {i18n.language === 'en'
-        ? (blocked ? '🔴 Blocked' : '🟢 Active')
-        : (blocked ? '🔴 חסום' : '🟢 פעיל')}
+      <span>
+        {i18n.language === 'en'
+          ? (blocked ? 'Blocked' : 'Active')
+          : (blocked ? 'חסום' : 'פעיל')}
+      </span>
+        <AdminIcon
+          name={blocked ? 'blocked' : 'active'}
+          className="h-3.5 w-3.5"
+        />
     </span>
   );
 }
@@ -151,15 +158,18 @@ function PanelLayout({ title, count, searchQuery, onSearchChange, placeholder, c
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">{title}</h2>
-          <p className="text-xs text-slate-500">סה״כ: {count}</p>
+          <div className="flex items-center gap-2.5">
+            <span className="h-3 w-3 rounded-full bg-[#D81B45] ring-4 ring-[#D81B45]/20" />
+            <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white">{title}</h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">סה״כ: {count}</p>
         </div>
         <input
           type="text"
           value={searchQuery}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#0F172A] placeholder-[#64748B] sm:w-80 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]"
+          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#0F172A] placeholder-[#64748B] shadow-xs transition focus:border-[#D81B45] focus:outline-none focus:ring-2 focus:ring-[#D81B45]/20 sm:w-80 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]"
         />
       </div>
       {children}

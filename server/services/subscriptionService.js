@@ -17,7 +17,9 @@ export async function toggleSubscription(followerId, channelId) {
   const followerObjectId = new mongoose.Types.ObjectId(followerId);
   const channelObjectId = new mongoose.Types.ObjectId(channelId);
 
-  const channel = await Channel.findById(channelObjectId).select('ownerId').lean();
+  const channel = await Channel.findById(channelObjectId)
+    .select('ownerId isBlocked deletedAt')
+    .lean();
   if (!channel) {
     const err = new Error('Channel not found');
     err.statusCode = 404;
@@ -38,14 +40,30 @@ export async function toggleSubscription(followerId, channelId) {
   let isSubscribed;
 
   if (existing) {
-    await Subscription.deleteOne({ _id: existing._id });
+    const deletion = await Subscription.deleteOne({ _id: existing._id });
+    if (deletion.deletedCount > 0) {
+      await Channel.updateOne(
+        { _id: channelObjectId },
+        { $inc: { followersCount: -1 } }
+      );
+    }
     isSubscribed = false;
   } else {
+    if (channel.isBlocked || channel.deletedAt) {
+      const err = new Error('Cannot subscribe to a blocked or deleted channel');
+      err.statusCode = channel.isBlocked ? 403 : 404;
+      throw err;
+    }
+
     try {
       await Subscription.create({
         followerId: followerObjectId,
         channelId: channelObjectId,
       });
+      await Channel.updateOne(
+        { _id: channelObjectId },
+        { $inc: { followersCount: 1 } }
+      );
       isSubscribed = true;
     } catch (err) {
       if (err?.code === 11000) {

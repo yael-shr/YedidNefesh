@@ -156,7 +156,7 @@ const Navigation = () => {
                 aria-label={t('nav.menu')}
                 aria-expanded={isPersonalMenuOpen}
                 aria-controls="personal-navigation-menu"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-200/80 bg-white text-[#475569] shadow-xs transition hover:bg-stone-100 hover:text-[#0F172A] dark:border-slate-800/80 dark:bg-[#161F33] dark:text-slate-300 dark:hover:bg-[#1D2840] dark:hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 shadow-sm transition hover:bg-slate-200 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -210,7 +210,7 @@ const Navigation = () => {
                 {canPublish && (
                   <Link
                     to="/publish"
-                    className="rounded-full border border-slate-300 bg-white px-3.5 py-1.5 text-sm font-semibold text-slate-900 shadow-sm transition hover:bg-slate-100 dark:border-slate-600 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
+                    className="rounded-full bg-[#D81B45] px-3.5 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#B01235] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D81B45]"
                   >
                     + {t('nav.create')}
                   </Link>
@@ -288,7 +288,7 @@ const Navigation = () => {
             aria-modal={isPersonalMenuOpen}
             aria-label={t('nav.menu')}
             aria-hidden={!isPersonalMenuOpen}
-            className={`fixed inset-y-0 z-[70] flex h-dvh w-80 max-w-[85vw] flex-col border-stone-200 bg-white shadow-2xl transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-[#0F1629] ${
+            className={`fixed inset-y-0 z-[70] flex h-dvh w-80 max-w-[85vw] flex-col border-stone-200 bg-slate-50 shadow-2xl transition-transform duration-300 ease-out dark:border-slate-800 dark:bg-slate-950 ${
               i18n.language === 'en'
                 ? `left-0 border-r ${isPersonalMenuOpen ? 'translate-x-0' : '-translate-x-full'}`
                 : `right-0 border-l ${isPersonalMenuOpen ? 'translate-x-0' : 'translate-x-full'}`
@@ -477,7 +477,7 @@ function AppShell() {
             <Route
               path="/advertiser"
               element={
-                <RoleGuard requireBusinessProfile>
+                <RoleGuard>
                   <AdvertiserDashboard />
                 </RoleGuard>
               }

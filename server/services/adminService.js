@@ -7,6 +7,8 @@ import Campaign from '../models/Advertising/Campaign.js';
 import Report from '../models/Advertising/Report.js';
 import Video from '../models/Content/Video.js';     // התאימי לנתיב אצלך
 
+const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // כללי אכיפה מרכזיים
 export const MODERATION_RULES = {
   DEFAULT_BLOCK_REASON: 'הפרת כללי התוכן והקהילה',
@@ -49,7 +51,7 @@ export const updateUserBlockStatus = async (
     { _id: targetUserId, deletedAt: null },
     { $set: updateFields },
     { new: true }
-  ).select('-passwordHash');
+  ).select('-passwordHash -resetPasswordToken -resetPasswordExpires');
 
   if (!user) {
     throw new AppError('המשתמש המבוקש לא נמצא', 404, 'NOT_FOUND');
@@ -86,9 +88,9 @@ export const listUsersForAdmin = async ({ email = '', search = '', page = 1, lim
   const filter = { deletedAt: null };
 
   if (email?.trim()) {
-    filter.email = { $regex: email.trim(), $options: 'i' };
+    filter.email = { $regex: escapeRegex(email.trim()), $options: 'i' };
   } else if (search?.trim()) {
-    const regex = { $regex: search.trim(), $options: 'i' };
+    const regex = { $regex: escapeRegex(search.trim()), $options: 'i' };
     filter.$or = [{ email: regex }, { username: regex }, { displayName: regex }];
   }
 
@@ -98,7 +100,7 @@ export const listUsersForAdmin = async ({ email = '', search = '', page = 1, lim
 
   const [users, total] = await Promise.all([
     User.find(filter)
-      .select('-passwordHash')
+      .select('-passwordHash -resetPasswordToken -resetPasswordExpires')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limitNum)
@@ -145,6 +147,7 @@ export const reviewCampaign = async (campaignId, adminId, { status, rejectionRea
 
   const updateFields = {
     status,
+    ...(status === 'approved' ? { rejectionReason: null } : {}),
     ...(status === 'rejected' && finalReason ? { rejectionReason: finalReason } : {}),
   };
 

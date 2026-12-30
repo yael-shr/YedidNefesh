@@ -22,20 +22,18 @@ import adminAnalyticsRoutes from './routes/adminAnalyticsRoutes.js';
 import advertiserRoutes from './routes/advertiserRoutes.js';
 import { requestContext } from './middleware/requestContext.js';
 import reportRoutes from './routes/reportRoutes.js';
+import { getAllowedOrigins } from './config/env.js';
 
 dotenv.config();
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(requestContext);
 app.use(helmet());
 
-const allowedOrigins = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.split(',').map((o) => o.trim()).filter(Boolean)
-  : ['http://localhost:5173'];
-
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: getAllowedOrigins(),
     credentials: true,
   })
 );

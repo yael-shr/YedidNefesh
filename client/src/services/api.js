@@ -60,6 +60,7 @@ api.interceptors.response.use(
         const newToken = await refreshPromise;
         if (!newToken) {
           clearAccessToken();
+          window.dispatchEvent(new Event('auth:logout'));
           return Promise.reject(error);
         }
 
