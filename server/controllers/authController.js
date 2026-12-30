@@ -1,11 +1,19 @@
 import * as authService from '../services/authService.js';
 import { sendSuccess } from '../utils/responseEnvelope.js';
 
+const getRefreshCookieOptions = () => {
+  const isProduction = process.env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProduction,
+    sameSite: isProduction ? 'none' : 'lax',
+    path: '/',
+  };
+};
+
 const setRefreshTokenCookie = (res, refreshToken) => {
   res.cookie('refreshToken', refreshToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    ...getRefreshCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000 // 7 ימים
   });
 };
@@ -45,11 +53,7 @@ export const refreshToken = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
   try {
-    res.clearCookie('refreshToken', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict'
-    });
+    res.clearCookie('refreshToken', getRefreshCookieOptions());
     return sendSuccess(res, { message: 'התנתקת בהצלחה מהמערכת' }, 200);
   } catch (error) {
     next(error);
