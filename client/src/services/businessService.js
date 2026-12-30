@@ -30,15 +30,32 @@ export const trackAdEvent = async (campaignId, eventType) => {
   return response.data.data;
 };
 
-
-// 6. שליפת מודעות Pre-roll מותאמות לסרטון
-export const getPreRollAds = async ({ videoId, videoCategoryId, limit = 2 } = {}) => {
+// 6. שליפת מודעות Pre-roll ובאנר מלווה מותאמות לסרטון
+export const getPreRollAds = async ({
+  videoId,
+  videoCategoryId,
+  limit = 2,
+  excludeIds,
+} = {}) => {
   const response = await api.get('/ads/preroll', {
     params: {
       ...(videoId && { videoId }),
       ...(videoCategoryId && { videoCategoryId }),
       limit,
+      ...(excludeIds && { excludeIds }),
     },
   });
+  return response.data.data;
+};
+
+// 7. עריכת קמפיין (בשרת חוזר לסטטוס pending לאישור מנהל מחדש)
+export const updateCampaign = async (campaignId, payload) => {
+  const response = await api.put(`/campaigns/${campaignId}`, payload);
+  return response.data.data;
+};
+
+// 8. מחיקת קמפיין
+export const deleteCampaign = async (campaignId) => {
+  const response = await api.delete(`/campaigns/${campaignId}`);
   return response.data.data;
 };

@@ -420,4 +420,134 @@ export async function getPreRollAds({
     creative: c.creative,
     targetCategories: c.targetCategories,
   }));
+
+  
+}
+
+// 6. עריכת קמפיין של המשתמש והחזרתו אוטומטית ל-pending לאישור מנהל
+export async function updateCampaign(
+  userId,
+  campaignId,
+  { name, creative, targetCategories, budgetTotal, startDate, endDate }
+) {
+  if (!mongoose.isValidObjectId(campaignId)) {
+    throw createAppError('מזהה קמפיין לא תקין', 400);
+  }
+
+  const campaign = await Campaign.findOne({ _id: campaignId, businessId: userId }).lean();
+  if (!campaign) {
+    throw createAppError('הקמפיין לא נמצא או שאין לך הרשאה לערוך אותו', 404);
+  }
+
+  if (startDate === '' || startDate === null || endDate === '' || endDate === null) {
+    throw createAppError('תאריך ההתחלה או הסיום אינו תקין', 400);
+  }
+
+  const nextStart = startDate !== undefined ? new Date(startDate) : campaign.startDate;
+  const nextEnd = endDate !== undefined ? normalizeEndDate(endDate) : campaign.endDate;
+  if (Number.isNaN(nextStart.getTime()) || Number.isNaN(nextEnd.getTime())) {
+    throw createAppError('תאריך ההתחלה או הסיום אינו תקין', 400);
+  }
+  if (nextEnd < nextStart) {
+    throw createAppError('תאריך הסיום חייב להיות מאוחר או שווה לתאריך ההתחלה', 400);
+  }
+
+  const nextBudget = budgetTotal !== undefined ? Number(budgetTotal) : campaign.budgetTotal;
+  if (!Number.isFinite(nextBudget) || nextBudget <= 0) {
+    throw createAppError('budgetTotal חייב להיות מספר חיובי', 400);
+  }
+
+  const currentSpent = Number((campaign.spent || 0).toFixed(2));
+  if (nextBudget < currentSpent) {
+    throw createAppError(
+      `לא ניתן להוריד את התקציב מתחת לסכום שכבר נוצל (${currentSpent} ₪)`,
+      400
+    );
+  }
+
+  const cleanCreative = {
+    title:
+      creative?.title !== undefined
+        ? String(creative.title).trim()
+        : campaign.creative?.title || '',
+    description:
+      creative?.description !== undefined
+        ? String(creative.description).trim()
+        : campaign.creative?.description || '',
+    youtubeUrl:
+      creative?.youtubeUrl !== undefined
+        ? String(creative.youtubeUrl).trim()
+        : campaign.creative?.youtubeUrl || '',
+    targetUrl:
+      creative?.targetUrl !== undefined
+        ? String(creative.targetUrl).trim()
+        : campaign.creative?.targetUrl || '',
+  };
+
+  if (!cleanCreative.title || !cleanCreative.targetUrl) {
+    throw createAppError('חובה להזין כותרת מודעה וקישור יעד', 400);
+  }
+
+  const nextName = name !== undefined ? String(name).trim() : campaign.name;
+  const nextCategories = Array.isArray(targetCategories)
+    ? [...new Set(targetCategories.filter((id) => mongoose.isValidObjectId(id)).map(String))]
+    : campaign.targetCategories;
+
+  // בדיקת spent בתוך הפילטר למניעת race condition מול חיוב מקבילי
+  const updated = await Campaign.findOneAndUpdate(
+    {
+      _id: campaignId,
+      businessId: userId,
+      $expr: {
+        $lte: [{ $round: [{ $ifNull: ['$spent', 0] }, 2] }, nextBudget],
+      },
+    },
+    {
+      $set: {
+        name: nextName,
+        creative: cleanCreative,
+        targetCategories: nextCategories,
+        budgetTotal: nextBudget,
+        startDate: nextStart,
+        endDate: nextEnd,
+        status: 'pending', // כל עריכה מחייבת אישור מנהל מחדש
+      },
+    },
+    { new: true, runValidators: true }
+  )
+    .populate('targetCategories', 'name')
+    .lean();
+
+  if (!updated) {
+    const current = await Campaign.findOne({ _id: campaignId, businessId: userId })
+      .select('spent')
+      .lean();
+    if (!current) {
+      throw createAppError('הקמפיין לא נמצא או שאין לך הרשאה לערוך אותו', 404);
+    }
+    throw createAppError(
+      `לא ניתן להוריד את התקציב מתחת לסכום שכבר נוצל (${Number((current.spent || 0).toFixed(2))} ₪)`,
+      400
+    );
+  }
+
+  return withCtr(updated);
+}
+
+// 7. מחיקת קמפיין של המשתמש (שומר את AdEvent לצורך היסטוריית חיובים)
+export async function deleteCampaign(userId, campaignId) {
+  if (!mongoose.isValidObjectId(campaignId)) {
+    throw createAppError('מזהה קמפיין לא תקין', 400);
+  }
+
+  const deleted = await Campaign.findOneAndDelete({
+    _id: campaignId,
+    businessId: userId,
+  }).lean();
+
+  if (!deleted) {
+    throw createAppError('הקמפיין לא נמצא או שאין לך הרשאה למחוק אותו', 404);
+  }
+
+  return { deleted: true, _id: deleted._id };
 }
