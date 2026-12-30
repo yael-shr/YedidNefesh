@@ -297,18 +297,17 @@ export default function HomePage({ onCategoryBarChange }) {
   return (
     <main
       dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
-      className="mx-auto min-h-screen max-w-6xl p-4 sm:p-8"
+      className="mx-auto min-h-screen max-w-7xl px-4 pb-16 pt-5 sm:px-7 sm:pt-8 lg:px-10"
     >
-      {/* 📌 פס הקטגוריות בלבד בראש העמוד */}
-      <div className="mb-6 flex items-center justify-between gap-2 overflow-x-auto pb-2">
-        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar ">
+      <div className="mb-8 flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-white/80 p-2 shadow-sm shadow-slate-900/[0.025] backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/70 sm:mb-10 sm:rounded-full sm:p-2">
+        <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-0.5 sm:gap-2">
           <button
             type="button"
             onClick={() => handleSelectCategory('')}
-            className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D81B45] ${
               !categoryId
-                ? 'bg-[#D81B45] text-white hover:bg-[#B01235] dark:bg-[#D81B45] dark:text-white dark:hover:bg-[#B01235]'
-                : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
+                ? 'bg-[#D81B45] text-white shadow-sm shadow-rose-900/15 hover:bg-[#B01235]'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
             }`}
           >
             {t('feed.all')}
@@ -320,27 +319,27 @@ export default function HomePage({ onCategoryBarChange }) {
             return (
               <div
                 key={id}
-                className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium transition ${
+                className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-2 text-sm font-semibold transition duration-200 ${
                   isActive
-                    ? 'bg-[#D81B45] text-white hover:bg-[#B01235] dark:bg-[#D81B45] dark:text-white dark:hover:bg-[#B01235]'
-                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
+                    ? 'bg-[#D81B45] text-white shadow-sm shadow-rose-900/15 hover:bg-[#B01235]'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => handleSelectCategory(id)}
-                  className="outline-none"
+                  className="outline-none focus-visible:underline"
                 >
                   {translateCategoryName(category.name, i18n.language)}
                 </button>
 
                 {isAdmin && (
-                  <div className="mr-1.5 flex items-center gap-1 border-r border-slate-400/40 pr-1.5">
+                  <div className="mr-1.5 flex items-center gap-1 border-r border-current/20 pr-1.5">
                     <button
                       type="button"
                       onClick={(e) => handleOpenEditCategoryModal(category, e)}
                       title={t('categoryModal.editCategory')}
-                      className="text-xs hover:text-amber-400 transition"
+                      className="rounded-full px-1 text-xs opacity-75 transition hover:opacity-100"
                     >
                       ✏️
                     </button>
@@ -348,7 +347,7 @@ export default function HomePage({ onCategoryBarChange }) {
                       type="button"
                       onClick={(e) => handleDeleteCategory(id, category.name, e)}
                       title={t('categoryModal.deleteCategory')}
-                      className="text-xs hover:text-red-400 transition"
+                      className="rounded-full px-1 text-xs opacity-75 transition hover:opacity-100"
                     >
                       🗑️
                     </button>
@@ -363,7 +362,7 @@ export default function HomePage({ onCategoryBarChange }) {
           <button
             type="button"
             onClick={handleOpenAddCategoryModal}
-            className="shrink-0 rounded-full bg-red-600 px-4 py-1.5 text-xs font-bold text-white shadow hover:bg-red-700 transition"
+            className="shrink-0 rounded-full bg-slate-950 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
           >
             + {t('feed.addCategory')}
           </button>
@@ -383,15 +382,15 @@ export default function HomePage({ onCategoryBarChange }) {
       )}
 
       {loading && activePage === 1 ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
-              className="animate-pulse overflow-hidden rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-900"
+              className="animate-pulse overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
             >
-              <div className="aspect-video w-full rounded-lg bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-3 h-4 w-4/5 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="mt-2 h-3 w-1/2 rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="aspect-video w-full rounded-2xl bg-slate-200 dark:bg-slate-800" />
+              <div className="mx-2 mt-4 h-4 w-4/5 rounded-full bg-slate-200 dark:bg-slate-800" />
+              <div className="mx-2 mb-2 mt-3 h-3 w-1/2 rounded-full bg-slate-200 dark:bg-slate-800" />
             </div>
           ))}
         </div>
@@ -400,8 +399,13 @@ export default function HomePage({ onCategoryBarChange }) {
           {error}
         </p>
       ) : items.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-slate-600 dark:border-slate-800 dark:bg-slate-900">
-          <p>
+        <div className="rounded-3xl border border-slate-200/80 bg-white px-6 py-16 text-center text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 sm:py-20">
+          <span className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-rose-50 text-[#D81B45] dark:bg-rose-500/10 dark:text-rose-300">
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.6}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+          </span>
+          <p className="text-sm font-medium">
             {hasFilters
               ? t('feed.noResults')
               : t('feed.noVideos')}
@@ -410,7 +414,7 @@ export default function HomePage({ onCategoryBarChange }) {
       ) : (
         <>
           {/* 📌 2 שורות ראשונות של סרטונים רגילים */}
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
             {firstChunk.map((entry, idx) => {
               const video = entry?.video || entry;
               if (!video?._id) return null;
@@ -440,57 +444,65 @@ export default function HomePage({ onCategoryBarChange }) {
           </div>
 
           {/* 🎬 רצועת סרטוני SHORTS באמצע העמוד (אחרי 2 שורות) */}
-          <section className="my-10 border-y border-slate-200/80 py-6 dark:border-slate-800">
-            <div className="mb-4 flex items-center justify-between">
+          <section className="my-12 overflow-hidden rounded-3xl border border-slate-200/80 bg-gradient-to-br from-white via-slate-50 to-rose-50/70 p-5 shadow-sm shadow-slate-900/[0.025] dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-rose-950/20 sm:my-14 sm:p-7">
+            <div className="mb-5 flex items-center justify-between gap-3 sm:mb-6">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600/10 text-red-600 dark:bg-red-500/20 dark:text-red-400">
-                  🎬
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D81B45]/10 text-[#D81B45] dark:bg-rose-500/15 dark:text-rose-300">
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
                 </span>
-                <h2 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white uppercase">
+                <h2 className="text-lg font-bold tracking-tight text-slate-950 dark:text-white sm:text-xl">
                   SHORTS
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => navigate('/shorts')}
-                className="text-xs font-bold text-red-600 hover:underline dark:text-red-400"
+                className="rounded-full px-3 py-2 text-xs font-semibold text-[#D81B45] transition hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D81B45] dark:text-rose-300 dark:hover:bg-rose-500/10"
               >
-                {t('nav.showAll')} ←
+                {t('nav.showAll')}
+                <span aria-hidden="true" className="ms-1">←</span>
               </button>
             </div>
 
             {shortsLoading ? (
-              <div className="flex gap-4 overflow-x-auto pb-4">
+              <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
                 {Array.from({ length: 5 }).map((_, idx) => (
                   <div
                     key={idx}
-                    className="h-64 w-36 shrink-0 animate-pulse rounded-2xl bg-slate-200 dark:bg-slate-800"
+                    className="h-72 w-40 shrink-0 animate-pulse rounded-3xl bg-slate-200 dark:bg-slate-800"
                   />
                 ))}
               </div>
             ) : shortsList.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 dark:border-slate-800">
+              <div className="rounded-2xl border border-dashed border-slate-300/80 bg-white/60 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-950/30 dark:text-slate-400">
                 {t('feed.noShorts')}
               </div>
             ) : (
-              <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700">
+              <div className="no-scrollbar flex gap-4 overflow-x-auto pb-2">
                 {shortsList.map((short, idx) => (
                   <button
                     key={short._id || idx}
                     type="button"
                     onClick={() => handleOpenShort(short, idx)}
-                    className="group relative h-64 w-36 shrink-0 overflow-hidden rounded-2xl bg-black text-right shadow-md transition transform hover:-translate-y-1 hover:shadow-xl focus:outline-none"
+                    className="group relative h-72 w-40 shrink-0 overflow-hidden rounded-3xl bg-slate-950 text-right shadow-md shadow-slate-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D81B45] sm:h-80 sm:w-44"
                   >
                     <img
                       src={short.thumbnailUrl}
                       alt={short.title}
-                      className="h-full w-full object-cover transition opacity-90 group-hover:opacity-100 group-hover:scale-105"
+                      className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105 group-hover:opacity-100"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent p-3 flex flex-col justify-end">
-                      <h3 className="text-xs font-bold text-white line-clamp-2 leading-snug">
+                    <span aria-hidden="true" className="absolute left-3 top-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/30 text-white backdrop-blur-md">
+                      <svg className="ms-0.5 h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
+                        <path d="M4.5 2.9a.75.75 0 0 1 1.13-.65l7.08 4.1a.75.75 0 0 1 0 1.3l-7.08 4.1a.75.75 0 0 1-1.13-.65V2.9Z" />
+                      </svg>
+                    </span>
+                    <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/20 to-transparent p-4">
+                      <h3 className="line-clamp-2 text-start text-sm font-semibold leading-snug text-white">
                         {short.title}
                       </h3>
-                      <p className="mt-1 text-[10px] text-slate-300 truncate">
+                      <p className="mt-1.5 truncate text-start text-xs text-white/70">
                         {short.channelId?.name || t('feed.channelFallback')}
                       </p>
                     </div>
@@ -502,7 +514,7 @@ export default function HomePage({ onCategoryBarChange }) {
 
           {/* 📌 המשך הסרטונים הרגילים (משורה 3 והלאה) */}
           {remainingChunk.length > 0 && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
               {remainingChunk.map((entry, idx) => {
                 const video = entry?.video || entry;
                 if (!video?._id) return null;
@@ -544,7 +556,7 @@ export default function HomePage({ onCategoryBarChange }) {
                 type="button"
                 disabled={loading}
                 onClick={handleLoadMore}
-                className="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-800 dark:hover:bg-slate-700"
+                className="rounded-full bg-slate-950 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200"
               >
                 {loading ? t('feed.loading') : t('feed.loadMore')}
               </button>
@@ -558,7 +570,7 @@ export default function HomePage({ onCategoryBarChange }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div
             dir={i18n.language === 'en' ? 'ltr' : 'rtl'}
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl border border-slate-200 dark:border-slate-800 dark:bg-slate-900"
+            className="w-full max-w-md rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xl shadow-slate-950/15 dark:border-slate-800 dark:bg-slate-900 sm:p-7"
           >
             <h3 className="text-xl font-bold text-slate-900 dark:text-white">
               {editingCategory
