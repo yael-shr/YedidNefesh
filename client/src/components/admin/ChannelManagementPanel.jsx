@@ -43,12 +43,15 @@ export function ChannelManagementPanel({
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">
-            {i18n.language === 'en'
-              ? 'Channel management'
-              : 'רשימת ערוצי התוכן במערכת'}
-          </h2>
-          <p className="text-xs text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <span className="h-3 w-3 rounded-full bg-[#D81B45] ring-4 ring-[#D81B45]/20" />
+            <h2 className="text-xl font-bold tracking-tight text-[#0F172A] dark:text-white">
+              {i18n.language === 'en'
+                ? 'Channel management'
+                : 'רשימת ערוצי התוכן במערכת'}
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {i18n.language === 'en' ? 'Total channels' : 'סה״כ ערוצים'}: {pagination?.total ?? channels.length}
           </p>
         </div>

@@ -301,7 +301,7 @@ export default function HomePage({ onCategoryBarChange }) {
     >
       {/* 📌 פס הקטגוריות בלבד בראש העמוד */}
       <div className="mb-6 flex items-center justify-between gap-2 overflow-x-auto pb-2">
-        <div className="flex items-center gap-2 overflow-x-auto">
+        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar ">
           <button
             type="button"
             onClick={() => handleSelectCategory('')}
