@@ -1,0 +1,9 @@
+{
+  "name": "Yedid Nefesh",
+  "short_name": "Yedid",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAF9",
+  "theme_color": "#D81B45",
+  "icons": []
+}
