@@ -14,7 +14,7 @@ export function ReportReviewPanel({ reports, onResolve }) {
 
       {reports.length === 0 ? (
         <EmptyState
-          icon="✨"
+          icon="celebration"
           title={i18n.language === 'en'
             ? 'There are no open reports.'
             : 'אין דיווחים פתוחים לטיפול כרגע.'}
@@ -24,11 +24,11 @@ export function ReportReviewPanel({ reports, onResolve }) {
           {reports.map((report) => (
             <article
               key={report._id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center dark:border-slate-800/60 dark:bg-[#161F33]"
+              className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:shadow-md sm:flex-row sm:items-center dark:border-slate-800/60 dark:bg-[#161F33]"
             >
               <div>
                 <p className="text-xs font-bold text-[#D81B45]">
-                  🚩 {i18n.language === 'en'
+                  {i18n.language === 'en'
                     ? `Report on ${report.targetType || 'content'}`
                     : `דיווח על ${report.targetType || 'תוכן'}`}
                 </p>

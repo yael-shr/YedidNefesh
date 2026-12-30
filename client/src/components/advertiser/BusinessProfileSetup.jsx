@@ -136,7 +136,7 @@ export default function BusinessProfileSetup({ onSuccess }) {
             type="email"
             required
             dir="ltr"
-            value={form.contactEmail || user?.email || ''}
+            value={form.contactEmail}
             onChange={(e) => setForm((p) => ({ ...p, contactEmail: e.target.value }))}
             placeholder="ads@company.co.il"
             className={`${INPUT_CLASSES} text-left`}

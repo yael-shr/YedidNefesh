@@ -45,7 +45,11 @@ router.post('/login', validateRequest({
 }), login);
 router.post('/refresh', refreshToken);
 router.post('/logout', protect, logout);
-router.post('/forgot-password', forgotPassword);
+router.post('/forgot-password', validateRequest({
+  body: {
+    email: { required: true, type: 'string', maxLength: 254, email: true },
+  },
+}), forgotPassword);
 router.post('/reset-password/:token', resetPassword);
 
 export default router;

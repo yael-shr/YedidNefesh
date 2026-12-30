@@ -307,8 +307,8 @@ export default function HomePage({ onCategoryBarChange }) {
             onClick={() => handleSelectCategory('')}
             className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition ${
               !categoryId
-                ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300'
+                ? 'bg-[#D81B45] text-white hover:bg-[#B01235] dark:bg-[#D81B45] dark:text-white dark:hover:bg-[#B01235]'
+                : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
             }`}
           >
             {t('feed.all')}
@@ -322,8 +322,8 @@ export default function HomePage({ onCategoryBarChange }) {
                 key={id}
                 className={`group inline-flex shrink-0 items-center gap-1 rounded-full px-4 py-1.5 text-sm font-medium transition ${
                   isActive
-                    ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-300'
+                    ? 'bg-[#D81B45] text-white hover:bg-[#B01235] dark:bg-[#D81B45] dark:text-white dark:hover:bg-[#B01235]'
+                    : 'bg-slate-200 text-slate-700 hover:bg-slate-300 hover:text-slate-900 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white'
                 }`}
               >
                 <button

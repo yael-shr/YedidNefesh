@@ -43,6 +43,14 @@ export const validateRequest = ({
       if (typeof value === 'string' && rule.maxLength && value.length > rule.maxLength) {
         return next(new AppError(`אורך קלט חורג: ${key}`, 400, 'VALIDATION_ERROR'));
       }
+
+      if (
+        rule.email &&
+        typeof value === 'string' &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+      ) {
+        return next(new AppError(`כתובת דוא"ל לא תקינה: ${key}`, 400, 'VALIDATION_ERROR'));
+      }
     }
   }
 

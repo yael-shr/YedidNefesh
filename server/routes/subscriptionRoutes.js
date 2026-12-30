@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { protect } from '../middleware/authMiddleware.js';
+import { optionalAuth, protect } from '../middleware/authMiddleware.js';
 import {
   toggleChannelSubscription,
   fetchSubscriptionStatus,
@@ -10,6 +10,6 @@ const router = Router();
 
 router.post('/', protect, toggleChannelSubscription);
 router.get('/mine', protect, fetchSubscribedChannels);
-router.get('/status/:channelId', protect, fetchSubscriptionStatus);
+router.get('/status/:channelId', optionalAuth, fetchSubscriptionStatus);
 
 export default router;

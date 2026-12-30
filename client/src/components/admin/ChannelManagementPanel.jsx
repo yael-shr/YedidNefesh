@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from './CampaignReviewPanel.jsx';
+import { AdminIcon } from './AdminIcon.jsx';
 
 export function ChannelManagementPanel({
   channels,
@@ -58,13 +59,13 @@ export function ChannelManagementPanel({
           placeholder={i18n.language === 'en'
             ? 'Search by channel name or description...'
             : 'חיפוש לפי שם ערוץ או תיאור...'}
-          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#0F172A] placeholder-[#64748B] sm:w-80 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]"
+          className="w-full rounded-full border border-slate-200 bg-white px-4 py-2 text-xs text-[#0F172A] placeholder-[#64748B] shadow-xs transition focus:border-[#D81B45] focus:outline-none focus:ring-2 focus:ring-[#D81B45]/20 sm:w-80 dark:border-slate-700/80 dark:bg-[#161F33] dark:text-white dark:placeholder-[#94A3B8]"
         />
       </div>
 
       {filteredChannels.length === 0 ? (
         <EmptyState
-          icon="📺"
+          icon="channels"
           title={query
             ? (i18n.language === 'en' ? 'No channels match your search.' : 'לא נמצאו ערוצים התואמים את החיפוש.')
             : (i18n.language === 'en' ? 'No active channels.' : 'אין ערוצים פעילים במערכת.')}
@@ -78,7 +79,7 @@ export function ChannelManagementPanel({
               onClick={() => setExpandedChannelId((current) =>
                 current === channel._id ? null : channel._id
               )}
-              className={`cursor-pointer rounded-xl border px-3 py-2.5 transition ${
+              className={`cursor-pointer rounded-xl border px-3 py-2.5 shadow-sm transition hover:shadow-md ${
                 channel.isBlocked
                   ? 'border-rose-200 bg-rose-50/50 dark:border-rose-900/60 dark:bg-rose-950/30'
                   : 'border-slate-200 bg-white dark:border-slate-800/60 dark:bg-[#161F33]'
@@ -91,11 +92,11 @@ export function ChannelManagementPanel({
                 <div className="flex shrink-0 items-center gap-2">
                   <span
                     aria-hidden="true"
-                    className={`text-lg transition-transform ${
+                    className={`transition-transform ${
                       expandedChannelId === channel._id ? '-rotate-180' : ''
                     }`}
                   >
-                   ⌄
+                    <AdminIcon name="chevron" className="h-4 w-4" />
                   </span>
                 </div>
               </div>

@@ -50,7 +50,7 @@ export default function ScheduledForumSection({ videoId, video }) {
   );
   const canCreateTopic =
     isAuthenticated &&
-    (user?.role === 'admin' ||
+    ((Array.isArray(user?.roles) && user.roles.includes('admin')) ||
       (Boolean(user?.hasChannel) &&
         Boolean(channelOwnerId) &&
         channelOwnerId === currentUserId));

@@ -105,7 +105,11 @@ const userData = {
   return { user: userData, accessToken, refreshToken };
 };
 export const forgotPassword = async (email) => {
-  const user = await User.findOne({ email: email.toLowerCase().trim() });
+  const user = await User.findOne({
+    email: email.toLowerCase().trim(),
+    deletedAt: null,
+    isAccountBlocked: false,
+  });
   if (!user) return;
 
   const resetToken = crypto.randomBytes(32).toString('hex');
@@ -115,7 +119,9 @@ export const forgotPassword = async (email) => {
   user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // תוקף ל-15 דקות
   await user.save({ validateBeforeSave: false });
 
-  const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
+  const baseUrl = (process.env.CLIENT_URL || '').split(',')[0].trim().replace(/\/+$/, '');
+  const resetUrl = escapeHtml(`${baseUrl}/reset-password/${resetToken}`);
+  const displayName = escapeHtml(user.displayName || user.username);
 
   await sendEmail({
     to: user.email,
@@ -123,7 +129,7 @@ export const forgotPassword = async (email) => {
     html: `
       <div dir="rtl" style="font-family: Arial, sans-serif; line-height: 1.6;">
         <h2>בקשה לאיפוס סיסמה</h2>
-        <p>היי ${user.displayName || user.username},</p>
+        <p>היי ${displayName},</p>
         <p>קיבלנו בקשה לאיפוס הסיסמה שלך. לחצי על הכפתור למטה כדי לבחור סיסמה חדשה (הקישור תקף ל-15 דקות):</p>
         <a href="${resetUrl}" style="display:inline-block;padding:10px 20px;background:#0284C7;color:#fff;text-decoration:none;border-radius:8px;font-weight:bold;">
           איפוס סיסמה
@@ -143,7 +149,7 @@ export const resetPassword = async (token, newPassword) => {
   const user = await User.findOne({
     resetPasswordToken: hashedToken,
     resetPasswordExpires: { $gt: Date.now() },
-  });
+  }).select('+resetPasswordToken +resetPasswordExpires');
 
   if (!user) {
     const err = new Error('קישור האיפוס לא תקין או שפג תוקפו');
@@ -156,6 +162,17 @@ export const resetPassword = async (token, newPassword) => {
   user.resetPasswordExpires = null;
   await user.save();
 };
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[character]);
+}
+
 export const refreshUserToken = async (token) => {
   if (!token) {
     throw new AppError('לא נמצא טוקן רענון בעוגייה', 401, 'TOKEN_EXPIRED');

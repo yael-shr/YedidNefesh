@@ -202,7 +202,11 @@ export const getVideoById = async (videoId) => {
     return null;
   }
 
-  const video = await Video.findOne({ _id: videoId, deletedAt: null })
+  const video = await Video.findOne({
+    _id: videoId,
+    deletedAt: null,
+    status: 'published',
+  })
     .populate('channelId')
     .populate('categoryId');
 

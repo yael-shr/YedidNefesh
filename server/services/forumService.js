@@ -25,7 +25,7 @@ async function assertCanManageVideoForum(videoId, user) {
     throw new AppError('הסרטון לא נמצא', 404, 'NOT_FOUND');
   }
 
-  if (user?.role === 'admin') {
+  if (Array.isArray(user?.roles) && user.roles.includes('admin')) {
     return video;
   }
 

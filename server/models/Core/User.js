@@ -13,8 +13,8 @@ const userSchema = new Schema({
     type: [{ type: String, enum: ['user', 'admin'] }],
     default: ['user']
   },
-  resetPasswordToken: { type: String, default: null },
-  resetPasswordExpires: { type: Date, default: null },
+  resetPasswordToken: { type: String, default: null, select: false },
+  resetPasswordExpires: { type: Date, default: null, select: false },
   hasBusinessProfile: { type: Boolean, default: false },
   preferredCategories: [{ type: Schema.Types.ObjectId, ref: 'Category' }],
   lastVideoDeletedAt: { type: Date, default: null },

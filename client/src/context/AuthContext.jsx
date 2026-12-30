@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { loginApi, registerApi, logoutApi, refreshApi } from '../services/authService.js';
 import { getMeApi } from '../services/userService.js';
 import { setAccessToken, getAccessToken } from '../services/api.js';
+import { socket } from '../socket/socketClient.js';
 
-import { AuthContext } from './authContext';
+import { AuthContext } from './authContextInstance.js';
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -90,7 +91,10 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     try {
       await logoutApi();
+    } catch (error) {
+      console.error('Failed to invalidate the refresh token during logout', error);
     } finally {
+      socket.disconnect();
       setAccessToken(null);
       setUser(null);
       setIsAuthModalOpen(false);
